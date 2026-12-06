@@ -106,7 +106,7 @@ another host name, such as `uptime.example.com` for a panel on
 | `description`, `author` | no | Shown to the admin |
 | `homepage` | no | `https://` address |
 | `panel` | yes | dPanel versions it works with: space-separated comparators (`>=`, `>`, `<=`, `<`, `=`), all of which must hold, such as `>=1.0 <2.0` |
-| `scopes` | no | API scopes it asks for: `websites`, `dns`, `databases`, `mail`, each `:read` or `:write` |
+| `scopes` | no | API scopes it asks for: `websites`, `dns`, `databases`, `mail`, each `:read` or `:write`, and `health:read` |
 | `ui.admin_page` | no | `title` (up to 40 characters) and `url` of its admin page |
 | `webhook.url` | if `events` | Where events are sent |
 | `events` | no | Events it wants; each needs the read (or write) scope of its area |

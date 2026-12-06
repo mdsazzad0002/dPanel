@@ -46,6 +46,7 @@ it and can never do more than that user can in the panel:
 | `dns:read`, `dns:write` | List zones and records; add, change and delete records |
 | `databases:read`, `databases:write` | List databases; create and remove them |
 | `mail:read`, `mail:write` | List mailboxes; create and delete them, change passwords |
+| `health:read` | The whole server's load, memory, disk and service states (admins and resellers) |
 
 A `write` scope also allows reading the same area. The panel only offers the
 scopes your role allows (for example, a role without **Manage Databases** gets
@@ -68,6 +69,7 @@ path and the status.
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `GET /me` | none | The token's owner and scopes |
+| `GET /health` | `health:read` | CPU load, memory, disk and services; `status` is `ok` or `degraded` |
 | `GET /websites` | `websites:read` | List websites |
 | `GET /websites/{id}` | `websites:read` | Show a website |
 | `POST /websites` | `websites:write` | Create a website or subdomain |

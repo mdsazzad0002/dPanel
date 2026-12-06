@@ -21,6 +21,7 @@ security:
   - bearerAuth: []
 tags:
   - name: Account
+  - name: Health
   - name: Websites
   - name: DNS
   - name: Databases
@@ -65,6 +66,49 @@ paths:
                           scopes: { type: array, items: { type: string } }
                           usable_scopes: { type: array, items: { type: string } }
                           expires_at: { type: string, format: date-time, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /health:
+    get:
+      tags: [Health]
+      summary: The server's load and services
+      description: |
+        Scope: `health:read`. For a billing system or a monitor. `status` is
+        `degraded` when an installed service is down or the server's own agent
+        does not answer; in that last case the figures are null. Admin and
+        reseller tokens.
+      responses:
+        "200":
+          description: The server's state, at most 10 seconds old.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, enum: [ok, degraded] }
+                      version: { type: string }
+                      uptime_seconds: { type: integer, nullable: true }
+                      cpu_load_percent: { type: number, nullable: true }
+                      memory:
+                        type: object
+                        nullable: true
+                        properties:
+                          used_mb: { type: integer }
+                          total_mb: { type: integer }
+                      disk:
+                        type: object
+                        nullable: true
+                        properties:
+                          used_gb: { type: number }
+                          total_gb: { type: number }
+                      services:
+                        type: object
+                        description: Installed services only.
+                        additionalProperties: { type: string, enum: [running, down, unknown] }
+                      checked_at: { type: string, format: date-time }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /websites:

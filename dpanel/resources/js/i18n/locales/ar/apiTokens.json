@@ -19,7 +19,8 @@
         "dns": "سجلات DNS",
         "databases": "قواعد البيانات",
         "mail": "صناديق البريد",
-        "migration": "الترحيل المباشر (من dPanel إلى dPanel)"
+        "migration": "الترحيل المباشر (من dPanel إلى dPanel)",
+        "health": "حالة الخادم"
     },
     "read": "قراءة",
     "write": "قراءة وتعديل",

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\DatabaseController;
 use App\Http\Controllers\Api\V1\DnsController;
+use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MailboxController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\MigrationController;
@@ -19,6 +20,7 @@ Route::prefix('v1')->middleware('api.json')->group(function (): void {
 
     Route::middleware(['api.token', 'throttle:api-v1'])->group(function (): void {
         Route::get('/me', [MetaController::class, 'me'])->name('api.v1.me');
+        Route::get('/health', [HealthController::class, 'show'])->middleware('api.scope:health:read')->name('api.v1.health');
 
         Route::get('/websites', [WebsiteController::class, 'index'])->middleware('api.scope:websites:read')->name('api.v1.websites.index');
         Route::get('/websites/{website}', [WebsiteController::class, 'show'])->middleware('api.scope:websites:read')->name('api.v1.websites.show');

@@ -53,7 +53,7 @@ class WhmcsController extends Controller
                 } else {
                     $user = $account->user;
                     abort_if(User::query()->where('email', strtolower($data['email']))->whereKeyNot($user->id)->exists(), 409, 'Email already in use.');
-                    $user->update(['name' => $data['name'], 'email' => strtolower($data['email']), 'package_id' => $plan->id, 'is_suspended' => false, 'suspended_at' => null]);
+                    $user->update(['name' => $data['name'], 'email' => strtolower($data['email']), 'package_id' => $plan->id]);
                 }
                 $this->applyPlan($user, $plan);
                 $account->update(['status' => 'active', 'last_request_id' => $request->attributes->get('whmcs_request_id')]);
@@ -61,6 +61,12 @@ class WhmcsController extends Controller
             }, 3);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             return $this->error($e->getMessage(), $e->getStatusCode());
+        }
+        // Provisioning again reopens a suspended or terminated account: the same
+        // way as unsuspend, so its websites come back and its deletion is cancelled.
+        if ($account->user->is_suspended || $account->user->purge_after !== null) {
+            app(AccountSuspensionService::class)->unsuspend($account->user);
+            $account = $account->fresh('user.package');
         }
         UserAccessCache::invalidate();
         return $this->ok(['account' => $this->accountData($account)]);

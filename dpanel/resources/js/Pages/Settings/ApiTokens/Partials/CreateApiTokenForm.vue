@@ -31,6 +31,7 @@ const areaLabels = computed(() => ({
     dns: t('apiTokens.areas.dns'),
     databases: t('apiTokens.areas.databases'),
     mail: t('apiTokens.areas.mail'),
+    health: t('apiTokens.areas.health'),
 }));
 
 const create = async () => {

@@ -19,7 +19,8 @@
         "dns": "DNS records",
         "databases": "Databases",
         "mail": "Mailboxes",
-        "migration": "Live migration (dPanel to dPanel)"
+        "migration": "Live migration (dPanel to dPanel)",
+        "health": "Server health"
     },
     "read": "Read",
     "write": "Read and change",

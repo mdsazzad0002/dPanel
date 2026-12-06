@@ -19,7 +19,8 @@
         "dns": "DNS record",
         "databases": "Database",
         "mail": "Mailbox",
-        "migration": "Live migration (dPanel থেকে dPanel)"
+        "migration": "Live migration (dPanel থেকে dPanel)",
+        "health": "Server-এর অবস্থা"
     },
     "read": "দেখা",
     "write": "দেখা ও বদলানো",

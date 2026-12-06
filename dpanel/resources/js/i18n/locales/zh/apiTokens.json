@@ -19,7 +19,8 @@
         "dns": "DNS 记录",
         "databases": "数据库",
         "mail": "邮箱",
-        "migration": "实时迁移（dPanel 到 dPanel）"
+        "migration": "实时迁移（dPanel 到 dPanel）",
+        "health": "服务器状态"
     },
     "read": "读取",
     "write": "读取和修改",

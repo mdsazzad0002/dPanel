@@ -19,7 +19,8 @@
         "dns": "DNS रिकॉर्ड",
         "databases": "डेटाबेस",
         "mail": "मेलबॉक्स",
-        "migration": "लाइव माइग्रेशन (dPanel से dPanel)"
+        "migration": "लाइव माइग्रेशन (dPanel से dPanel)",
+        "health": "सर्वर की स्थिति"
     },
     "read": "पढ़ें",
     "write": "पढ़ें और बदलें",

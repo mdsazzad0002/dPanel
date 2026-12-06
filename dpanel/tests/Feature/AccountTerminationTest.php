@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\AuthenticateWhmcsRequest;
 use App\Models\FtpAccount;
 use App\Models\Mailbox;
+use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\WhmcsAccount;
 use App\Models\Website;
@@ -58,6 +59,28 @@ class AccountTerminationTest extends TestCase
         $this->assertNull($user->fresh()->purge_after);
         $this->assertSame(0, app(AccountTerminationService::class)->purgeDue()['purged']);
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_provisioning_a_terminated_account_again_restores_it_and_cancels_its_deletion(): void
+    {
+        $plan = PackagePlan::query()->whereNull('owner_user_id')->first()
+            ?? PackagePlan::query()->create(['id' => (string) Str::uuid(), 'name' => 'Starter', 'slug' => 'starter', 'max_storage_mb' => 1024, 'max_mailboxes' => 1]);
+        $user = User::factory()->create();
+        $site = $this->website($user);
+        WhmcsAccount::query()->create(['external_id' => 'svc-2', 'user_id' => $user->id, 'status' => 'terminated']);
+        app(AccountTerminationService::class)->terminate($user);
+
+        $this->withoutMiddleware(AuthenticateWhmcsRequest::class)
+            ->postJson('/api/whmcs/v1/provision', ['external_id' => 'svc-2', 'name' => $user->name, 'email' => $user->email, 'plan_slug' => $plan->slug])
+            ->assertOk()
+            ->assertJsonPath('account.status', 'active')
+            ->assertJsonPath('account.delete_after', null);
+
+        $user->refresh();
+        $this->assertFalse((bool) $user->is_suspended);
+        $this->assertNull($user->terminated_at);
+        $this->assertNull($user->purge_after);
+        $this->assertSame('active', $site->fresh()->serving_state);
     }
 
     public function test_nothing_is_deleted_before_the_grace_period_ends(): void
