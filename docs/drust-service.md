@@ -142,6 +142,42 @@ dedicated FPM pool when possible; pools are provisioned on demand. System-scope
 sites always use the shared `www-data` pool, and user-pool provisioning failures
 also fall back to that shared pool without failing the request.
 
+## Panel rate limits
+
+The gateway meters the panel host itself, with no setting to switch on: the
+panel is a `system`-scope site, which the **Rules → Site Protection** page
+skips, so the limit is built in. Per visitor IP (Cloudflare's
+`CF-Connecting-IP` only when the request really comes from Cloudflare's
+network):
+
+| Budget | Default | Spent by |
+| --- | --- | --- |
+| Wide | 12,000/min, burst 2,000 | every request, assets included |
+| Dynamic | 3,600/min, burst 600 | everything that is not a static file |
+| Sign-in | 30/min, burst 15 | submissions to `/login`, `/forgot-password`, `/reset-password`, `/confirm-password`, `/password`, `/oauth/token`, `/pgadmin4/login`, and any request to `/two-factor-challenge` |
+
+Over a budget the gateway answers `429` with `Retry-After: 1`. The wide
+budgets sit far above what the panel produces (a chunked upload or a
+dPanel-to-dPanel migration is thousands of requests a minute, and several
+admins can share one office address); the sign-in budget is the tight one, and
+it stops password and two-factor-code guessing before PHP runs at all.
+
+Never metered: this machine itself (loopback, so health checks, cron and the
+queue worker always get through) and `/.well-known/acme-challenge/`.
+
+Set in `/etc/drust/edge-gateway.env`:
+
+```bash
+DRUST_PANEL_RATE_LIMIT=0                        # turn the panel's limit off entirely
+DRUST_PANEL_RATE_LIMIT_PER_MINUTE=12000
+DRUST_PANEL_RATE_LIMIT_DYNAMIC_PER_MINUTE=3600
+DRUST_PANEL_RATE_LIMIT_AUTH_PER_MINUTE=30
+```
+
+The panel also meters itself in PHP, per route and per user
+(`DPANEL_RATE_LIMIT_*` in the panel's `.env`); the gateway limit is the one in
+front of it, per IP and across all routes.
+
 If you have a cert/key pair, you can expose HTTPS too:
 
 ```bash

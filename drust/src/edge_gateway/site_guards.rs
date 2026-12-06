@@ -91,6 +91,109 @@ const RATE_LIMIT_EVICT_FRACTION: usize = 8;
 const RATE_LIMIT_IDLE_TTL: std::time::Duration = std::time::Duration::from_secs(600);
 const RATE_LIMIT_SWEEP_INTERVAL: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// One visitor's budgets on one site: requests a minute, and the burst each
+/// budget starts at and tops out at.
+#[derive(Clone, Copy, Debug)]
+struct Limits {
+    per_minute: f64,
+    burst: f64,
+    dynamic_per_minute: f64,
+    dynamic_burst: f64,
+    /// Sign-in and password endpoints. `0.0`: the site has no such budget.
+    auth_per_minute: f64,
+    auth_burst: f64,
+}
+
+/// Which budgets one request spends from. `Auth` and `Dynamic` both spend
+/// from the wide budget; `Auth` spends from all three.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Cost {
+    Static,
+    Dynamic,
+    Auth,
+}
+
+/// What a website gets when its owner turns DDoS protection on.
+const SITE_LIMITS: Limits = Limits {
+    per_minute: RATE_LIMIT_PER_MINUTE,
+    burst: RATE_LIMIT_BURST,
+    dynamic_per_minute: DYNAMIC_RATE_LIMIT_PER_MINUTE,
+    dynamic_burst: DYNAMIC_RATE_LIMIT_BURST,
+    auth_per_minute: 0.0,
+    auth_burst: 0.0,
+};
+
+// The panel's own limit. It is not a website an admin can hand guards to (the
+// Site Guards page skips the `system` scope), yet it is the one host where a
+// flood costs the most: every panel request is PHP, and `/login`,
+// `/two-factor-challenge` and the password routes are what a password
+// guesser aims at. So the panel carries a limit of its own, always on.
+//
+// The two wide budgets are deliberately far above what the panel produces: a
+// chunked upload or a dPanel-to-dPanel migration is thousands of POSTs a
+// minute (the panel's own `throttle:3000,1`), and several admins can share
+// one office address. The sign-in budget is the tight one, because no human
+// signs in thirty times a minute.
+const PANEL_RATE_LIMIT_KEY: &str = "system:panel";
+const PANEL_PER_MINUTE: f64 = 12_000.0;
+const PANEL_DYNAMIC_PER_MINUTE: f64 = 3_600.0;
+const PANEL_AUTH_PER_MINUTE: f64 = 30.0;
+
+/// Panel paths a password guesser hammers; each one and everything under it.
+const PANEL_AUTH_PATHS: [&str; 8] = [
+    "/login",
+    "/two-factor-challenge",
+    "/forgot-password",
+    "/reset-password",
+    "/confirm-password",
+    "/password",
+    "/oauth/token",
+    "/pgadmin4/login",
+];
+
+fn env_number(name: &str, default: f64, min: f64, max: f64) -> f64 {
+    std::env::var(name)
+        .ok()
+        .and_then(|value| value.trim().parse::<f64>().ok())
+        .filter(|value| value.is_finite())
+        .unwrap_or(default)
+        .clamp(min, max)
+}
+
+/// `DRUST_PANEL_RATE_LIMIT=0` (or `false`/`off`/`no`) turns the panel's limit
+/// off entirely, for a machine where something in front already meters it.
+fn panel_rate_limit_enabled() -> bool {
+    std::env::var("DRUST_PANEL_RATE_LIMIT")
+        .ok()
+        .map(|value| value.trim().to_ascii_lowercase())
+        .is_none_or(|value| !matches!(value.as_str(), "0" | "false" | "off" | "no"))
+}
+
+fn panel_limits() -> Option<Limits> {
+    if !panel_rate_limit_enabled() {
+        return None;
+    }
+    let per_minute = env_number("DRUST_PANEL_RATE_LIMIT_PER_MINUTE", PANEL_PER_MINUTE, 60.0, 10_000_000.0);
+    let dynamic = env_number(
+        "DRUST_PANEL_RATE_LIMIT_DYNAMIC_PER_MINUTE",
+        PANEL_DYNAMIC_PER_MINUTE,
+        30.0,
+        10_000_000.0,
+    )
+    .min(per_minute);
+    let auth = env_number("DRUST_PANEL_RATE_LIMIT_AUTH_PER_MINUTE", PANEL_AUTH_PER_MINUTE, 5.0, 100_000.0).min(dynamic);
+    Some(Limits {
+        per_minute,
+        // A burst of a tenth of a minute's worth: enough for one page's fan
+        // out, short of what a flood needs.
+        burst: (per_minute / 6.0).max(10.0),
+        dynamic_per_minute: dynamic,
+        dynamic_burst: (dynamic / 6.0).max(10.0),
+        auth_per_minute: auth,
+        auth_burst: (auth / 2.0).max(5.0),
+    })
+}
+
 /// Files the gateway answers from disk, which one page pulls dozens of at a
 /// time. They spend from the wide budget only, never the tight one.
 const STATIC_EXTENSIONS: &[&str] = &[
@@ -102,6 +205,7 @@ const STATIC_EXTENSIONS: &[&str] = &[
 struct RateLimitBucket {
     tokens: f64,
     dynamic_tokens: f64,
+    auth_tokens: f64,
     updated_at: Instant,
     last_seen_at: Instant,
 }
@@ -176,7 +280,7 @@ fn costs_real_work(path: &str) -> bool {
         .any(|extension| path.ends_with(extension))
 }
 
-fn rate_limit_allows(site_id: &str, ip: IpAddr, dynamic: bool, now: Instant) -> bool {
+fn rate_limit_allows(site_id: &str, ip: IpAddr, cost: Cost, limits: Limits, now: Instant) -> bool {
     let state = RATE_LIMIT_STATE.get_or_init(|| Mutex::new(RateLimitState::default()));
     let mut state = state
         .lock()
@@ -200,8 +304,9 @@ fn rate_limit_allows(site_id: &str, ip: IpAddr, dynamic: bool, now: Instant) -> 
         state.buckets.insert(
             key.clone(),
             RateLimitBucket {
-                tokens: RATE_LIMIT_BURST,
-                dynamic_tokens: DYNAMIC_RATE_LIMIT_BURST,
+                tokens: limits.burst,
+                dynamic_tokens: limits.dynamic_burst,
+                auth_tokens: limits.auth_burst,
                 updated_at: now,
                 last_seen_at: now,
             },
@@ -212,19 +317,26 @@ fn rate_limit_allows(site_id: &str, ip: IpAddr, dynamic: bool, now: Instant) -> 
         return true;
     };
     let elapsed = now.duration_since(bucket.updated_at).as_secs_f64();
-    bucket.tokens = (bucket.tokens + elapsed * RATE_LIMIT_PER_MINUTE / 60.0).min(RATE_LIMIT_BURST);
-    bucket.dynamic_tokens = (bucket.dynamic_tokens
-        + elapsed * DYNAMIC_RATE_LIMIT_PER_MINUTE / 60.0)
-        .min(DYNAMIC_RATE_LIMIT_BURST);
+    let refill = |tokens: f64, per_minute: f64, burst: f64| (tokens + elapsed * per_minute / 60.0).min(burst);
+    bucket.tokens = refill(bucket.tokens, limits.per_minute, limits.burst);
+    bucket.dynamic_tokens = refill(bucket.dynamic_tokens, limits.dynamic_per_minute, limits.dynamic_burst);
+    bucket.auth_tokens = refill(bucket.auth_tokens, limits.auth_per_minute, limits.auth_burst);
     bucket.updated_at = now;
     bucket.last_seen_at = now;
-    if bucket.tokens < 1.0 || (dynamic && bucket.dynamic_tokens < 1.0) {
+
+    let dynamic = cost != Cost::Static;
+    // A site with no sign-in budget (`auth_per_minute` 0) never reports one.
+    let auth = cost == Cost::Auth && limits.auth_per_minute > 0.0;
+    if bucket.tokens < 1.0 || (dynamic && bucket.dynamic_tokens < 1.0) || (auth && bucket.auth_tokens < 1.0) {
         return false;
     }
 
     bucket.tokens -= 1.0;
     if dynamic {
         bucket.dynamic_tokens -= 1.0;
+    }
+    if auth {
+        bucket.auth_tokens -= 1.0;
     }
     true
 }
@@ -266,6 +378,11 @@ pub fn check(site: &super::SiteConfig, request: &Request<Body>) -> Option<Respon
     if is_hidden(&path) {
         return Some(forbidden("Hidden files are not served"));
     }
+    // Before the guards, which the panel has none of, and before the work of
+    // answering: the panel meters itself (see `panel_limits`).
+    if let Some(response) = panel_rate_limit(site, request, &path) {
+        return Some(response);
+    }
     if let Some(response) = basic_auth::challenge_for(site, request) {
         return Some(response);
     }
@@ -303,7 +420,8 @@ pub fn check(site: &super::SiteConfig, request: &Request<Body>) -> Option<Respon
             rate_limit_allows(
                 guards.ddos_rate_limit_key.as_deref().unwrap_or(site.id.as_str()),
                 ip,
-                costs_real_work(&path),
+                if costs_real_work(&path) { Cost::Dynamic } else { Cost::Static },
+                SITE_LIMITS,
                 Instant::now(),
             )
         })
@@ -311,6 +429,48 @@ pub fn check(site: &super::SiteConfig, request: &Request<Body>) -> Option<Respon
         return Some(rate_limited());
     }
     None
+}
+
+/// The panel's own rate limit, which no setting switches on: it applies to
+/// the `system`-scope site (the panel and the phpMyAdmin/pgAdmin paths it
+/// serves) whenever one answers.
+///
+/// Never limited: this machine itself, so a health check, a cron hit or the
+/// queue worker cannot be refused; and certificate renewal.
+fn panel_rate_limit(site: &super::SiteConfig, request: &Request<Body>, path: &str) -> Option<Response> {
+    if site.scope != "system" || path.starts_with("/.well-known/acme-challenge/") {
+        return None;
+    }
+    let limits = panel_limits()?;
+    // No address to key on (a request with no peer): nothing to meter.
+    let ip = client_ip(request)?;
+    if ip.is_loopback() || ip.to_canonical().is_loopback() {
+        return None;
+    }
+    let cost = if is_panel_auth_request(request.method(), path) {
+        Cost::Auth
+    } else if costs_real_work(path) {
+        Cost::Dynamic
+    } else {
+        Cost::Static
+    };
+
+    (!rate_limit_allows(PANEL_RATE_LIMIT_KEY, ip, cost, limits, Instant::now())).then(rate_limited)
+}
+
+/// Whether this request spends from the panel's tight sign-in budget: a
+/// submission to one of [`PANEL_AUTH_PATHS`], plus any request to the
+/// two-factor challenge, whose page sends a fresh code by email or Telegram.
+fn is_panel_auth_request(method: &axum::http::Method, path: &str) -> bool {
+    let under = |prefix: &str| path == prefix || path.strip_prefix(prefix).is_some_and(|rest| rest.starts_with('/'));
+    if under("/two-factor-challenge") {
+        return true;
+    }
+    if matches!(*method, axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS) {
+        return false;
+    }
+
+    PANEL_AUTH_PATHS.iter().any(|prefix| under(prefix))
 }
 
 /// A URL path the OS would open as some other file (`platform::paths::
@@ -689,10 +849,16 @@ mod tests {
         let now = Instant::now();
         for index in 0..RATE_LIMIT_MAX_KEYS {
             let ip = IpAddr::V4(std::net::Ipv4Addr::from(index as u32));
-            assert!(rate_limit_allows("eviction-test-site", ip, true, now));
+            assert!(rate_limit_allows("eviction-test-site", ip, Cost::Dynamic, SITE_LIMITS, now));
         }
         // The table is full; a visitor it has never seen must still be served.
-        assert!(rate_limit_allows("eviction-test-site", "198.51.100.77".parse().unwrap(), true, now));
+        assert!(rate_limit_allows(
+            "eviction-test-site",
+            "198.51.100.77".parse().unwrap(),
+            Cost::Dynamic,
+            SITE_LIMITS,
+            now
+        ));
         let state = RATE_LIMIT_STATE.get().unwrap().lock().unwrap();
         assert!(state.buckets.len() <= RATE_LIMIT_MAX_KEYS);
     }
@@ -709,5 +875,83 @@ mod tests {
 
         proxied.headers_mut().insert("cf-connecting-ip", HeaderValue::from_static("not-an-ip"));
         assert_eq!(client_ip(&proxied), None);
+    }
+
+    fn panel_site() -> super::super::SiteConfig {
+        let mut panel = site(SiteGuards::default());
+        panel.id = "panel".into();
+        panel.scope = "system".into();
+        panel
+    }
+
+    fn post(ip: &str, path: &str) -> Request<Body> {
+        let mut request = from(ip, path);
+        *request.method_mut() = axum::http::Method::POST;
+        request
+    }
+
+    #[test]
+    fn the_panel_is_rate_limited_although_no_setting_turns_it_on() {
+        let panel = panel_site();
+        let limits = panel_limits().expect("the panel's limit is on by default");
+
+        // Password guessing runs out of the tight sign-in budget...
+        for attempt in 0..limits.auth_burst as usize {
+            assert!(check(&panel, &post("203.0.113.90", "/login")).is_none(), "attempt {attempt} was refused");
+        }
+        let refused = check(&panel, &post("203.0.113.90", "/login")).expect("sign-ins are not metered");
+        assert_eq!(refused.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(refused.headers().get(header::RETRY_AFTER).unwrap(), "1");
+        // ... while the rest of the panel keeps answering that same visitor.
+        assert!(check(&panel, &from("203.0.113.90", "/dashboard")).is_none());
+        assert!(check(&panel, &from("203.0.113.90", "/build/app.css")).is_none());
+        // And another admin's sign-in is their own budget.
+        assert!(check(&panel, &post("203.0.113.91", "/login")).is_none());
+    }
+
+    #[test]
+    fn panel_sign_in_paths_are_the_ones_a_guesser_aims_at() {
+        let get = axum::http::Method::GET;
+        let post = axum::http::Method::POST;
+        for path in ["/login", "/forgot-password", "/reset-password", "/confirm-password", "/password", "/oauth/token", "/pgadmin4/login"] {
+            assert!(is_panel_auth_request(&post, path), "{path} is not metered as a sign-in");
+            // Opening the page is not an attempt; submitting it is.
+            assert!(!is_panel_auth_request(&get, path), "{path} is metered on a plain visit");
+        }
+        // The challenge page sends a fresh code, so even a visit counts.
+        assert!(is_panel_auth_request(&get, "/two-factor-challenge"));
+        assert!(is_panel_auth_request(&post, "/two-factor-challenge/resend"));
+        // A path that merely starts with one of the names is not a sign-in.
+        assert!(!is_panel_auth_request(&post, "/logins"));
+        assert!(!is_panel_auth_request(&post, "/websites/1/passwords"));
+        assert!(!is_panel_auth_request(&post, "/websites/1/filemanager/upload"));
+    }
+
+    #[test]
+    fn the_panels_limit_never_refuses_this_machine_or_a_certificate_renewal() {
+        let panel = panel_site();
+        for _ in 0..(panel_limits().unwrap().auth_burst as usize + 20) {
+            assert!(check(&panel, &post("127.0.0.1", "/login")).is_none(), "the machine itself was refused");
+            assert!(check(&panel, &from("203.0.113.92", "/.well-known/acme-challenge/token")).is_none());
+        }
+    }
+
+    #[test]
+    fn a_website_without_ddos_protection_is_left_unmetered() {
+        let shop = site(SiteGuards::default());
+        assert_eq!(shop.scope, "user");
+        for _ in 0..(SITE_LIMITS.dynamic_burst as usize + 50) {
+            assert!(check(&shop, &post("203.0.113.93", "/login")).is_none());
+        }
+    }
+
+    #[test]
+    fn the_panels_budgets_leave_room_for_a_chunked_upload() {
+        let limits = panel_limits().unwrap();
+        // The panel's own `throttle:3000,1` on a dPanel-to-dPanel migration
+        // chunk must be the limit a transfer meets, not this one.
+        assert!(limits.dynamic_per_minute >= 3_600.0);
+        assert!(limits.per_minute >= limits.dynamic_per_minute);
+        assert!(limits.auth_per_minute <= 60.0);
     }
 }
