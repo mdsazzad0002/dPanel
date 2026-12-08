@@ -51,7 +51,12 @@ pub(crate) async fn handle(
             tokio::spawn(async move {
                 // Give Laravel time to flush the response before recycling FPM.
                 tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-                let _ = tokio::task::spawn_blocking(move || php_config::reload_fpm(&version)).await;
+                let _ = tokio::task::spawn_blocking(move || {
+                    if let Err(error) = crate::edge_gateway::php_workers::Reload::Shared(version).run() {
+                        tracing::warn!(%error, "PHP-FPM reload after a PHP configuration change failed");
+                    }
+                })
+                .await;
             });
 
             ApiResponse::ok_data(

@@ -137,6 +137,16 @@ pub(super) fn delete_website(request: &DeleteRequest) -> Result<(), String> {
     }
 
     if request.delete_user {
+        // Its PHP-FPM pools go before the user does: a pool without its user
+        // stops the whole php<v>-fpm service at the next reload, also one
+        // that another website asked for in between.
+        let purge_pools = || {
+            let errors = crate::edge_gateway::php_fpm_master::purge(user);
+            if !errors.is_empty() {
+                tracing::warn!(user, errors = %errors.join("; "), "PHP-FPM pool cleanup for a website deletion was incomplete");
+            }
+        };
+        purge_pools();
         if platform::accounts().exists(user).unwrap_or(false) {
             platform::accounts()
                 .delete(user, false)
@@ -145,12 +155,8 @@ pub(super) fn delete_website(request: &DeleteRequest) -> Result<(), String> {
             fs::remove_dir_all(&home)
                 .map_err(|error| format!("cannot remove {}: {error}", home.display()))?;
         }
-        // The user is gone, so its PHP-FPM pools must go too: one left behind
-        // stops that whole php<v>-fpm service from starting again.
-        let errors = crate::edge_gateway::php_fpm_master::purge(user);
-        if !errors.is_empty() {
-            tracing::warn!(user, errors = %errors.join("; "), "PHP-FPM pool cleanup after website deletion was incomplete");
-        }
+        // A last visit may have made the pool again while the user still existed.
+        purge_pools();
         return Ok(());
     }
 

@@ -22,6 +22,7 @@ use tokio::{
 use tracing::{info, warn};
 
 use super::php_cgi_pool::{self, Lease, PoolError};
+use super::php_standby;
 use crate::platform::{
     self,
     fastcgi::{FastCgiEndpoint, FastCgiStream},
@@ -409,9 +410,21 @@ pub(super) async fn run_script_for_test(endpoint: &FastCgiEndpoint, script: &Pat
 /// Nothing has been sent yet, so retrying for a few seconds is safe.
 async fn connect_fpm(endpoint: &FastCgiEndpoint, deadline: Instant) -> Result<FastCgiStream, String> {
     let give_up = (Instant::now() + Duration::from_secs(10)).min(deadline);
+    let mut main = match endpoint {
+        FastCgiEndpoint::Unix(socket) => php_standby::main_socket(socket),
+        FastCgiEndpoint::Tcp(_) => None,
+    };
+    let mut endpoint = endpoint.clone();
     loop {
         match endpoint.connect().await {
             Ok(stream) => return Ok(stream),
+            // A standby that died: the main master still answers.
+            Err(error) if error.kind() != std::io::ErrorKind::WouldBlock && main.is_some() => {
+                if let Some(socket) = main.take() {
+                    warn!(%error, "PHP-FPM standby unreachable; using the main master");
+                    endpoint = FastCgiEndpoint::Unix(socket);
+                }
+            }
             Err(error)
                 if matches!(
                     error.kind(),
@@ -687,8 +700,8 @@ async fn resolve_fpm_socket(
         if let Some(raw_owner) = site_owner {
             if let Some(owner) = normalize_site_owner(raw_owner) {
                 let socket = fpm_socket(&format!("dpanel-{owner}-php{version}.sock"));
-                if socket.exists() {
-                    return Ok(socket);
+                if let Some(live) = live_socket(version, &socket) {
+                    return Ok(live);
                 }
                 let owner_for_worker = owner.clone();
                 let version_for_worker = version.to_string();
@@ -700,12 +713,14 @@ async fn resolve_fpm_socket(
                 .map_err(|error| format!("PHP-FPM pool provision worker failed: {error}"))
                 .and_then(|result| result);
                 match provision_result {
-                    Ok(()) if socket.exists() => return Ok(socket),
-                    Ok(()) => warn!(
-                        site_owner = %owner,
-                        php_version = %version,
-                        "user PHP-FPM socket is still missing; falling back to shared pool"
-                    ),
+                    Ok(()) => match live_socket(version, &socket) {
+                        Some(live) => return Ok(live),
+                        None => warn!(
+                            site_owner = %owner,
+                            php_version = %version,
+                            "user PHP-FPM socket is still missing; falling back to shared pool"
+                        ),
+                    },
                     Err(error) => warn!(
                         site_owner = %owner,
                         php_version = %version,
@@ -759,14 +774,9 @@ pub(super) fn fpm_socket(name: &str) -> PathBuf {
 }
 
 fn resolve_shared_fpm_socket(version: &str) -> Result<PathBuf, String> {
-    let candidates = [
-        fpm_socket(&format!("php{version}-fpm.sock")),
-        fpm_socket("php8.3-fpm.sock"),
-        fpm_socket("php8.2-fpm.sock"),
-    ];
-    candidates
+    [version, "8.3", "8.2"]
         .into_iter()
-        .find(|path| path.exists())
+        .find_map(|version| live_socket(version, &fpm_socket(&format!("php{version}-fpm.sock"))))
         .ok_or_else(|| format!("PHP-FPM socket not found for PHP {version}"))
 }
 
@@ -783,7 +793,7 @@ pub(super) fn provision_lock() -> Result<std::sync::MutexGuard<'static, ()>, Str
 fn ensure_user_fpm_pool(owner: &str, version: &str, socket: &Path) -> Result<(), String> {
     let _guard = provision_lock()?;
 
-    if socket.exists() {
+    if live_socket(version, socket).is_some() {
         return Ok(());
     }
     validate_php_version(version)?;
@@ -828,7 +838,7 @@ fn ensure_user_fpm_pool(owner: &str, version: &str, socket: &Path) -> Result<(),
     // A reload on a busy server can take a few seconds; falling back to the
     // shared pool early would serve the site as the wrong user.
     for _ in 0..100 {
-        if socket.exists() {
+        if live_socket(version, socket).is_some() {
             return Ok(());
         }
         thread::sleep(Duration::from_millis(50));
@@ -892,7 +902,7 @@ fn php_error_log_lines(log: &Path) -> String {
 /// but its pool file stayed) makes `php-fpm -t` fail for every pool of that
 /// PHP version, so no new site pool could ever be provisioned. Move such
 /// files aside — not deleted, so they stay recoverable — before testing.
-fn quarantine_orphan_pools(pool_directory: &Path) {
+pub(super) fn quarantine_orphan_pools(pool_directory: &Path) {
     let Ok(entries) = fs::read_dir(pool_directory) else {
         return;
     };
@@ -912,7 +922,8 @@ fn quarantine_orphan_pools(pool_directory: &Path) {
         }) else {
             continue;
         };
-        if user.is_empty() || validate_system_user(&user).is_ok() {
+        // Only when the user is surely gone, not when the lookup failed.
+        if user.is_empty() || crate::platform::accounts().exists(&user).unwrap_or(true) {
             continue;
         }
         if fs::create_dir_all(&quarantine).is_ok() {
@@ -1020,7 +1031,40 @@ fn test_fpm_configuration(version: &str) -> Result<(), String> {
     }
 }
 
+/// Reloads a version's shared master without holding up its sites, behind a
+/// standby where that is possible. Pools that are new may be answered by the
+/// standby first; see [`live_socket`].
 pub(super) fn reload_fpm_service(version: &str) -> Result<(), String> {
+    if php_standby::reload(version, php_standby::When::Drained) {
+        return Ok(());
+    }
+    reload_fpm_directly(version)
+}
+
+/// Like [`reload_fpm_service`], for a caller that took a pool away and needs
+/// the master to let go of it now.
+pub(super) fn reload_fpm_service_now(version: &str) -> Result<(), String> {
+    if php_standby::reload(version, php_standby::When::Now) {
+        return Ok(());
+    }
+    reload_fpm_directly(version)
+}
+
+/// Where main socket `socket` is answered right now: by the standby while
+/// PHP-FPM reloads, else by the main master.
+pub(super) fn live_socket(version: &str, socket: &Path) -> Option<PathBuf> {
+    socket
+        .file_name()
+        .and_then(|name| php_standby::socket(version, &name.to_string_lossy()))
+        .or_else(|| socket.exists().then(|| socket.to_path_buf()))
+}
+
+/// Never reloads with a configuration PHP-FPM refuses: the master would exit
+/// and take every site of that version with it.
+pub(super) fn reload_fpm_directly(version: &str) -> Result<(), String> {
+    validate_php_version(version)?;
+    quarantine_orphan_pools(&platform::php_fpm::fpm_dir(version).join("pool.d"));
+    test_fpm_configuration(version).map_err(|error| format!("PHP {version} FPM was not reloaded, its configuration is broken: {error}"))?;
     crate::php_config::ensure_graceful_reload(version);
     let service = format!("php{version}-fpm");
     crate::platform::services()

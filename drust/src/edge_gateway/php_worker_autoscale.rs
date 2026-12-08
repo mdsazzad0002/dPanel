@@ -11,7 +11,9 @@
 //! It steps back down the same way: a raised pool that has not run out for
 //! [`QUIET_DAYS`] loses [`STEP`] workers per check until it is back at the
 //! automatic limit. When RAM runs short, the raised pool that ran out
-//! longest ago (and not within the last hour) is stepped down at once.
+//! longest ago (and not within the last hour) is stepped down sooner, but
+//! only [`SETTLE_HOURS`] after its last step: every change reloads PHP-FPM
+//! for all sites of that PHP version, so limits must not go up and down.
 //!
 //! The raised limit lives in `<state_dir>/php-pool-autoscale.json`, so a pool
 //! written again later keeps it. An admin pinning or resetting the limit on
@@ -40,6 +42,11 @@ const CHECK_EVERY: Duration = Duration::from_secs(300);
 const RECENT_MINUTES: i64 = 10;
 /// Share of RAM that must stay available after the new workers.
 const MIN_FREE_PERCENT: u64 = 25;
+/// RAM is short when less than this share is available. Well below
+/// [`MIN_FREE_PERCENT`], so a step up does not itself cause a step down.
+const PRESSURE_FREE_PERCENT: u64 = 10;
+/// Under memory pressure, a pool stepped this recently is left alone.
+const SETTLE_HOURS: i64 = 24;
 /// The 5-minute load average must stay below this share of the CPU cores.
 const MAX_LOAD_PER_CORE: f64 = 0.8;
 /// Days without a limit hit before a raised pool steps back down.
@@ -106,11 +113,17 @@ fn enabled() -> bool {
 
 /// Checks the pools every few minutes on the current Tokio runtime.
 pub fn spawn() {
-    if platform::current().os() != platform::Os::Linux || !enabled() {
+    if platform::current().os() != platform::Os::Linux {
+        return;
+    }
+    tokio::task::spawn_blocking(php_workers::prepare_graceful_reloads);
+    if !enabled() {
         return;
     }
     tokio::spawn(async {
         let mut every = tokio::time::interval(CHECK_EVERY);
+        // Reloads wait for a quiet moment; do not make up for missed checks.
+        every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         // The first tick is immediate; let the server settle first.
         every.tick().await;
         loop {
@@ -156,6 +169,17 @@ fn has_room(health: Health, extra_kb: u64) -> bool {
     let memory_ok = health.memory_available_kb.saturating_sub(extra_kb) >= reserve_kb;
     let cpu_ok = health.load_5m < health.cores as f64 * MAX_LOAD_PER_CORE;
     memory_ok && cpu_ok
+}
+
+/// Whether RAM is short enough to take workers away. CPU load does not
+/// count: lowering an idle pool's limit does not reduce it.
+fn memory_short(health: Health) -> bool {
+    health.memory_available_kb < health.memory_total_kb * PRESSURE_FREE_PERCENT / 100
+}
+
+/// Whether the last step is long enough ago to step down under pressure.
+fn settled(changed_at: Option<NaiveDateTime>, now: NaiveDateTime) -> bool {
+    changed_at.is_none_or(|changed| changed < now - chrono::Duration::hours(SETTLE_HOURS))
 }
 
 /// The next limit for a pool at `current`, or `None` at the ceiling.
@@ -243,7 +267,6 @@ fn check_once() -> Vec<php_workers::Reload> {
     let mut store = read_store();
     let mut changed = false;
     let mut reloads = BTreeSet::new();
-    let mut stepped_up = BTreeSet::new();
     for (owner, (last_hit, current)) in owners.clone() {
         let Some(last_hit) = last_hit else { continue };
         let raised_at = store
@@ -263,8 +286,7 @@ fn check_once() -> Vec<php_workers::Reload> {
             Ok((written, _)) => {
                 tracing::info!(owner, from = current, to = next, "PHP worker limit stepped up after the pool ran out");
                 reloads.extend(written);
-                store.insert(owner.clone(), Raised { limit: next, raised_at: now.format(TIME_FORMAT).to_string() });
-                stepped_up.insert(owner);
+                store.insert(owner, Raised { limit: next, raised_at: now.format(TIME_FORMAT).to_string() });
                 changed = true;
                 // The next pool must fit beside this one's new workers.
                 health.memory_available_kb = health.memory_available_kb.saturating_sub(extra_kb);
@@ -272,7 +294,7 @@ fn check_once() -> Vec<php_workers::Reload> {
             Err(error) => tracing::warn!(owner, %error, "automatic PHP worker step-up failed"),
         }
     }
-    let pressure = !has_room(health, 0);
+    let pressure = memory_short(health);
     let base = site_pool_max_children();
     let mut to_lower: BTreeSet<String> = store
         .iter()
@@ -285,9 +307,9 @@ fn check_once() -> Vec<php_workers::Reload> {
         .collect();
     if pressure {
         let candidates = store
-            .keys()
-            .filter(|owner| !stepped_up.contains(*owner))
-            .filter_map(|owner| owners.get(owner).map(|(last_hit, _)| (owner, *last_hit)));
+            .iter()
+            .filter(|(_, raised)| settled(NaiveDateTime::parse_from_str(&raised.raised_at, TIME_FORMAT).ok(), now))
+            .filter_map(|(owner, _)| owners.get(owner).map(|(last_hit, _)| (owner, *last_hit)));
         if let Some(owner) = pressure_pick(candidates, now) {
             to_lower.insert(owner.clone());
         }
@@ -350,6 +372,23 @@ mod tests {
         assert!(!has_room(health(8, 2, 1.0, 4), five_workers));
         // CPU already busy.
         assert!(!has_room(health(8, 4, 3.5, 4), five_workers));
+    }
+
+    #[test]
+    fn only_low_memory_is_pressure() {
+        // No room to step up, but not short either: limits stay as they are.
+        assert!(!memory_short(health(8, 2, 1.0, 4)));
+        // A busy CPU alone is not memory pressure.
+        assert!(!memory_short(health(8, 4, 9.0, 4)));
+        assert!(memory_short(health(20, 1, 1.0, 4)));
+    }
+
+    #[test]
+    fn a_recent_step_is_not_undone_under_pressure() {
+        let now = time("2026-12-07 23:02:05");
+        assert!(!settled(Some(time("2026-12-07 21:32:05")), now));
+        assert!(settled(Some(time("2026-12-06 21:32:05")), now));
+        assert!(settled(None, now));
     }
 
     #[test]

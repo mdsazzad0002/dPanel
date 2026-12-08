@@ -11,6 +11,7 @@ mod matching;
 mod node_process;
 pub(crate) mod php;
 pub(crate) mod php_fpm_master;
+pub(crate) mod php_standby;
 pub(crate) mod php_workers;
 pub(crate) mod php_worker_autoscale;
 pub mod php_alerts;

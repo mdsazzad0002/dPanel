@@ -267,6 +267,7 @@ pub fn serve(args: Vec<String>) -> ExitCode {
             tokio::spawn(crate::platform::scheduler::run_timer(store.to_path_buf()));
         }
         crate::edge_gateway::php_worker_autoscale::spawn();
+        crate::edge_gateway::php_standby::spawn();
         let router = build_router(state);
         let addr = format!("127.0.0.1:{port}");
         let listener = tokio::net::TcpListener::bind(&addr)

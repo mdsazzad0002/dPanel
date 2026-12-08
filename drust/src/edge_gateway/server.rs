@@ -129,6 +129,7 @@ pub fn serve_gateway_with_tls(
             }
         });
         spawn_redis_reload_listener(state.clone());
+        super::php_standby::announce_gateway();
         spawn_snapshot_poll(state.clone());
         let app_router = build_demo_router(state).layer(map_request(ensure_host_header));
         let https_router = app_router.clone().layer(map_request(mark_https_request));
@@ -1128,6 +1129,7 @@ pub fn serve_demo_with_tls(
             }
         });
         spawn_redis_reload_listener(state.clone());
+        super::php_standby::announce_gateway();
         spawn_snapshot_poll(state.clone());
         let router = build_demo_router(state);
         let http_listener = super::bind::bind_tcp(http_bind)

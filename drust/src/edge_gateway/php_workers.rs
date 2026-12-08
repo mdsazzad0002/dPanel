@@ -21,12 +21,14 @@ use std::{
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     process::Command,
+    thread,
+    time::{Duration, Instant},
 };
 
 use chrono::{Local, NaiveDate, NaiveDateTime};
 use serde::Serialize;
 
-use super::php::{provision_lock, reload_fpm_service, site_pool_max_children, validate_php_version};
+use super::php::{provision_lock, reload_fpm_directly, site_pool_max_children, validate_php_version};
 use crate::platform;
 
 pub const MIN_WORKERS: u16 = 1;
@@ -226,6 +228,15 @@ fn is_busy(pid: &str) -> bool {
     let Some(syscall) = platform::procfs::read(pid, "syscall") else { return false };
     let number = syscall.split_whitespace().next().unwrap_or("");
     !ACCEPT_SYSCALLS.contains(&number)
+}
+
+/// Whether any worker of this master is serving a request.
+pub(super) fn master_busy(master: u32) -> bool {
+    procfs_children(master).iter().any(|pid| is_busy(pid))
+}
+
+fn procfs_children(master: u32) -> Vec<String> {
+    platform::procfs::pids().into_iter().filter(|pid| parent_pid(pid) == Some(master)).collect()
 }
 
 /// `observer` is the worker asking (the panel's own request): it is busy
@@ -437,10 +448,66 @@ pub enum Reload {
     Dedicated { owner: String, version: String },
 }
 
+/// How long a background reload waits for a moment without PHP requests.
+const QUIET_WAIT: Duration = Duration::from_secs(120);
+const QUIET_POLL: Duration = Duration::from_millis(100);
+
+/// Polls `busy` until it reports no running request, at most `limit` long.
+fn wait_until_quiet(mut busy: impl FnMut() -> bool, limit: Duration, poll: Duration) -> bool {
+    let give_up = Instant::now() + limit;
+    loop {
+        if !busy() {
+            return true;
+        }
+        if Instant::now() >= give_up {
+            return false;
+        }
+        thread::sleep(poll);
+    }
+}
+
+/// Waits for a moment when this PHP version (or only `pool` of it) serves no
+/// request. A reloading master starts no worker until its running requests
+/// end, so one slow request would hold up every site on it. New requests
+/// wait in the socket's queue during the short reload itself. A server that
+/// is never quiet is reloaded anyway after [`QUIET_WAIT`].
+///
+/// Only for reloads nobody waits for: a caller answering a panel request
+/// would wait for that very request.
+fn wait_for_quiet(version: &str, pool: Option<&str>) {
+    let busy = || {
+        running_workers(None).iter().any(|worker| {
+            worker.busy && worker.version.as_deref() == Some(version) && pool.is_none_or(|pool| worker.pool == pool)
+        })
+    };
+    if !wait_until_quiet(busy, QUIET_WAIT, QUIET_POLL) {
+        tracing::info!(version, pool, "PHP is never idle; reloading PHP-FPM with requests running");
+    }
+}
+
+/// Sets the graceful reload timeout for every installed PHP version, so it
+/// is already active by the time a version is first reloaded after a boot.
+pub(super) fn prepare_graceful_reloads() {
+    for version in php_versions() {
+        crate::php_config::ensure_graceful_reload(&version);
+    }
+}
+
 impl Reload {
+    /// Reloads the master behind a standby, or else at a quiet moment, which
+    /// can block for [`QUIET_WAIT`].
     pub fn run(&self) -> Result<(), String> {
         match self {
-            Reload::Shared(version) => reload_fpm_service(version),
+            Reload::Shared(version) => {
+                if super::php_standby::reload(version, super::php_standby::When::Drained) {
+                    return Ok(());
+                }
+                wait_for_quiet(version, None);
+            }
+            Reload::Dedicated { owner, version } => wait_for_quiet(version, Some(owner)),
+        }
+        match self {
+            Reload::Shared(version) => reload_fpm_directly(version),
             Reload::Dedicated { owner, version } => {
                 let unit = super::php_fpm_master::unit_name(owner, version);
                 platform::services()
@@ -583,6 +650,22 @@ mod tests {
         assert_eq!(version_in_path(" (/etc/php/8.3/fpm/php-fpm.conf)").as_deref(), Some("8.3"));
         assert_eq!(version_in_path(" (/etc/php/8.4/fpm/dpanel-dedicated/shop.conf)").as_deref(), Some("8.4"));
         assert_eq!(version_in_path(" (/opt/php.conf)"), None);
+    }
+
+    #[test]
+    fn a_reload_waits_for_running_requests_but_not_forever() {
+        let mut polls = 0;
+        let quiet = wait_until_quiet(
+            || {
+                polls += 1;
+                polls < 4
+            },
+            Duration::from_secs(5),
+            Duration::from_millis(1),
+        );
+        assert!(quiet);
+        assert_eq!(polls, 4);
+        assert!(!wait_until_quiet(|| true, Duration::from_millis(5), Duration::from_millis(1)));
     }
 
     #[test]

@@ -24,7 +24,7 @@ use std::{
 use tracing::{info, warn};
 
 use super::php::{
-    fpm_socket, provision_lock, reload_fpm_service, site_pool_content, validate_php_version,
+    fpm_socket, live_socket, provision_lock, reload_fpm_service, reload_fpm_service_now, site_pool_content, validate_php_version,
     validate_system_user,
 };
 use crate::platform::{self, limits::valid_group};
@@ -221,7 +221,7 @@ fn start_own_master(owner: &str, version: &str, group: &str) -> Result<(), Strin
 
     let socket = socket(owner, version);
     if left_shared {
-        reload_fpm_service(version)?;
+        reload_fpm_service_now(version)?;
         // The shared master normally takes its socket away when it lets the
         // pool go; a leftover file would only make the new master wait.
         if !wait_for(&socket, false) {
@@ -258,7 +258,7 @@ pub fn release(owner: &str) -> Result<(), String> {
     if errors.is_empty() { Ok(()) } else { Err(errors.join("; ")) }
 }
 
-/// Remove every PHP-FPM pool of a site user whose account has been deleted,
+/// Remove every PHP-FPM pool of a site user whose account is being deleted,
 /// in both masters, and reload the shared masters that held one.
 ///
 /// A pool whose Linux user is gone makes `php-fpm -t` fail, so the whole
@@ -274,10 +274,17 @@ pub fn purge(owner: &str) -> Vec<String> {
         Ok(guard) => guard,
         Err(error) => return vec![error],
     };
-    // Gives back a dedicated master, and drops the shared pool of a user that
-    // is already gone.
-    let mut errors = release_locked(owner);
+    let mut errors = Vec::new();
+    let _ = fs::remove_file(marker_dir().join(owner));
     for version in versions_of(owner) {
+        stop_own_master(owner, &version);
+        let own = own_pool(owner, &version);
+        if own.is_file() {
+            if let Err(error) = fs::remove_file(&own) {
+                errors.push(format!("cannot remove {}: {error}", own.display()));
+            }
+        }
+        let _ = platform::services().reload_definitions();
         let shared = shared_pool(owner, &version);
         if !shared.is_file() {
             continue;
@@ -287,7 +294,7 @@ pub fn purge(owner: &str) -> Vec<String> {
             continue;
         }
         info!(owner, version, "removed the PHP-FPM pool of a deleted site user");
-        if let Err(error) = reload_fpm_service(&version) {
+        if let Err(error) = reload_fpm_service_now(&version) {
             errors.push(error);
         }
     }
@@ -295,15 +302,19 @@ pub fn purge(owner: &str) -> Vec<String> {
     errors
 }
 
+fn stop_own_master(owner: &str, version: &str) {
+    let unit = unit_name(owner, version);
+    let _ = platform::services().switch(&[unit.as_str()], false);
+    let _ = fs::remove_file(unit_path(owner, version));
+    let _ = fs::remove_file(own_conf(owner, version));
+}
+
 fn release_locked(owner: &str) -> Vec<String> {
     let _ = fs::remove_file(marker_dir().join(owner));
     let services = platform::services();
     let mut errors = Vec::new();
     for version in versions_of(owner) {
-        let unit = unit_name(owner, version.as_str());
-        let _ = services.switch(&[unit.as_str()], false);
-        let _ = fs::remove_file(unit_path(owner, &version));
-        let _ = fs::remove_file(own_conf(owner, &version));
+        stop_own_master(owner, &version);
         let (pool, shared) = (own_pool(owner, &version), shared_pool(owner, &version));
         if pool.is_file() {
             let moved = if shared.is_file() { fs::remove_file(&pool) } else { fs::rename(&pool, &shared) };
@@ -320,7 +331,8 @@ fn release_locked(owner: &str) -> Vec<String> {
         if let Err(error) = reload_fpm_service(&version) {
             errors.push(error);
         }
-        if !wait_for(&socket(owner, &version), true) {
+        let socket = socket(owner, &version);
+        if live_socket(&version, &socket).is_none() && !wait_for(&socket, true) {
             warn!(owner, version, "shared PHP-FPM master has not opened the pool's socket yet");
         }
     }

@@ -64,13 +64,6 @@ pub fn apply(values: PhpConfigValues<'_>) -> Result<Vec<String>, String> {
     Ok(written)
 }
 
-pub fn reload_fpm(version: &str) -> Result<(), String> {
-    validate_version(version)?;
-    ensure_graceful_reload(version);
-    let service = format!("php{version}-fpm");
-    crate::platform::services().reload(&service).map_err(|e| e.to_string())
-}
-
 /// How long a reload lets running PHP requests finish.
 const PROCESS_CONTROL_TIMEOUT: &str = "30s";
 
