@@ -73,6 +73,8 @@
         "assigned": "{n} assigned users",
         "edit": "Edit",
         "delete": "Delete",
-        "empty": "No packages found. Create one to get started."
+        "empty": "No packages found. Create one to get started.",
+        "billing": "Managed by billing",
+        "billingHint": "The billing system sets these limits. Change them in its plan."
     }
 }

@@ -81,7 +81,8 @@ const formatMailboxes = (count) => {
                         <tr v-for="plan in plans" :key="plan.id" class="border-t border-slate-200 dark:border-slate-800">
                             <td class="px-4 py-3">
                                 <div class="font-medium">{{ plan.name }}</div>
-                                <div class="text-xs text-slate-500">{{ plan.slug }}</div>
+                                <div v-if="plan.managed_by_billing" class="mt-1 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-950 dark:text-blue-300" :title="t('packagePlans.list.billingHint')">{{ t('packagePlans.list.billing') }}</div>
+                                <div v-else class="text-xs text-slate-500">{{ plan.slug }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="text-sm">{{ plan.owner?.name ?? t('packagePlans.list.admin') }}</div>
@@ -107,7 +108,7 @@ const formatMailboxes = (count) => {
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2">
-                                    <Link v-if="plan.can_manage" :href="panelRoute('packages.edit', { id: plan.id })" class="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+                                    <Link v-if="plan.can_manage && !plan.managed_by_billing" :href="panelRoute('packages.edit', { id: plan.id })" class="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
                                         {{ t('packagePlans.list.edit') }}
                                     </Link>
                                     <button

@@ -18,18 +18,51 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Models\Role;
 
 class WhmcsController extends Controller
 {
     public function handshake(): JsonResponse
     {
-        return $this->ok(['server_time' => time(), 'version' => '1.0', 'capabilities' => ['plans', 'provision', 'change_plan', 'suspend', 'unsuspend', 'terminate', 'sso']]);
+        return $this->ok(['server_time' => time(), 'version' => '1.0', 'capabilities' => ['plans', 'save_plan', 'provision', 'change_plan', 'suspend', 'unsuspend', 'terminate', 'sso']]);
     }
 
     public function plans(): JsonResponse
     {
         return $this->ok(['plans' => PackagePlan::query()->whereNull('owner_user_id')->orderBy('sort_order')->get(['id', 'slug', 'name', 'max_storage_mb', 'max_mailboxes', 'max_websites', 'max_databases', 'max_bandwidth_gb'])]);
+    }
+
+    /**
+     * Makes a package of the billing system or changes its limits, also for the
+     * accounts that have it. Packages that were made here cannot be changed.
+     */
+    public function savePlan(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'slug' => ['required', 'string', 'max:64', 'regex:/^'.PackagePlan::BILLING_PREFIX.'[a-z0-9]+$/D'], 'name' => ['required', 'string', 'max:64'],
+            'max_storage_mb' => ['required', 'integer', 'min:1', 'max:1048576'],
+            'max_mailboxes' => ['required', 'integer', 'min:1', 'max:99999'],
+            'max_websites' => ['required', 'integer', 'min:0', 'max:99999'],
+            'max_databases' => ['required', 'integer', 'min:0', 'max:99999'],
+            'max_bandwidth_gb' => ['required', 'integer', 'min:0', 'max:1048576'],
+            'max_emails_per_hour' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'max_emails_per_day' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'max_cpu_percent' => ['required', 'integer', 'min:0', 'max:6400'],
+            'max_memory_mb' => ['required', 'integer', 'min:0', 'max:1048576'],
+            'max_processes' => ['required', 'integer', 'min:0', 'max:100000'],
+            'enforcement_mode' => ['required', Rule::in([PackagePlan::MODE_REPORT, PackagePlan::MODE_ENFORCE])],
+            'over_bandwidth_action' => ['required', Rule::in([PackagePlan::BANDWIDTH_NOTIFY, PackagePlan::BANDWIDTH_BLOCK])],
+        ]);
+        $plan = DB::transaction(function () use ($data): PackagePlan {
+            $plan = PackagePlan::query()->where('slug', $data['slug'])->lockForUpdate()->first() ?? new PackagePlan(['id' => (string) Str::uuid(), 'allow_forwarding' => true]);
+            $plan->fill($data)->save();
+            $plan->syncUserLimits();
+
+            return $plan;
+        }, 3);
+
+        return $this->ok(['plan' => $plan->only(['id', 'slug', 'name', 'max_storage_mb', 'max_mailboxes', 'max_websites', 'max_databases', 'max_bandwidth_gb'])]);
     }
 
     public function provision(Request $request): JsonResponse

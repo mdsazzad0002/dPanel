@@ -194,6 +194,7 @@ Route::post('/api/v1/alias', [RedisCacheController::class, 'aliasApiHandle'])->m
 Route::prefix('/api/whmcs/v1')->middleware(['whmcs.auth', 'throttle:120,1'])->group(function (): void {
     Route::post('/handshake', [WhmcsController::class, 'handshake'])->name('api.whmcs.handshake');
     Route::post('/plans', [WhmcsController::class, 'plans'])->name('api.whmcs.plans');
+    Route::post('/plans/save', [WhmcsController::class, 'savePlan'])->name('api.whmcs.plans.save');
     Route::post('/provision', [WhmcsController::class, 'provision'])->name('api.whmcs.provision');
     Route::post('/account/{action}', [WhmcsController::class, 'lifecycle'])->whereIn('action', ['change-plan', 'suspend', 'unsuspend', 'terminate'])->name('api.whmcs.lifecycle');
     Route::post('/sso', [WhmcsController::class, 'issueSso'])->name('api.whmcs.sso');

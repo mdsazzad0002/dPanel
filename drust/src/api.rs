@@ -31,6 +31,7 @@ mod local;
 mod local_llm;
 mod login_users;
 mod health;
+mod mail_package;
 mod mailbox_storage;
 mod media;
 mod migration;
@@ -159,6 +160,7 @@ pub fn build_router(state: ApiState) -> Router {
         .merge(database_config::routes())
         .merge(dependencies::routes())
         .merge(cron::routes())
+        .merge(mail_package::routes())
         .merge(mailbox_storage::routes())
         .merge(media::routes())
         .merge(migration::routes())

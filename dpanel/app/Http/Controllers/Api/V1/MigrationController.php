@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Api\V1;
 use App\Jobs\BuildPanelPackageJob;
 use App\Jobs\ImportPanelPackageJob;
 use App\Models\DatabaseRequest;
+use App\Models\DnsZone;
 use App\Models\Mailbox;
+use App\Models\MailForwarder;
 use App\Models\User;
 use App\Models\Website;
+use App\Services\PanelLink\DnsPackageService;
+use App\Services\PanelLink\PanelPackageBuilder;
 use App\Services\PanelLink\PanelPackageStore;
 use App\Services\SitePush\FileSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\File;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 /**
@@ -30,6 +34,8 @@ class MigrationController extends ApiController
     /** Runtimes a copy can recreate; a Node/Python/Docker site needs its app set up by hand. */
     private const SUPPORTED_RUNTIMES = ['php', 'static', ''];
 
+    private const KINDS = ['website', 'files', 'panel', 'mail', 'dns'];
+
     public function handshake(Request $request): JsonResponse
     {
         $token = $request->attributes->get('api_token');
@@ -41,20 +47,21 @@ class MigrationController extends ApiController
             'scopes' => array_values(array_intersect(['migration:read', 'migration:write'], (array) $token?->scopes)),
             'chunk_size' => PanelPackageStore::CHUNK_SIZE,
             'max_chunks' => PanelPackageStore::MAX_CHUNKS,
-            'kinds' => ['website', 'files', 'panel'],
+            'kinds' => self::KINDS,
         ]]);
     }
 
-    /** What the other panel may pick: every website with its owner, database and mailbox count. */
+    /** What the other panel may pick: every website with its owner, database and mailbox count, and every DNS zone. */
     public function inventory(Request $request): JsonResponse
     {
         $websites = Website::query()->visibleTo($request->user())->orderBy('domain')->get();
         $owners = User::query()->whereIn('id', $websites->pluck('assigned_user_id')->filter()->unique())->get()->keyBy('id');
         $databases = DatabaseRequest::query()->whereIn('domain', $websites->pluck('domain'))->where('status', 'active')->get()->groupBy('domain');
         $mailboxes = $this->mailboxCounts();
+        $forwarding = MailForwarder::query()->distinct()->pluck('domain')->all();
 
         return response()->json(['data' => [
-            'websites' => $websites->map(function (Website $website) use ($owners, $databases, $mailboxes, $websites): array {
+            'websites' => $websites->map(function (Website $website) use ($owners, $databases, $mailboxes, $forwarding, $websites): array {
                 $present = WebsiteController::present($website);
                 $owner = $owners->get($website->assigned_user_id);
                 $reason = $this->unsupportedReason($website);
@@ -69,10 +76,14 @@ class MigrationController extends ApiController
                     'owner' => $owner ? ['name' => $owner->name, 'email' => $owner->email] : null,
                     'databases' => $databases->get($website->domain, collect())->pluck('database_name')->values(),
                     'mailboxes' => (int) ($mailboxes[strtolower((string) $website->domain)] ?? 0),
+                    'has_mail' => isset($mailboxes[strtolower((string) $website->domain)]) || in_array(strtolower((string) $website->domain), $forwarding, true),
                     'supported' => $reason === null,
                     'unsupported_reason' => $reason,
                 ];
             })->values(),
+            // Not inside the websites: a zone may have no website here.
+            'dns_zones' => DnsZone::query()->visibleTo($request->user())->whereNotNull('powerdns_domain_id')->orderBy('domain')->get()
+                ->map(fn (DnsZone $zone): array => ['domain' => strtolower((string) $zone->domain), 'owner_id' => $zone->owner_user_id])->values(),
         ]]);
     }
 
@@ -91,16 +102,22 @@ class MigrationController extends ApiController
         }
     }
 
-    public function storeExport(Request $request, PanelPackageStore $store): JsonResponse
+    public function storeExport(Request $request, PanelPackageStore $store, DnsPackageService $dns): JsonResponse
     {
         $data = $request->validate([
-            'kind' => ['required', 'in:website,files,panel'],
+            'kind' => ['required', Rule::in(self::KINDS)],
             'domain' => ['required_unless:kind,panel', 'nullable', 'string', 'max:255'],
             'paths' => ['required_if:kind,files', 'array', 'max:200000'],
             'paths.*' => ['string', 'max:4096'],
         ]);
         $website = null;
-        if ($data['kind'] !== 'panel') {
+        $zone = null;
+        if ($data['kind'] === 'dns') {
+            $zone = $dns->zone($request->user(), (string) $data['domain']);
+            if ($zone === null) {
+                return $this->notFound('DNS zone');
+            }
+        } elseif ($data['kind'] !== 'panel') {
             $website = $this->websiteByDomain($request, (string) $data['domain']);
             if ($website === null) {
                 return $this->notFound('Website');
@@ -114,7 +131,7 @@ class MigrationController extends ApiController
             'kind' => $data['kind'],
             'status' => 'queued',
             'website_id' => $website?->id,
-            'domain' => $website?->domain,
+            'domain' => $website?->domain ?? $zone?->domain,
             'paths' => $data['paths'] ?? [],
             'created_by' => $request->user()->id,
             'token_id' => $request->attributes->get('api_token')?->id,
@@ -162,7 +179,7 @@ class MigrationController extends ApiController
     public function storeUpload(Request $request, PanelPackageStore $store): JsonResponse
     {
         $data = $request->validate([
-            'kind' => ['required', 'in:website,files,panel'],
+            'kind' => ['required', Rule::in(self::KINDS)],
             'size' => ['required', 'integer', 'min:1'],
             'total' => ['required', 'integer', 'between:1,'.PanelPackageStore::MAX_CHUNKS],
             'sha256' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/'],
@@ -181,7 +198,7 @@ class MigrationController extends ApiController
         if ($store->chunkCount((int) $data['size']) !== (int) $data['total']) {
             return response()->json(['message' => 'Chunk count does not match the package size.'], 422);
         }
-        if ($data['kind'] === 'files' && $this->websiteByDomain($request, (string) $data['site']['domain']) === null) {
+        if (in_array($data['kind'], ['files', 'mail'], true) && $this->websiteByDomain($request, (string) $data['site']['domain']) === null) {
             return response()->json(['message' => "{$data['site']['domain']} does not exist on this panel yet — copy the whole website first."], 422);
         }
 
@@ -191,7 +208,7 @@ class MigrationController extends ApiController
             'size' => (int) $data['size'],
             'total' => (int) $data['total'],
             'sha256' => $data['sha256'],
-            'extension' => $data['kind'] === 'website' ? 'zip' : 'tar.gz',
+            'extension' => PanelPackageBuilder::extension($data['kind']),
             'site' => $data['site'] ?? [],
             'options' => $data['options'] ?? [],
             'created_by' => $request->user()->id,

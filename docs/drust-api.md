@@ -92,7 +92,7 @@ Every endpoint except `GET /health` requires the bearer token.
 | SSL | `ssl/ensure` |
 | Databases | `database-request`, `database-config`, `postgresql/service`, `postgresql/pgadmin-login` |
 | DNS | `dns/lookup`, `dns/dnssec/{zone}` (GET status, PUT on or off), `dns/dnssec/{zone}/rectify` |
-| Mail | `mailbox-storage` |
+| Mail | `mailbox-storage`, `mail-package` (a domain's mail as one archive: `pack`, `manifest`, `unpack`) |
 | Backups | `backup/run`, `backup/delete` (uses `DRUST_PANEL_ROOT` for backup storage and confirms deletion) |
 | Migration | `migration/cpanel/{inspect, restore}`, `migration/cyberpanel-ssh/{discover, transfer}`, `migration/generic/restore` |
 | Security | `security`, `security/scan` |

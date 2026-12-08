@@ -45,7 +45,7 @@ class BuildPanelPackageJob implements ShouldQueue
 
         try {
             $path = $store->packagePath($this->exportId, PanelPackageBuilder::extension((string) $meta['kind']));
-            $built = $builder->build($actor, (string) $meta['kind'], $website, (array) ($meta['paths'] ?? []), $path);
+            $built = $builder->build($actor, (string) $meta['kind'], $website, (array) ($meta['paths'] ?? []), $path, (string) ($meta['domain'] ?? ''));
             $size = (int) filesize($built['path']);
             $store->update($this->exportId, [
                 'status' => 'ready',

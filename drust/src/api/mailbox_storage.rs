@@ -88,7 +88,7 @@ async fn handle(
     }
 }
 
-fn valid(owner: &str, path: &str) -> bool {
+pub(super) fn valid(owner: &str, path: &str) -> bool {
     !owner.is_empty()
         && owner.chars().enumerate().all(|(i, c)| {
             c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || (c == '-' && i > 0)

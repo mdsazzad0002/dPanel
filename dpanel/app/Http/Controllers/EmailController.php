@@ -1100,7 +1100,7 @@ class EmailController extends Controller
     }
 
     /** @return array{site_owner: string, mail_home: string, mail_uid: int, mail_gid: int} */
-    private function storageAttributes(string $domain, string $mailbox): array
+    public function storageAttributes(string $domain, string $mailbox): array
     {
         $website = Website::query()->whereRaw('LOWER(domain) = ?', [$domain])->first();
         $owner = trim((string) ($website?->site_owner ?? ''));

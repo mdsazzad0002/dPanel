@@ -26,19 +26,23 @@ use RuntimeException;
  *  - files:   writes the changed files into the existing website of that domain.
  *  - panel:   becomes a "DPanel to DPanel" import, validated by the same job as
  *             an uploaded backup; an admin restores it from that page.
+ *  - mail:    adds the mailboxes and their mail to the existing website's domain.
+ *  - dns:     adds the records to the domain's DNS zone, made here if missing.
  */
 class PanelPackageImporter
 {
     public function __construct(
         private readonly ClonePackageRestorer $restorer,
         private readonly FileSyncService $files,
+        private readonly MailPackageService $mail,
+        private readonly DnsPackageService $dns,
     ) {}
 
     /**
      * @param  array<string, mixed>  $site  domain, type (main|sub), parent_domain, php_version, owner_email
      * @param  array<string, mixed>  $options  owner_id, delete (files mode)
      * @param  Closure(string):void|null  $onStage
-     * @return array{message: string, website_id?: string, import_id?: string, written?: int, deleted?: int}
+     * @return array{message: string, website_id?: string, import_id?: string, written?: int, deleted?: int, warnings?: list<string>}
      */
     public function import(User $actor, string $kind, string $packagePath, array $site, array $options = [], ?Closure $onStage = null): array
     {
@@ -46,6 +50,8 @@ class PanelPackageImporter
             'website' => $this->website($actor, $packagePath, $site, $options, $onStage),
             'files' => $this->changedFiles($actor, $packagePath, $site, $options),
             'panel' => $this->panel($actor, $packagePath, (string) ($site['archive_name'] ?? '')),
+            'mail' => $this->mail->import($actor, $this->existingWebsite($actor, (string) ($site['domain'] ?? '')), $packagePath),
+            'dns' => $this->dns->import($actor, $this->resolveOwner($actor, $site, $options), $packagePath, $site),
             default => throw new RuntimeException("Unknown package kind {$kind}."),
         };
     }

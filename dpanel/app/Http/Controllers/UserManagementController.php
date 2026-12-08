@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -184,6 +185,10 @@ class UserManagementController extends Controller
             'role' => ['required', 'string', 'in:'.implode(',', $assignableRoles)],
             'package_id' => ['nullable', 'required_if:role,general', 'string', $packageRule],
         ]);
+
+        if ($user->package?->isManagedByBilling() && ($validated['package_id'] ?? null) !== $user->package_id) {
+            throw ValidationException::withMessages(['package_id' => 'The billing system manages this package. Change the plan there.']);
+        }
 
         $resellerId = $actor?->hasRole('reseller')
             ? $actor->id

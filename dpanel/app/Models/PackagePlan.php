@@ -35,6 +35,9 @@ class PackagePlan extends Model
 
     public const MODE_ENFORCE = 'enforce';
 
+    /** A slug made from a name never has an underscore, so no local package gets this. */
+    public const BILLING_PREFIX = 'billing_';
+
     public const BANDWIDTH_NOTIFY = 'notify';
 
     public const BANDWIDTH_BLOCK = 'block';
@@ -59,6 +62,24 @@ class PackagePlan extends Model
         'max_processes' => 'integer',
         'sort_order' => 'integer',
     ];
+
+    /** The billing system sets its limits; here they are only shown. */
+    public function isManagedByBilling(): bool
+    {
+        return str_starts_with((string) $this->slug, self::BILLING_PREFIX);
+    }
+
+    /** Copies the limits to the accounts that have this package, for the screens that read them there. */
+    public function syncUserLimits(): void
+    {
+        $this->users()->update([
+            'disk_space_mb_limit' => $this->max_storage_mb,
+            'mail_accounts_limit' => $this->max_mailboxes,
+            'websites_limit' => $this->max_websites,
+            'databases_limit' => $this->max_databases,
+            'bandwidth_gb_limit' => $this->max_bandwidth_gb,
+        ]);
+    }
 
     public function hasResourceLimits(): bool
     {

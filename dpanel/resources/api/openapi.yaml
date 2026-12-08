@@ -473,16 +473,16 @@ paths:
                       scopes: { type: array, items: { type: string } }
                       chunk_size: { type: integer }
                       max_chunks: { type: integer }
-                      kinds: { type: array, items: { type: string, enum: [website, files, panel] } }
+                      kinds: { type: array, items: { type: string, enum: [website, files, panel, mail, dns] } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /migration/inventory:
     get:
       tags: [Migration]
       summary: Websites another panel may take
-      description: "Scope: `migration:read`. Each website with its owner, databases, mailbox count and whether it can be copied."
+      description: "Scope: `migration:read`. Each website with its owner, databases, mailbox count, whether its domain has mail to copy (`has_mail`) and whether it can be copied. DNS zones are listed apart, because a zone may have no website."
       responses:
-        "200": { description: "`data.websites`: the list." }
+        "200": { description: "`data.websites` and `data.dns_zones` (`domain`, `owner_id`)." }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /migration/manifest:
@@ -511,8 +511,10 @@ paths:
       summary: Build a package to download
       description: |
         Scope: `migration:read`. `website`: files and database; `files`: only the
-        listed `paths`; `panel`: this panel's full backup. Built in the background;
-        poll the export until `status` is `ready`, then download its chunks.
+        listed `paths`; `panel`: this panel's full backup; `mail`: the domain's
+        mailboxes (password hash, quota, forwarding, automatic reply), forwarders,
+        catch-all and all mail; `dns`: the records of the domain's zone. Built in
+        the background; poll the export until `status` is `ready`, then download its chunks.
       requestBody:
         required: true
         content:
@@ -521,7 +523,7 @@ paths:
               type: object
               required: [kind]
               properties:
-                kind: { type: string, enum: [website, files, panel] }
+                kind: { type: string, enum: [website, files, panel, mail, dns] }
                 domain: { type: string }
                 paths: { type: array, items: { type: string } }
       responses:
@@ -577,6 +579,11 @@ paths:
         Scope: `migration:write`. Announce the package (`size`, `sha256`, `total`
         chunks), send the chunks, then complete. `site` says which website it is
         (created here if it does not exist; a user with `owner_email` owns it).
+        `mail` needs the website to be here already and adds only mail that is
+        missing. `dns` makes the zone if it is missing, puts this server's
+        addresses and mail host in place of the other server's, and leaves
+        records that are here already alone. Both list what they could not copy
+        in `result.warnings`.
       requestBody:
         required: true
         content:
@@ -585,7 +592,7 @@ paths:
               type: object
               required: [kind, size, total, sha256]
               properties:
-                kind: { type: string, enum: [website, files, panel] }
+                kind: { type: string, enum: [website, files, panel, mail, dns] }
                 size: { type: integer }
                 total: { type: integer }
                 sha256: { type: string }

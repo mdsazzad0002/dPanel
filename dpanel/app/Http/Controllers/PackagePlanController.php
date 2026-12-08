@@ -29,6 +29,7 @@ class PackagePlanController extends Controller
                 'mailbox_count' => (int) ($plan->mailboxes_count ?? 0),
                 'total_storage_mb' => (int) ($plan->mailboxes_sum_quota_mb ?? 0),
                 'assigned_users_count' => (int) ($plan->users_count ?? 0),
+                'managed_by_billing' => $plan->isManagedByBilling(),
                 'can_manage' => ! $actor?->hasRole('reseller') || (int) $plan->owner_user_id === (int) $actor->id,
             ])
             ->all();
@@ -93,6 +94,7 @@ class PackagePlanController extends Controller
         $plan = PackagePlan::query()->find($id);
         abort_if($plan === null, 404);
         $this->authorizePlan($plan);
+        abort_if($plan->isManagedByBilling(), 403, 'The billing system sets the limits of this package.');
 
         return Inertia::render('PackagePlans/Edit', [
             'plan' => $plan->toArray(),
@@ -109,6 +111,7 @@ class PackagePlanController extends Controller
                 ->with('error', 'Package not found.');
         }
         $this->authorizePlan($plan);
+        abort_if($plan->isManagedByBilling(), 403, 'The billing system sets the limits of this package.');
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:64', Rule::unique('package_plans', 'name')->ignore($id)],
@@ -150,13 +153,7 @@ class PackagePlanController extends Controller
         // Package limits are authoritative. Keep the denormalized user limit
         // columns in sync so existing monitoring and authorization screens use
         // the same hard values immediately after a package edit.
-        $plan->users()->update([
-            'disk_space_mb_limit' => $plan->max_storage_mb,
-            'mail_accounts_limit' => $plan->max_mailboxes,
-            'websites_limit' => $plan->max_websites,
-            'databases_limit' => $plan->max_databases,
-            'bandwidth_gb_limit' => $plan->max_bandwidth_gb,
-        ]);
+        $plan->syncUserLimits();
 
         return redirect()->route('packages.index')
             ->with('success', "Package '{$validated['name']}' updated successfully.");

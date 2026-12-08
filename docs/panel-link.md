@@ -71,9 +71,31 @@ turned on, its remote backup upload.
 - The jobs run on the `heavy` queue on both panels.
 - Unfinished packages are removed after a day (`panel-link:prune`, hourly).
 
+## Mail and DNS, through the API
+
+The page does not move mail or DNS yet, but the migration API does, so a
+billing system can. It uses the same exports and uploads with two more kinds:
+
+- **`mail`**: the domain's mailboxes with their password, quota, forwarding and
+  automatic reply, its forwarders and catch-all, and all mail in every folder.
+  The website must be on the receiving panel already. Only the password's hash
+  travels: mail programs go on with the same password, but the panel's own
+  webmail button works only after the password is set once on the new panel.
+  Importing again adds only mail that is missing, and never removes any.
+- **`dns`**: the records of the domain's zone. The receiving panel makes the
+  zone if it is missing and puts its own addresses, mail host and SPF in place
+  of the old server's. It keeps its own nameservers and DKIM key, and leaves
+  records it already has alone. The owner is the website's, or the user with
+  the given email.
+
+Send `dns` before `mail`, so the mail import can put the new DKIM key in the
+zone. Whatever could not be copied is listed in the upload's
+`result.warnings`.
+
+Both servers need a dPanel and a dRust that know these kinds; the handshake's
+`kinds` says what the panel knows.
+
 ## Not moved yet
 
-- Mailboxes and their mail, and DNS zones. The website list shows how many
-  mailboxes a website has; move them separately for now.
 - Cron jobs, FTP accounts, and a website's second or later database (only the
   website's own database goes with **Copy**).

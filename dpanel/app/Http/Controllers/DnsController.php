@@ -350,8 +350,12 @@ class DnsController extends Controller
         return redirect()->route('dns.zones')->with('success', $message)->with('created_zones', $created);
     }
 
-    /** @param  array<string, mixed>  $validated */
-    private function createZone(Request $request, string $domain, array $validated): void
+    /**
+     * Also for a zone that arrives from another panel (DnsPackageService).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    public function createZone(Request $request, string $domain, array $validated): void
     {
         $validated['email'] = $validated['email'] ?: "hostmaster@{$domain}";
         $zoneType = $this->uiZoneTypeToPdns($validated['type']);
