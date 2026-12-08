@@ -6,12 +6,20 @@ final class DPanelApiClient
     public function __construct(private string $baseUrl, private string $clientId, private string $secret, private string $whmcsDomain) {}
     public function handshake(): array { return $this->post('/api/whmcs/v1/handshake'); }
     public function plans(): array { return $this->post('/api/whmcs/v1/plans'); }
+    public function savePlan(array $plan): array { return $this->post('/api/whmcs/v1/plans/save', $plan); }
     public function provision(array $account): array { return $this->post('/api/whmcs/v1/provision', $account); }
     public function changePlan(string $id, string $slug): array { return $this->post('/api/whmcs/v1/account/change-plan', ['external_id'=>$id,'plan_slug'=>$slug]); }
     public function suspend(string $id): array { return $this->post('/api/whmcs/v1/account/suspend', ['external_id'=>$id]); }
     public function unsuspend(string $id): array { return $this->post('/api/whmcs/v1/account/unsuspend', ['external_id'=>$id]); }
     public function terminate(string $id): array { return $this->post('/api/whmcs/v1/account/terminate', ['external_id'=>$id]); }
     public function sso(string $id): array { return $this->post('/api/whmcs/v1/sso', ['external_id'=>$id]); }
+    public function inventory(): array { return $this->post('/api/whmcs/v1/inventory'); }
+    public function usage(?array $ids=null): array { return $this->post('/api/whmcs/v1/usage', $ids === null ? [] : ['external_ids'=>$ids]); }
+    public function adopt(int $userId, string $email, string $id, string $slug): array { return $this->post('/api/whmcs/v1/account/adopt', ['user_id'=>$userId,'email'=>$email,'external_id'=>$id,'plan_slug'=>$slug]); }
+    public function closeAccount(int $userId, string $email, ?string $id=null): array { return $this->post('/api/whmcs/v1/account/close', ['user_id'=>$userId,'email'=>$email,'external_id'=>$id]); }
+    public function giveWebsite(string $websiteId, string $domain, int $userId): array { return $this->post('/api/whmcs/v1/website/owner', ['website_id'=>$websiteId,'domain'=>$domain,'user_id'=>$userId]); }
+    public function removeWebsite(string $websiteId, string $domain): array { return $this->post('/api/whmcs/v1/website/remove', ['website_id'=>$websiteId,'domain'=>$domain]); }
+    public function deletePlan(string $slug): array { return $this->post('/api/whmcs/v1/plans/delete', ['slug'=>$slug]); }
     private function post(string $path, array $payload=[]): array
     {
         $body=json_encode($payload, JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR); $timestamp=(string)time(); $nonce=bin2hex(random_bytes(24));

@@ -57,7 +57,7 @@ class MainWebsiteController extends Controller
             'domainUsers' => User::query()
                 ->when($request->user()?->hasRole('reseller'), fn ($query) => $query->where('reseller_id', $request->user()->id))
                 ->whereIn('role', ['general', 'general_user'])
-                ->orderBy('name')->get(['id', 'name', 'email', 'package_id'])]
+                ->orderBy('name')->get(['id', 'name', 'email'])]
         );
     }
 

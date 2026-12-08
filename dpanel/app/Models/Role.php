@@ -5,16 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Custom role model (no Spatie). A role is just a name plus a
- * comma-separated permission list (permissions_csv), synced from the
- * hardcoded map in App\Support\RolePermissions.
- */
+/** The name of a kind of account. Permissions are per user: App\Support\RolePermissions. */
 class Role extends Model
 {
     protected $fillable = [
         'name',
-        'permissions_csv',
     ];
 
     public function users(): HasMany

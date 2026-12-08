@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PackagePlan;
 use App\Models\PanelSession;
 use App\Models\User;
+use App\Models\UserQuota;
 use App\Services\AccountSuspensionService;
+use App\Support\RolePermissions;
 use App\Support\UserAccessCache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -63,7 +63,7 @@ class UserManagementController extends Controller
         ];
 
         $users = (clone $filteredScopeQuery)
-            ->with(['reseller:id,name,email', 'package:id,name'])
+            ->with(['reseller:id,name,email', 'package:id,slug,permissions', 'quota'])
             ->when($roleFilter === 'admin', fn ($query) => $query->where('role', 'admin'))
             ->when($roleFilter === 'reseller', fn ($query) => $query->where('role', 'reseller'))
             ->when($roleFilter === 'general', fn ($query) => $query->whereIn('role', ['general', 'general_user']))
@@ -73,15 +73,12 @@ class UserManagementController extends Controller
                 'name',
                 'email',
                 'role',
+                'permissions',
+                'denied_permissions',
                 'reseller_id',
                 'package_id',
                 'is_suspended',
                 'suspended_at',
-                'disk_space_mb_limit',
-                'mail_accounts_limit',
-                'databases_limit',
-                'bandwidth_gb_limit',
-                'websites_limit',
                 'created_at',
             ])
             ->withQueryString();
@@ -92,15 +89,12 @@ class UserManagementController extends Controller
             'email' => $user->email,
             'roles' => $user->role ? [$this->normalizeRoleName($user->role)] : [],
             'reseller_id' => $user->reseller_id,
-            'package_id' => $user->package_id,
-            'package' => $user->package ? ['id' => $user->package->id, 'name' => $user->package->name] : null,
+            'managed_by_billing' => (bool) $user->package?->isManagedByBilling(),
             'is_suspended' => (bool) $user->is_suspended,
             'suspended_at' => optional($user->suspended_at)->toDateTimeString(),
-            'disk_space_mb_limit' => $user->disk_space_mb_limit,
-            'mail_accounts_limit' => $user->mail_accounts_limit,
-            'databases_limit' => $user->databases_limit,
-            'bandwidth_gb_limit' => $user->bandwidth_gb_limit,
-            'websites_limit' => $user->websites_limit,
+            'quota' => $user->quota?->only(UserQuota::LIMITS),
+            'permissions' => $user->allPermissionNames(),
+            'plan_permissions' => $user->planPermissions(),
             'reseller' => $user->reseller ? [
                 'id' => $user->reseller->id,
                 'name' => $user->reseller->name,
@@ -118,7 +112,10 @@ class UserManagementController extends Controller
                 'status' => $statusFilter ?? 'all',
             ],
             'assignableRoles' => $this->assignableRoles($actor),
-            'packages' => $this->availablePackages($actor),
+            'permissionOptions' => collect(['general', 'reseller'])->mapWithKeys(fn (string $role) => [$role => [
+                'grantable' => $this->grantable($actor, $role),
+                'default' => array_values(array_intersect(RolePermissions::forRole($role), $this->grantable($actor, $role))),
+            ]]),
         ]);
     }
 
@@ -129,17 +126,14 @@ class UserManagementController extends Controller
     {
         $actor = $request->user();
         $assignableRoles = $this->assignableRoles($actor);
-        $packageRule = Rule::exists('package_plans', 'id');
-        if ($actor?->hasRole('reseller')) {
-            $packageRule->where(fn ($query) => $query->where('owner_user_id', $actor->id));
-        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', 'string', 'in:'.implode(',', $assignableRoles)],
-            'package_id' => ['nullable', 'required_if:role,general', 'string', $packageRule],
+            ...$this->quotaRules(),
+            ...$this->permissionRules($this->grantable($actor, (string) $request->input('role'))),
         ]);
 
         $resellerId = $actor?->hasRole('reseller') ? $actor->id : null;
@@ -150,13 +144,13 @@ class UserManagementController extends Controller
             'password' => Hash::make($validated['password']),
             'email_verified_at' => now(),
             'reseller_id' => $resellerId,
-            'package_id' => $validated['package_id'] ?? null,
         ]);
 
-        $this->applyPackageLimits($user);
+        $user->setQuota(($validated['quota'] ?? null) ?: null);
 
         Role::findOrCreate($validated['role']);
         $user->syncRoles([$validated['role']]);
+        $this->savePermissions($user, $validated, $this->grantable($actor, $validated['role']));
         UserAccessCache::invalidate();
 
         return redirect()->route('users.manage')->with('success', 'User created successfully.');
@@ -169,26 +163,32 @@ class UserManagementController extends Controller
     {
         $actor = $request->user();
         $assignableRoles = $this->assignableRoles($actor);
-        $packageRule = Rule::exists('package_plans', 'id');
-        if ($actor?->hasRole('reseller')) {
-            $packageRule->where(fn ($query) => $query->where('owner_user_id', $actor->id));
-        }
 
         if ($actor?->hasRole('reseller') && (int) $user->reseller_id !== (int) $actor->id) {
             abort(403);
         }
 
+        $managedByBilling = (bool) $user->package?->isManagedByBilling();
+        if ($managedByBilling) {
+            // The kind of account comes with the plan.
+            $assignableRoles = [$this->normalizeRoleName($user->role)];
+        }
+        $grantable = $user->planPermissions() ?? $this->grantable($actor, (string) $request->input('role'));
+        if ($actor?->hasRole('reseller')) {
+            // What an admin gave this customer may stay, but not be given by a reseller.
+            $grantable = [...array_intersect($grantable, $actor->allPermissionNames()), ...$user->allPermissionNames()];
+        }
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'password' => ['nullable', 'confirmed', Password::defaults()],
             'role' => ['required', 'string', 'in:'.implode(',', $assignableRoles)],
-            'package_id' => ['nullable', 'required_if:role,general', 'string', $packageRule],
+            ...($managedByBilling ? ['quota' => ['prohibited']] : $this->quotaRules()),
+            ...$this->permissionRules($grantable),
+        ], [
+            'quota.prohibited' => 'The billing system sets the limits of this account. Change its plan there.',
+            'permissions.*.in' => 'You cannot give this permission to this account.',
         ]);
-
-        if ($user->package?->isManagedByBilling() && ($validated['package_id'] ?? null) !== $user->package_id) {
-            throw ValidationException::withMessages(['package_id' => 'The billing system manages this package. Change the plan there.']);
-        }
 
         $resellerId = $actor?->hasRole('reseller')
             ? $actor->id
@@ -198,7 +198,6 @@ class UserManagementController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'reseller_id' => $resellerId,
-            'package_id' => $validated['package_id'] ?? null,
         ];
 
         if (! empty($validated['password'])) {
@@ -206,8 +205,11 @@ class UserManagementController extends Controller
         }
 
         $user->update($payload);
-        $this->applyPackageLimits($user);
+        if (! $managedByBilling) {
+            $user->setQuota(($validated['quota'] ?? null) ?: null);
+        }
         $user->syncRoles([$validated['role']]);
+        $this->savePermissions($user, $validated, $grantable);
         UserAccessCache::invalidate();
 
         return redirect()->route('users.manage')->with('success', 'User updated successfully.');
@@ -334,42 +336,58 @@ class UserManagementController extends Controller
         return $roles;
     }
 
-    private function availablePackages(?User $actor)
+    /** @return list<string> what this admin or reseller may give to a user of the role */
+    private function grantable(?User $actor, string $role): array
     {
-        if (! $actor?->hasAnyRole(['admin', 'superadmin', 'reseller']) && ! $actor?->can('manage_packages')) {
-            return collect();
-        }
-
-        return PackagePlan::query()
-            ->when($actor?->hasRole('reseller'), fn ($query) => $query->where('owner_user_id', $actor->id))
-            ->orderBy('sort_order')->orderBy('name')->get([
-                'id', 'name', 'max_storage_mb', 'max_mailboxes', 'max_websites',
-                'max_databases', 'max_bandwidth_gb',
-            ]);
+        return array_values(array_intersect(RolePermissions::assignable($role), $actor?->allPermissionNames() ?? []));
     }
 
-    private function applyPackageLimits(User $user): void
+    /**
+     * @param  list<string>  $grantable
+     * @return array<string, list<mixed>>
+     */
+    private function permissionRules(array $grantable): array
     {
-        $package = $user->package()->first();
-        if ($package === null) {
-            $user->forceFill([
-                'disk_space_mb_limit' => null,
-                'mail_accounts_limit' => null,
-                'websites_limit' => null,
-                'databases_limit' => null,
-                'bandwidth_gb_limit' => null,
-            ])->save();
+        return [
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', 'distinct', Rule::in($grantable)],
+        ];
+    }
 
-            return;
+    /**
+     * Without a list in the request the user keeps what they have, and a new
+     * one gets what the role starts with, never more than the giver may give.
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  list<string>  $grantable
+     */
+    private function savePermissions(User $user, array $validated, array $grantable): void
+    {
+        if ($validated['role'] === 'admin') {
+            $user->update(['permissions' => null, 'denied_permissions' => null]);
+        } elseif (isset($validated['permissions'])) {
+            $user->setPermissions($validated['permissions']);
+        } elseif ($user->wasRecentlyCreated) {
+            $user->setPermissions(array_values(array_intersect(RolePermissions::forRole($user->role), $grantable)));
+        }
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function quotaRules(): array
+    {
+        $rules = [
+            ...UserQuota::rules(),
+            'allow_forwarding' => ['required', 'boolean'],
+            'allow_aliases' => ['required', 'boolean'],
+        ];
+
+        $required = ['quota' => ['nullable', 'required_if:role,general', 'array']];
+        foreach ($rules as $limit => $rule) {
+            // Only when a quota is sent: an admin or reseller may have none.
+            $required["quota.{$limit}"] = ['exclude_without:quota', ...$rule];
         }
 
-        $user->forceFill([
-            'disk_space_mb_limit' => $package->max_storage_mb,
-            'mail_accounts_limit' => $package->max_mailboxes,
-            'websites_limit' => $package->max_websites,
-            'databases_limit' => $package->max_databases,
-            'bandwidth_gb_limit' => $package->max_bandwidth_gb,
-        ])->save();
+        return $required;
     }
 
     private function normalizeRoleName(?string $role): string

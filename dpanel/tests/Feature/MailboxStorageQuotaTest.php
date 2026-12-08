@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Mailbox;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\Website;
 use App\Services\ResourceQuotaService;
@@ -12,17 +11,18 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/** Task P2: the package storage limit is the account's, shared by its mailboxes. */
+/** Task P2: the storage limit is the account's, shared by its mailboxes. */
 class MailboxStorageQuotaTest extends TestCase
 {
     use RefreshDatabase;
 
     public function test_the_storage_limit_counts_all_of_a_users_mailboxes(): void
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'Small', 'slug' => 'small', 'max_storage_mb' => 100, 'max_mailboxes' => 10,
-        ]);
-        $user = User::factory()->create(['package_id' => $plan->id]);
+        $quota = [
+            'max_storage_mb' => 100, 'max_mailboxes' => 10,
+        ];
+        $user = User::factory()->create();
+        $user->setQuota($quota);
         Website::create([
             'id' => (string) Str::uuid(), 'domain' => 'shop.test', 'hostname' => 'shop.test',
             'project_root' => '/home/shop', 'root_path' => '/home/shop/public_html', 'site_owner' => 'shop',
@@ -40,10 +40,11 @@ class MailboxStorageQuotaTest extends TestCase
 
     public function test_editing_a_mailbox_does_not_count_its_own_quota_twice(): void
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'Small', 'slug' => 'small', 'max_storage_mb' => 100, 'max_mailboxes' => 10,
-        ]);
-        $user = User::factory()->create(['package_id' => $plan->id]);
+        $quota = [
+            'max_storage_mb' => 100, 'max_mailboxes' => 10,
+        ];
+        $user = User::factory()->create();
+        $user->setQuota($quota);
         Website::create([
             'id' => (string) Str::uuid(), 'domain' => 'shop.test', 'hostname' => 'shop.test',
             'project_root' => '/home/shop', 'root_path' => '/home/shop/public_html', 'site_owner' => 'shop',

@@ -286,7 +286,6 @@
             "website": "Attached Website",
             "email": "Email",
             "owner": "Owner",
-            "plan": "Plan",
             "quota": "Quota",
             "status": "Status",
             "mode": "Mode",
@@ -301,7 +300,6 @@
         "resellerTitle": "Reseller who can also manage this mailbox",
         "noReseller": "No reseller",
         "reseller": "Reseller: {name}",
-        "noPlan": "No plan",
         "turnOff": "Turn off",
         "turnOn": "Turn on (runs all checks first)",
         "turningOff": "Turning off…",
@@ -445,7 +443,7 @@
     "sendLimits": {
         "resultTitle": "Mail limits",
         "notApplied": "Mail limits were not applied",
-        "help": "Set per package. Counted per recipient in fixed UTC hours and days; new mailboxes and domains are included within five minutes.",
+        "help": "Set per user in their quota. Counted per recipient in fixed UTC hours and days; new mailboxes and domains are included within five minutes.",
         "applying": "Applying…",
         "apply": "Apply now",
         "notEnforced": "Limits are not enforced on this server",
@@ -460,8 +458,8 @@
         "noLimit": "no limit",
         "held": "Held back",
         "sending": "Sending",
-        "empty": "No package sets a sending limit",
-        "emptyHelp": "Set emails per hour or per day on a package to limit its accounts."
+        "empty": "No account has a sending limit",
+        "emptyHelp": "Set emails per hour or per day in a user's quota to limit the account."
     },
     "mailbox": {
         "dismiss": "Dismiss",

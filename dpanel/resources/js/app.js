@@ -57,6 +57,9 @@ const registerServiceWorker = () => {
 
 registerServiceWorker();
 
+// @routes declares `const Ziggy`, which is not a property of window.
+const ziggyConfig = () => (typeof Ziggy !== 'undefined' ? Ziggy : globalThis.Ziggy);
+
 // The <meta> CSRF token and Ziggy's dpt default are rendered once with the
 // HTML, but login/logout happen as Inertia visits that rotate both. Refresh
 // them from every page's props so fetch() callers never send a stale token.
@@ -67,10 +70,14 @@ const syncSessionTokens = (pageProps) => {
     }
 
     const panelToken = pageProps?.panel?.token;
-    if (window.Ziggy && panelToken) {
-        window.Ziggy.defaults = { ...(window.Ziggy.defaults || {}), token: panelToken };
+    const ziggy = ziggyConfig();
+    if (ziggy && panelToken) {
+        ziggy.defaults = { ...(ziggy.defaults || {}), token: panelToken };
     }
 };
+
+// Before the new page renders, so the links it builds have the new token too.
+router.on('beforeUpdate', (event) => syncSessionTokens(event.detail.page.props));
 
 // Settings → Branding colour as --brand-color on <html>; app.css paints the
 // scrollbars with it. Blade sets it for the first paint, this keeps it current.
@@ -116,13 +123,7 @@ const startApp = () => createInertiaApp({
             import.meta.glob('./Pages/**/*.vue'),
         ),
     setup({ el, App, props, plugin }) {
-        const panelToken = props?.initialPage?.props?.panel?.token;
-        if (typeof window !== 'undefined' && window.Ziggy && panelToken) {
-            window.Ziggy.defaults = {
-                ...(window.Ziggy.defaults || {}),
-                token: panelToken,
-            };
-        }
+        syncSessionTokens(props?.initialPage?.props);
 
         const app = createApp({ render: () => h(App, props) })
             .use(plugin)

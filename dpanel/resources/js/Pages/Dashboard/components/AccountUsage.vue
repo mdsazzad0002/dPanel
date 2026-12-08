@@ -42,7 +42,7 @@ const quotas = computed(() => {
         { label: t('dashboard.databases'), icon: 'bi-database', used: s.databases_used, limit: s.databases_limit },
         { label: t('dashboard.mailboxes'), icon: 'bi-envelope', used: s.mailboxes_used, limit: s.mailboxes_limit, note: t('dashboard.mailStorage', { size: formatMb(s.mail_storage_mb) }) },
         { label: t('dashboard.bandwidth'), icon: 'bi-activity', used: s.bandwidth_used_gb, limit: s.bandwidth_limit_gb, format: formatBandwidth, note: t('dashboard.bandwidthNote', { status: s.bandwidth_status ?? '', count: s.bandwidth_requests ?? 0 }) },
-        // Only when the package limits them (P4); sampled every five minutes.
+        // Only when the quota limits them (P4); sampled every five minutes.
         ...(s.cpu_limit_percent ? [{ label: t('dashboard.cpu'), icon: 'bi-cpu', used: s.cpu_used_percent, limit: s.cpu_limit_percent, format: (v) => `${Number(v || 0).toFixed(0)}%`, note: t('dashboard.cpuNote') }] : []),
         ...(s.memory_limit_mb ? [{ label: t('dashboard.memory'), icon: 'bi-memory', used: s.memory_used_mb, limit: s.memory_limit_mb, format: formatMb }] : []),
     ].map((q) => {

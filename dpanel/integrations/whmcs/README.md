@@ -26,15 +26,31 @@ HTTP_METHOD\nREQUEST_PATH\nWHMCS_DOMAIN\nUNIX_TIMESTAMP\nNONCE\nSHA256_HEX_OF_RA
 
 Construct the client with the dPanel server URL, client ID, secret and the exact allowlisted WHMCS hostname. The hostname is sent as `X-WHMCS-Domain` and is covered by the signature. IP verification uses the actual backend connection address; neither browser `Origin` nor `Referer` is trusted.
 
-Use WHMCS service ID as `external_id` and dPanel package slug as `plan_slug`. SSO URLs expire in 60 seconds and work once. Termination revokes access while preserving hosted data for recovery.
+Use WHMCS service ID as `external_id` and the plan's slug as `plan_slug`. SSO URLs expire in 60 seconds and work once. Termination revokes access while preserving hosted data for recovery.
 
-## Packages that the billing system manages
+## Plans
 
-A billing system can set the limits itself, so packages need not be made in dPanel. `POST /api/whmcs/v1/plans/save` makes a package or changes it, and the new limits also go to every account that has it. The answer to `handshake` lists the capability `save_plan`.
+dPanel has no packages of its own: each user has a quota, and the billing system decides what it is for its customers. `POST /api/whmcs/v1/plans/save` (`savePlan()` in the client) makes a plan or changes it. `provision` and `change-plan` copy its limits to the account's quota, and a later change of the plan goes to every account that has it. The answer to `handshake` lists the capability `save_plan`.
 
-- `slug`: `billing_` and lower case letters or digits. Packages made in dPanel never have such a slug and cannot be changed this way.
+- `slug`: `billing_` and lower case letters or digits. Plans from older dPanel versions, with another slug, can still be ordered but not changed this way.
 - `name`, `max_storage_mb`, `max_mailboxes`, `max_websites`, `max_databases`, `max_bandwidth_gb`
 - `max_emails_per_hour`, `max_emails_per_day`, `max_cpu_percent`, `max_memory_mb`, `max_processes`: 0 means no limit
 - `enforcement_mode`: `report` or `enforce`; `over_bandwidth_action`: `notify` or `block`
 
-All fields are required. dPanel shows these packages and their accounts, but does not let anyone edit the limits or give such an account another package. A package without accounts can be deleted in dPanel.
+- `role` and `permissions`, optional but together: `general` or `reseller`, and the list of permissions. This is the most the account can have; an admin can take permissions away in dPanel but not add others. Permissions about the whole server cannot be given this way. Without these two, rights are set per user in dPanel. The capability is `plan_permissions`.
+
+The other fields are required. dPanel shows the quota of such an account but does not let anyone edit it.
+
+## Sync and usage
+
+What was made in dPanel itself can be taken over by the billing system, or removed. `handshake` lists the capabilities `sync` and `usage`. All paths start with `/api/whmcs/v1`.
+
+- `POST /inventory`: all customer accounts, websites and plans. It changes nothing. Administrators and helper logins are not in it, and `protected` marks the websites that dPanel and the billing system run on.
+- `POST /usage`: what accounts use now, with their limits. `external_ids` is optional, at most 500; without it, all accounts of the billing system. A figure is null until dPanel has measured it, which its scheduler does.
+- `POST /account/adopt` with `user_id`, `email`, `external_id`, `plan_slug`: an existing account belongs to this order from now on and gets the limits of the plan. It can be repeated.
+- `POST /account/close` with `user_id`, `email`, `external_id` (null when there is none): closes an account. It can be opened again until `delete_after`.
+- `POST /website/owner` with `website_id`, `domain`, `user_id`: gives a website to a customer account, with its subdomains, aliases, databases, DNS zones and mail domains.
+- `POST /website/remove` with `website_id`, `domain`: removes a website in the background. Its files go to the trash and its databases stay. Protected websites are refused.
+- `POST /plans/delete` with `slug`: only when no account has the plan.
+
+`email` and `domain` must be what `inventory` gave. If they changed since, the answer is 409 and nothing happens.

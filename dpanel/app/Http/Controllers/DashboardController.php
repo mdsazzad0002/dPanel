@@ -51,7 +51,7 @@ class DashboardController extends Controller
             return [];
         }
 
-        $actor->loadMissing('package');
+        $actor->loadMissing('quota');
         $userIds = $actor->hasRole('reseller')
             ? User::query()->whereKey($actor->id)->orWhere('reseller_id', $actor->id)->pluck('id')->all()
             : [$actor->id];
@@ -76,27 +76,25 @@ class DashboardController extends Controller
         $domains = collect($websiteDomains)->merge($mailDomains)->unique()->values()->all();
         $mailboxes = Mailbox::query()->whereIn('domain', $domains);
         $session = PanelSession::query()->where('user_id', $actor->id)->latest('created_at')->first();
-        $package = $actor->package;
+        $quota = $actor->quota;
         $bandwidth = $this->bandwidthUsage($actor);
 
         return [
             'scope' => $actor->hasRole('reseller') ? 'Reseller aggregate usage' : 'Your account usage',
-            'package_name' => $package?->name,
-            'package_owner' => $package?->owner_user_id === null ? 'Admin' : 'Reseller',
             'disk_used_mb' => $this->measuredDiskMb($userIds),
-            'disk_limit_mb' => $package?->max_storage_mb,
+            'disk_limit_mb' => $quota?->max_storage_mb,
             'mailboxes_used' => (int) $mailboxes->count(),
-            'mailboxes_limit' => $package?->max_mailboxes,
+            'mailboxes_limit' => $quota?->max_mailboxes,
             'mail_storage_mb' => (int) $mailboxes->sum('quota_mb'),
             'websites_used' => $websites->count(),
-            'websites_limit' => $package?->max_websites,
+            'websites_limit' => $quota?->max_websites,
             'databases_used' => (int) DatabaseRequest::query()->whereIn('assigned_user_id', $userIds)->count(),
-            'databases_limit' => $package?->max_databases,
+            'databases_limit' => $quota?->max_databases,
             'bandwidth_used_gb' => $bandwidth['used_gb'],
-            'bandwidth_limit_gb' => $package?->max_bandwidth_gb,
+            'bandwidth_limit_gb' => $quota?->max_bandwidth_gb,
             'bandwidth_requests' => $bandwidth['requests'],
             'bandwidth_status' => $bandwidth['status'],
-            ...$this->resourceUsage($actor, $package),
+            ...$this->resourceUsage($actor, $quota),
             'last_login_ip' => $session?->ip_address,
             'last_login_at' => $session?->created_at?->toIso8601String(),
         ];
@@ -122,21 +120,21 @@ class DashboardController extends Controller
 
     /**
      * CPU and memory of the account's slice (P4), from the newest five-minute
-     * sample; null limits when the package sets none.
+     * sample; null limits when the quota sets none.
      *
      * @return array<string, float|int|null>
      */
-    private function resourceUsage(User $actor, ?\App\Models\PackagePlan $package): array
+    private function resourceUsage(User $actor, ?\App\Models\UserQuota $quota): array
     {
-        $sample = $package?->hasResourceLimits()
+        $sample = $quota?->hasResourceLimits()
             ? AccountUsageSample::query()->where('user_id', $actor->id)->whereNotNull('memory_mb')->latest('id')->first()
             : null;
 
         return [
             'cpu_used_percent' => $sample?->cpu_percent,
-            'cpu_limit_percent' => ($package?->max_cpu_percent ?? 0) > 0 ? $package->max_cpu_percent : null,
+            'cpu_limit_percent' => ($quota?->max_cpu_percent ?? 0) > 0 ? $quota->max_cpu_percent : null,
             'memory_used_mb' => $sample?->memory_mb,
-            'memory_limit_mb' => ($package?->max_memory_mb ?? 0) > 0 ? $package->max_memory_mb : null,
+            'memory_limit_mb' => ($quota?->max_memory_mb ?? 0) > 0 ? $quota->max_memory_mb : null,
         ];
     }
 

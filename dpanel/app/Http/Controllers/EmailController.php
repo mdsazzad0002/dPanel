@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Support\Platform\LocalCommand;
-use App\Models\PackagePlan;
 use App\Models\MailDomain;
 use App\Models\Mailbox;
 use App\Services\Mail\MailboxDeliveryHealth;
@@ -439,7 +438,6 @@ class EmailController extends Controller
                 'status' => 'active',
                 'delivery_mode' => $validated['delivery_mode'] ?? Mailbox::MODE_LIVE,
                 ...$storage,
-                'plan_id' => $owner?->package_id,
                 // The creator owns it; a reseller creating it is also its reseller.
                 'created_by' => $request->user()?->id,
                 'assigned_reseller_id' => $request->user()?->hasRole('reseller') ? $request->user()->id : null,
@@ -524,7 +522,6 @@ class EmailController extends Controller
             'quota_mb' => (int) $validated['quota_mb'],
             'forwarding_to' => trim((string) ($validated['forwarding_to'] ?? '')),
             'delivery_mode' => $validated['delivery_mode'] ?? ($mailboxRecord->delivery_mode ?: Mailbox::MODE_LIVE),
-            'plan_id' => $owner?->package_id,
             ...$storage,
         ]);
         $mailboxRecord->save();
@@ -693,18 +690,6 @@ class EmailController extends Controller
         unset($row['password'], $row['client_password']);
         $row['autologin_ready'] = $autoLoginCheck['ready'];
         $row['autologin_message'] = $autoLoginCheck['message'];
-
-        if (! empty($row['plan_id'])) {
-            $plan = PackagePlan::query()->find($row['plan_id']);
-            $row['plan'] = $plan ? [
-                'id' => $plan->id,
-                'name' => $plan->name,
-                'slug' => $plan->slug,
-                'max_storage_mb' => $plan->max_storage_mb,
-            ] : null;
-        } else {
-            $row['plan'] = null;
-        }
 
         return $row;
     }
@@ -1194,22 +1179,6 @@ class EmailController extends Controller
                 ->unique()
                 ->sort()
                 ->values()
-                ->all();
-        } catch (\Throwable $e) {
-            return [];
-        }
-    }
-
-    /**
-     * @return array<int, array{id: string, name: string, slug: string, max_storage_mb: int, max_mailboxes: int}>
-     */
-    private function readPlans(): array
-    {
-        try {
-            return PackagePlan::query()
-                ->orderBy('sort_order')
-                ->get(['id', 'name', 'slug', 'max_storage_mb', 'max_mailboxes'])
-                ->map(fn (PackagePlan $plan): array => $plan->toArray())
                 ->all();
         } catch (\Throwable $e) {
             return [];

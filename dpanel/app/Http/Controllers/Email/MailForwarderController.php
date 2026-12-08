@@ -134,9 +134,9 @@ class MailForwarderController extends Controller
 
     private function assertForwardingAllowed(string $domain): void
     {
-        $package = $this->quotas->ownerForDomain($domain)?->loadMissing('package')->package;
-        if ($package !== null && ! $package->allow_forwarding) {
-            throw ValidationException::withMessages(['domain' => 'This package does not allow email forwarding.']);
+        $quota = $this->quotas->ownerForDomain($domain)?->loadMissing('quota')->quota;
+        if ($quota !== null && ! $quota->allow_forwarding) {
+            throw ValidationException::withMessages(['domain' => 'This account does not allow email forwarding.']);
         }
     }
 }

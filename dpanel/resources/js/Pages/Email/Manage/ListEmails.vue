@@ -199,7 +199,6 @@ const deleteMailbox = (id) => {
                             <th class="px-4 py-3">{{ t('email.list.col.website') }}</th>
                             <th class="px-4 py-3">{{ t('email.list.col.email') }}</th>
                             <th class="px-4 py-3">{{ t('email.list.col.owner') }}</th>
-                            <th class="px-4 py-3">{{ t('email.list.col.plan') }}</th>
                             <th class="px-4 py-3">{{ t('email.list.col.quota') }}</th>
                             <th class="px-4 py-3">{{ t('email.list.col.status') }}</th>
                             <th class="px-4 py-3">{{ t('email.list.col.mode') }}</th>
@@ -247,12 +246,6 @@ const deleteMailbox = (id) => {
                                     <option v-for="reseller in resellers" :key="reseller.id" :value="reseller.id">{{ reseller.name }}</option>
                                 </select>
                                 <p v-else-if="item.reseller" class="mt-0.5 text-slate-500">{{ t('email.list.reseller', { name: item.reseller.name }) }}</p>
-                            </td>
-                            <td class="px-4 py-3">
-                                <span v-if="item.plan" class="rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-700">
-                                    {{ item.plan.name }}
-                                </span>
-                                <span v-else class="text-xs text-slate-400">{{ t('email.list.noPlan') }}</span>
                             </td>
                             <td class="px-4 py-3">{{ item.quota_mb }} MB</td>
                             <td class="px-4 py-3">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\Platform\PlatformCapabilities;
+use App\Support\RolePermissions;
 use App\Support\UserAccessCache;
 use App\Models\Website;
 use Illuminate\Http\JsonResponse;
@@ -227,14 +228,6 @@ class PanelSearchController extends Controller
                 'iconClass' => 'bi bi-people',
                 'roles' => ['admin', 'reseller'],
             ]);
-            $this->appendRouteItem($items, $actor, $token, [
-                'label' => 'Manage Roles',
-                'hint' => 'Edit existing roles',
-                'group' => 'Users',
-                'routeName' => 'roles.manage',
-                'iconClass' => 'bi bi-shield-check',
-                'roles' => ['admin'],
-            ]);
         }
 
         return $items;
@@ -382,10 +375,15 @@ class PanelSearchController extends Controller
 
         $access = UserAccessCache::get($actor);
 
-        foreach ($roles as $role) {
-            if (in_array((string) $role, $access['roles'], true)) {
-                return true;
-            }
+        if (in_array('admin', $access['roles'], true)) {
+            return true;
+        }
+        if (! RolePermissions::mayOpen($actor, $definition['routeName'] ?? null)) {
+            return false;
+        }
+        // With a permission named, the role alone is not enough.
+        if ($permissions === []) {
+            return array_intersect($roles, $access['roles']) !== [];
         }
 
         foreach ($permissions as $permission) {

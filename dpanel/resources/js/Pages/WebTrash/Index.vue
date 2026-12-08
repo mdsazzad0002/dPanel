@@ -94,10 +94,9 @@ const clearFolder = async (account, key) => {
     await runClear(account, key, true);
 };
 
-// Filters: user, package and a free-text account/domain search.
+// Filters: user and a free-text account/domain search.
 const NONE = '__none__';
 const filterUser = ref('');
-const filterPackage = ref('');
 const search = ref('');
 const optionsFrom = (idKey, nameKey) => {
     const map = new Map();
@@ -110,16 +109,14 @@ const optionsFrom = (idKey, nameKey) => {
     return { list, hasNone };
 };
 const userOptions = computed(() => optionsFrom('user_id', 'user_name'));
-const packageOptions = computed(() => optionsFrom('package_id', 'package_name'));
 const matches = (value, filter) => filter === '' || (filter === NONE ? !value : value === filter);
 const filteredAccounts = computed(() => {
     const q = search.value.trim().toLowerCase();
     return props.accounts.filter((a) => matches(a.user_id, filterUser.value)
-        && matches(a.package_id, filterPackage.value)
         && (q === '' || a.site_owner.toLowerCase().includes(q) || a.domains.some((d) => d.toLowerCase().includes(q))));
 });
-const filtersActive = computed(() => Boolean(filterUser.value || filterPackage.value || search.value.trim()));
-const resetFilters = () => { filterUser.value = ''; filterPackage.value = ''; search.value = ''; };
+const filtersActive = computed(() => Boolean(filterUser.value || search.value.trim()));
+const resetFilters = () => { filterUser.value = ''; search.value = ''; };
 
 // Bulk: tick rows, pick a group, clear them one by one (each row updates as it finishes).
 const selected = ref([]);
@@ -267,14 +264,6 @@ onBeforeUnmount(() => clearTimeout(noticeTimer));
                         <option v-for="option in userOptions.list" :key="option.value" :value="option.value">{{ option.label }}</option>
                     </select>
                 </div>
-                <div class="sm:w-56">
-                    <label class="mb-1 block text-xs font-medium text-slate-500">{{ t('webTrash.package') }}</label>
-                    <select v-model="filterPackage" class="w-full rounded-lg border border-slate-300 py-2 pl-3 pr-8 text-sm dark:border-slate-700 dark:bg-slate-800">
-                        <option value="">{{ t('webTrash.allPackages') }}</option>
-                        <option v-if="packageOptions.hasNone" :value="NONE">{{ t('webTrash.noPackage') }}</option>
-                        <option v-for="option in packageOptions.list" :key="option.value" :value="option.value">{{ option.label }}</option>
-                    </select>
-                </div>
                 <div class="flex items-center gap-3 text-sm text-slate-500">
                     <span>{{ t('webTrash.accountsCount', { shown: filteredAccounts.length, total: accounts.length }) }}</span>
                     <button v-if="filtersActive" type="button" class="font-medium text-red-600 hover:underline" @click="resetFilters">{{ t('webTrash.reset') }}</button>
@@ -356,7 +345,6 @@ onBeforeUnmount(() => clearTimeout(noticeTimer));
                                 <p class="mt-1 truncate text-xs text-slate-500">{{ account.home }}</p>
                                 <div class="mt-1 flex flex-wrap gap-1 text-xs">
                                     <span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><i class="bi bi-person"></i> {{ account.user_name || t('webTrash.unassigned') }}</span>
-                                    <span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><i class="bi bi-box"></i> {{ account.package_name || t('webTrash.noPackage') }}</span>
                                 </div>
                                 <p v-if="stats[account.id]?.error" class="mt-1 text-xs text-red-500">{{ stats[account.id].error }}</p>
                             </td>

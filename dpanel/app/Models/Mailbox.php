@@ -32,7 +32,6 @@ class Mailbox extends Model
         'mail_home',
         'mail_uid',
         'mail_gid',
-        'plan_id',
         'created_by',
         'assigned_reseller_id',
     ];
@@ -84,8 +83,4 @@ class Mailbox extends Model
         });
     }
 
-    public function plan(): BelongsTo
-    {
-        return $this->belongsTo(PackagePlan::class, 'plan_id');
-    }
 }

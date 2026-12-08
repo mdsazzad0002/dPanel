@@ -1,4 +1,5 @@
 <script setup>
+import { isClosedRoute } from '@/navigation/panelMenu';
 import { useI18n } from 'vue-i18n';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -801,7 +802,7 @@ const saveOwnership = async () => {
                                 {{ t('websites.list.manage') }}
                             </Link>
                             <Link
-                                v-if="String(item.id) !== '1'"
+                                v-if="String(item.id) !== '1' && !isClosedRoute('websites.filemanager', $page.props.platform?.closedRoutes)"
                                 :href="panelRoute('websites.filemanager', { id: item.id })"
                                 class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:border-emerald-700"
                             >

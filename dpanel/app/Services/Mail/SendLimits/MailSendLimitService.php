@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Backlog P5: the package's outbound mail limit per hour and day.
+ * Backlog P5: the account's outbound mail limit per hour and day.
  *
  * Rspamd counts and refuses (dpanel_ratelimit.lua); the panel only tells it
  * which senders belong to which account and what each account may send, and
@@ -49,8 +49,8 @@ class MailSendLimitService
     public function limitedUsers(): Collection
     {
         return User::query()
-            ->whereHas('package', fn ($query) => $query->where('max_emails_per_hour', '>', 0)->orWhere('max_emails_per_day', '>', 0))
-            ->with('package')
+            ->whereHas('quota', fn ($query) => $query->where('max_emails_per_hour', '>', 0)->orWhere('max_emails_per_day', '>', 0))
+            ->with('quota')
             ->orderBy('id')
             ->get();
     }
@@ -66,7 +66,7 @@ class MailSendLimitService
         $limits = [];
         foreach ($this->limitedUsers() as $user) {
             $account = self::accountKey($user);
-            $limits[$account] = sprintf('%d:%d', (int) $user->package->max_emails_per_hour, (int) $user->package->max_emails_per_day);
+            $limits[$account] = sprintf('%d:%d', (int) $user->quota->max_emails_per_hour, (int) $user->quota->max_emails_per_day);
 
             foreach ($this->sendersOf($user) as $sender) {
                 // A sender shared by two accounts stays with the first.
@@ -127,11 +127,10 @@ class MailSendLimitService
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'package' => $user->package->name,
                     'hour' => $count['hour'],
                     'day' => $count['day'],
-                    'per_hour' => (int) $user->package->max_emails_per_hour,
-                    'per_day' => (int) $user->package->max_emails_per_day,
+                    'per_hour' => (int) $user->quota->max_emails_per_hour,
+                    'per_day' => (int) $user->quota->max_emails_per_day,
                     'held' => $this->currentHit($count['hit'], $now) !== null,
                 ];
             })->values()->all(),
@@ -175,8 +174,8 @@ class MailSendLimitService
 
     private function notify(User $user, bool $hourly): void
     {
-        $package = $user->package;
-        $limit = $hourly ? "{$package->max_emails_per_hour} emails per hour" : "{$package->max_emails_per_day} emails per day";
+        $quota = $user->quota;
+        $limit = $hourly ? "{$quota->max_emails_per_hour} emails per hour" : "{$quota->max_emails_per_day} emails per day";
         $this->notifications->create(
             type: 'mail_send_limit',
             status: 'blocked',
@@ -186,7 +185,7 @@ class MailSendLimitService
             assignedUserId: $user->id,
             assignedResellerId: $user->reseller_id,
             subject: $user,
-            data: ['window' => $hourly ? 'hour' : 'day', 'per_hour' => (int) $package->max_emails_per_hour, 'per_day' => (int) $package->max_emails_per_day],
+            data: ['window' => $hourly ? 'hour' : 'day', 'per_hour' => (int) $quota->max_emails_per_hour, 'per_day' => (int) $quota->max_emails_per_day],
         );
     }
 

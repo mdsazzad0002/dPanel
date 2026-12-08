@@ -19,6 +19,7 @@ use App\Services\ScriptExecutionGateway;
 use App\Services\Ssl\SslLifecycleService;
 use App\Services\Website\ProjectDependencyService;
 use App\Services\Website\WebsiteCreateEditService;
+use App\Services\Website\WebsiteOwnership;
 use App\Services\Website\WebsiteResolverService;
 use App\Services\Website\WebsiteTemplateCatalogService;
 use App\Services\Website\WordpressInstallService;
@@ -224,32 +225,7 @@ class WebsiteController extends Controller
         $assignedUserId = $owner?->id;
         $assignedResellerId = $reseller?->id;
 
-        $affectedIds = DB::transaction(function () use ($website, $assignedUserId, $assignedResellerId): array {
-            $affectedIds = [(string) $website->id];
-            $frontier = $affectedIds;
-
-            while ($frontier !== []) {
-                $children = Website::query()
-                    ->whereIn('parent_id', $frontier)
-                    ->pluck('id')
-                    ->map(fn ($childId): string => (string) $childId)
-                    ->all();
-                $children = array_values(array_diff($children, $affectedIds));
-                if ($children === []) {
-                    break;
-                }
-                $affectedIds = array_values(array_unique(array_merge($affectedIds, $children)));
-                $frontier = $children;
-            }
-
-            Website::query()->whereIn('id', $affectedIds)->update([
-                'assigned_user_id' => $assignedUserId,
-                'assigned_reseller_id' => $assignedResellerId,
-                'updated_at' => now(),
-            ]);
-
-            return $affectedIds;
-        });
+        $affectedIds = app(WebsiteOwnership::class)->assign($website, $assignedUserId, $assignedResellerId);
 
         return response()->json([
             'message' => count($affectedIds) > 1

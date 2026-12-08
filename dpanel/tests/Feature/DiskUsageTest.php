@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\AccountUsageSample;
 use App\Models\Notification;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\Website;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,11 +24,11 @@ class DiskUsageTest extends TestCase
     /** @param array<string, int> $usage per system account */
     private function account(string $mode, array $usage, int $limitMb = 1000): User
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'P'.Str::random(4), 'slug' => Str::random(6),
+        $quota = [
             'max_storage_mb' => $limitMb, 'max_mailboxes' => 1, 'enforcement_mode' => $mode,
-        ]);
-        $user = User::factory()->create(['package_id' => $plan->id]);
+        ];
+        $user = User::factory()->create();
+        $user->setQuota($quota);
         foreach (array_keys($usage) as $owner) {
             Website::create([
                 'id' => (string) Str::uuid(), 'domain' => "{$owner}.test", 'hostname' => "{$owner}.test",
@@ -64,10 +63,10 @@ class DiskUsageTest extends TestCase
         $this->assertSame(0, Notification::query()->count());
     }
 
-    public function test_an_account_without_a_package_is_measured_but_never_limited(): void
+    public function test_an_account_without_a_quota_is_measured_but_never_limited(): void
     {
         $user = $this->account('report', ['shop' => 300]);
-        $user->forceFill(['package_id' => null])->save();
+        $user->setQuota(null);
 
         $this->artisan('accounts:disk-check')->assertSuccessful();
 
@@ -80,7 +79,7 @@ class DiskUsageTest extends TestCase
     {
         $this->seed(\Database\Seeders\RolePermissionSeeder::class);
         $admin = $this->account('report', ['shop' => 300]);
-        $admin->forceFill(['package_id' => null])->save();
+        $admin->setQuota(null);
         $admin->assignRole('admin');
         Website::create([
             'id' => (string) Str::uuid(), 'domain' => 'orphan.test', 'hostname' => 'orphan.test',
@@ -130,10 +129,13 @@ class DiskUsageTest extends TestCase
         $this->assertSame(['shop' => 1100], $this->limitsSent());
     }
 
-    public function test_new_plans_default_to_report(): void
+    public function test_new_quotas_default_to_report(): void
     {
-        $plan = PackagePlan::query()->create(['id' => (string) Str::uuid(), 'name' => 'N', 'slug' => 'n', 'max_storage_mb' => 1, 'max_mailboxes' => 1]);
+        $quota = ['max_storage_mb' => 1, 'max_mailboxes' => 1];
 
-        $this->assertSame('report', $plan->fresh()->enforcement_mode);
+        $user = User::factory()->create();
+        $user->setQuota($quota);
+
+        $this->assertSame('report', $user->quota->enforcement_mode);
     }
 }

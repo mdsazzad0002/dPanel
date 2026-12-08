@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Support\RolePermissions;
 use App\Support\UserAccessCache;
 use Illuminate\Support\Facades\DB;
@@ -12,12 +13,7 @@ class RolePermissionSeeder extends Seeder
     /**
      * Run the database seeds.
      *
-     * The 3 system roles (admin/reseller/general) are self-healing: if a
-     * row is missing it's recreated with the hardcoded default permission
-     * set from App\Support\RolePermissions. Existing rows (system or
-     * custom, admin-created via the Manage Roles offcanvas) are left
-     * alone — their permissions_csv is now admin-editable, not
-     * force-synced on every deploy.
+     * The names of the three kinds of account. Permissions are per user.
      */
     public function run(): void
     {
@@ -25,7 +21,7 @@ class RolePermissionSeeder extends Seeder
         DB::table('users')->where('role', 'general_user')->update(['role' => 'general']);
 
         foreach (RolePermissions::ROLES as $roleName) {
-            RolePermissions::ensureRole($roleName);
+            Role::findOrCreate($roleName);
         }
 
         UserAccessCache::invalidate();

@@ -7,6 +7,7 @@ use App\Services\Mcp\GatewayChatTools;
 use App\Services\Docker\DrustDockerClient;
 use App\Services\PathService;
 use App\Support\Platform\PlatformCapabilities;
+use App\Support\RolePermissions;
 use App\Support\UserAccessCache;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -64,11 +65,12 @@ class HandleInertiaRequests extends Middleware
             'features' => [
                 'docker' => fn () => app(DrustDockerClient::class)->installed(),
             ],
-            // What this OS and profile can do; the menu leaves out closedRoutes.
-            'platform' => function (): array {
+            // What this OS and profile can do; the menu leaves out closedRoutes,
+            // which also has the pages this user has no permission for.
+            'platform' => function () use ($user): array {
                 $capabilities = app(PlatformCapabilities::class);
 
-                return $capabilities->report() + ['closedRoutes' => $capabilities->closedRoutes()];
+                return $capabilities->report() + ['closedRoutes' => [...$capabilities->closedRoutes(), ...($user ? RolePermissions::closedRoutes($user) : [])]];
             },
             'panelSearch' => fn () => app(PanelSearchController::class)->buildItems($request),
             'flash' => [

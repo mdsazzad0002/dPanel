@@ -2,17 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\RolePermissions;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Replaces Spatie's role_or_permission middleware now that permissions are
- * resolved from the hardcoded static map (App\Support\RolePermissions)
- * instead of the role_has_permissions pivot table. Accepts the same
- * pipe-separated syntax: role names and permission names mixed freely,
- * e.g. "admin|reseller|manage_websites".
+ * Pipe-separated roles and permissions, e.g. "admin|reseller|manage_websites".
+ * An admin passes when named. Anyone else needs one of the permissions: each
+ * user has their own, so a role alone does not open the page.
  */
 class CheckRoleOrPermission
 {
@@ -31,7 +28,7 @@ class CheckRoleOrPermission
                 continue;
             }
 
-            if (in_array($token, RolePermissions::ROLES, true) && $user->hasRole($token)) {
+            if ($token === 'admin' && $user->hasRole('admin')) {
                 return $next($request);
             }
 

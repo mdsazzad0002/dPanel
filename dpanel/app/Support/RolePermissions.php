@@ -2,160 +2,106 @@
 
 namespace App\Support;
 
-use App\Models\Role;
+use App\Models\User;
 
 /**
- * PERMISSIONS is the fixed, hardcoded pool of permission names the app
- * understands — this list can't be extended from the admin UI. ROLES lists
- * the 3 built-in system roles and their default permission set, used only
- * to self-heal (recreate) those roles if their row goes missing.
- *
- * Which permissions are actually attached to a role (system or
- * admin-created) lives in roles.permissions_csv and is editable via the
- * Manage Roles offcanvas — see RoleManagementController.
+ * The permissions the panel knows. Each user has their own set
+ * (User::allPermissionNames); the role is the kind of account and gives the
+ * set a new user starts with. An admin always has all of them.
  */
 class RolePermissions
 {
     public const ROLES = ['admin', 'reseller', 'general'];
 
-    public const PERMISSIONS = [
-        'view_dashboard',
-        'manage_websites',
-        'manage_dns',
-        'manage_email',
-        'view_mail_health',
-        'manage_mail_dns',
-        'manage_databases',
-        'manage_backups',
-        'manage_cron_jobs',
-        'manage_redis',
-        'manage_ssl',
-        'manage_git',
-        'use_file_manager',
-        'manage_migrations',
-        'manage_php',
-        'view_monitoring',
-        'manage_subscriptions',
-        'manage_packages',
-        'manage_users',
-        'manage_security',
-        'view_security_center',
-        'manage_servers',
-        'manage_apache',
-        'use_terminal',
-        'manage_mail_server',
+    private const CUSTOMER = [
+        'manage_websites', 'use_file_manager', 'manage_ssl', 'manage_cron_jobs', 'manage_redis', 'manage_git', 'use_terminal',
+        'manage_dns', 'manage_email', 'manage_databases', 'manage_backups',
     ];
 
-    private const GENERAL_PERMISSIONS = [
-        'view_dashboard',
-        'manage_websites',
-        'manage_dns',
-        'manage_email',
-        'manage_databases',
-        'manage_backups',
-        'manage_cron_jobs',
-        'manage_redis',
-        'manage_ssl',
-        'manage_git',
-        'use_file_manager',
-    ];
+    /** Not for a new customer: they need these granted. */
+    private const MAIL_EXTRA = ['view_mail_health', 'manage_mail_dns'];
 
-    private const RESELLER_PERMISSIONS = [
-        ...self::GENERAL_PERMISSIONS,
-        'manage_migrations',
-        'manage_php',
-        'view_monitoring',
-        'manage_subscriptions',
-        'manage_packages',
-        'manage_users',
-        'view_mail_health',
-        'manage_mail_dns',
-    ];
+    /** Only a reseller can use these pages. */
+    private const RESELLER = ['manage_users', 'manage_php', 'manage_migrations', 'view_monitoring'];
+
+    /** About the whole server: an admin may grant them, a billing plan may not. */
+    private const SERVER_RESELLER = ['manage_security', 'manage_servers'];
+
+    private const SERVER_EXTRA = ['view_security_center', 'manage_mail_server'];
+
+    public const PERMISSIONS = [...self::CUSTOMER, ...self::MAIL_EXTRA, ...self::RESELLER, ...self::SERVER_RESELLER, ...self::SERVER_EXTRA];
 
     /**
-     * Fixed, hardcoded grouping of PERMISSIONS for display purposes only
-     * (e.g. the Manage Roles offcanvas checklist). Every name in
-     * PERMISSIONS must appear in exactly one group here.
-     *
-     * @var array<string, array<int, string>>
+     * Pages that need a permission of their own, by the start of the route
+     * name; the first match counts. Other pages name it on the route.
      */
-    public const GROUPS = [
-        'General' => [
-            'view_dashboard',
-        ],
-        'Website & Hosting' => [
-            'manage_websites',
-            'manage_dns',
-            'manage_email',
-            // Not in the general defaults: normal users need these granted.
-            'view_mail_health',
-            'manage_mail_dns',
-            'manage_databases',
-            'manage_backups',
-            'manage_cron_jobs',
-            'manage_redis',
-            'manage_ssl',
-            'manage_git',
-            'use_file_manager',
-        ],
-        'Tools & Monitoring' => [
-            'manage_migrations',
-            'manage_php',
-            'view_monitoring',
-            'use_terminal',
-        ],
-        'Account & Billing' => [
-            'manage_subscriptions',
-            'manage_packages',
-            'manage_users',
-        ],
-        'System Administration' => [
-            'manage_security',
-            // Not in any default role: Security Center is admin-only until granted.
-            'view_security_center',
-            'manage_servers',
-            'manage_apache',
-            'manage_mail_server',
-        ],
+    private const ROUTES = [
+        'websites.filemanager' => 'use_file_manager',
+        'websites.ssl' => 'manage_ssl',
+        'websites.cronjobs' => 'manage_cron_jobs',
+        'websites.redis-' => 'manage_redis',
+        'websites.git' => 'manage_git',
+        'github.' => 'manage_git',
+        'websites.terminal' => 'use_terminal',
+        'dns.' => 'manage_dns',
+        'databases.' => 'manage_databases',
+        'emails.list' => 'manage_email',
+        'trash-backups.' => 'manage_backups',
+        'php.xsendfile' => 'manage_websites',
+        'php.' => 'manage_php',
+        'migrations.' => 'manage_migrations',
+        'monitoring.' => 'view_monitoring',
+        'security.center' => 'view_security_center',
+        'security.' => 'manage_security',
+        'servers.' => 'manage_servers',
+        'server-tasks.' => 'manage_servers',
+        'system.ip-addresses' => 'manage_servers',
+        'users.manage' => 'manage_users',
+        'user.panel' => 'manage_users',
+        'reseller.panel' => 'manage_users',
     ];
 
-    /**
-     * @return array<string, array<int, string>>
-     */
-    public static function map(): array
+    /** @return list<string> what a new user of this role gets */
+    public static function forRole(?string $role): array
     {
-        return [
+        return match ($role) {
             'admin' => self::PERMISSIONS,
-            'reseller' => self::RESELLER_PERMISSIONS,
-            'general' => self::GENERAL_PERMISSIONS,
-        ];
+            'reseller' => [...self::CUSTOMER, ...self::MAIL_EXTRA, ...self::RESELLER, ...self::SERVER_RESELLER],
+            'general', 'general_user' => self::CUSTOMER,
+            default => [],
+        };
     }
 
-    /**
-     * @return array<int, string>
-     */
-    public static function forRole(string $role): array
+    /** @return list<string> what a user of this role can have at most */
+    public static function assignable(?string $role): array
     {
-        return self::map()[$role] ?? [];
+        return match ($role) {
+            'admin', 'reseller' => self::PERMISSIONS,
+            default => [...self::CUSTOMER, ...self::MAIL_EXTRA, ...self::SERVER_EXTRA],
+        };
     }
 
-    /**
-     * Fetch a system role, recreating it (and its permissions_csv) from the
-     * hardcoded map if the row is missing or was never synced.
-     */
-    public static function ensureRole(string $roleName): ?Role
+    /** @return list<string> what a billing plan can give at most */
+    public static function forBilling(string $role): array
     {
-        if (! in_array($roleName, self::ROLES, true)) {
-            return null;
+        return array_values(array_diff(self::assignable($role), self::SERVER_RESELLER, self::SERVER_EXTRA));
+    }
+
+    /** Whether the user's permissions open this route; its role check comes on top. */
+    public static function mayOpen(User $user, ?string $routeName): bool
+    {
+        foreach (self::ROUTES as $prefix => $permission) {
+            if (str_starts_with((string) $routeName, $prefix)) {
+                return $user->hasAccess($permission);
+            }
         }
 
-        $role = Role::firstOrCreate(['name' => $roleName]);
+        return true;
+    }
 
-        if (! $role->permissions_csv) {
-            $role->permissions_csv = implode(',', self::forRole($roleName));
-            $role->save();
-        }
-
-        return $role;
+    /** @return list<string> starts of the route names this user cannot open, for the menus */
+    public static function closedRoutes(User $user): array
+    {
+        return array_keys(array_filter(self::ROUTES, fn (string $permission): bool => ! $user->hasAccess($permission)));
     }
 }

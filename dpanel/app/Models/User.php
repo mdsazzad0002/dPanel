@@ -3,13 +3,16 @@
 namespace App\Models;
 
 use App\Models\Scopes\HumanUserScope;
+use App\Support\RolePermissions;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -32,13 +35,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'purge_after',
         'resource_limits_applied',
         'role',
+        'permissions',
+        'denied_permissions',
         'reseller_id',
         'package_id',
-        'disk_space_mb_limit',
-        'mail_accounts_limit',
-        'databases_limit',
-        'bandwidth_gb_limit',
-        'websites_limit',
         'two_factor_enabled',
         'two_factor_method',
         'two_factor_secret',
@@ -67,20 +67,21 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'permissions' => 'array',
+            'is_helper' => 'boolean',
+            'denied_permissions' => 'array',
             'is_suspended' => 'boolean',
             'suspended_at' => 'datetime',
             'suspended_with_reseller' => 'boolean',
             'terminated_at' => 'datetime',
             'purge_after' => 'datetime',
-            'disk_space_mb_limit' => 'integer',
-            'mail_accounts_limit' => 'integer',
-            'databases_limit' => 'integer',
-            'bandwidth_gb_limit' => 'integer',
-            'websites_limit' => 'integer',
             'two_factor_enabled' => 'boolean',
             'is_service_account' => 'boolean',
         ];
     }
+
+    /** @var array{id: string, permissions: list<string>}|null */
+    private ?array $sharedSite = null;
 
     /**
      * Extension service accounts (U7) are not people: they are left out of
@@ -101,20 +102,27 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(User::class, 'reseller_id');
     }
 
+    public function quota(): HasOne
+    {
+        return $this->hasOne(UserQuota::class);
+    }
+
+    /** @param  array<string, mixed>|null  $limits  null takes the limits away */
+    public function setQuota(?array $limits): void
+    {
+        $limits === null ? $this->quota()->delete() : $this->quota()->updateOrCreate([], $limits);
+        $this->unsetRelation('quota');
+    }
+
+    /** The plan a billing system gave this account; its limits are copied to `quota`. */
     public function package(): BelongsTo
     {
         return $this->belongsTo(PackagePlan::class, 'package_id');
     }
 
-    public function ownedPackages(): HasMany
-    {
-        return $this->hasMany(PackagePlan::class, 'owner_user_id');
-    }
-
     /**
      * Custom role/permission system (no Spatie). A user has a single
-     * role name in the `role` column; the role's permissions live in
-     * roles.permissions_csv, hardcoded/synced from App\Support\RolePermissions.
+     * role name in the `role` column and their own permissions.
      */
     public function hasRole(string $role): bool
     {
@@ -152,25 +160,75 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Permission names granted to this user's role, read from the
-     * hardcoded static map in App\Support\RolePermissions (self-healing
-     * if the role row is missing).
+     * The most this user's billing plan allows; null when no plan decides it.
      *
-     * @return array<int, string>
+     * @return list<string>|null
      */
+    public function planPermissions(): ?array
+    {
+        $package = $this->package_id === null ? null : $this->loadMissing('package')->package;
+
+        return $package?->isManagedByBilling() ? $package->permissions : null;
+    }
+
+    /** @return list<string> what this user may do */
     public function allPermissionNames(): array
     {
-        if (! $this->role) {
-            return [];
+        if ($this->sharedSite !== null) {
+            // On somebody else's website only what they allowed counts; every page of a website also asks for manage_websites.
+            return array_values(array_unique([...array_diff($this->ownPermissionNames(), SiteShare::permissionNames()), ...$this->sharedSite['permissions'], 'manage_websites']));
         }
 
-        $role = \App\Support\RolePermissions::ensureRole($this->role);
+        return $this->ownPermissionNames();
+    }
 
-        if (! $role || ! $role->permissions_csv) {
-            return [];
+    /** A helper gets hosting of their own. The customer who made the login knows its password, so that ends. */
+    public function becomeCustomer(): void
+    {
+        $this->forceFill(['is_helper' => false, 'permissions' => null, 'password' => Str::password(40), 'remember_token' => null])->save();
+        foreach ([PanelSession::class, ApiToken::class, McpAccessToken::class] as $access) {
+            $access::query()->where('user_id', $this->id)->delete();
         }
+        $this->setQuota(null);
+    }
 
-        return array_values(array_filter(array_map('trim', explode(',', $role->permissions_csv))));
+    /** For this request only; see SiteShare::open(). @param list<string> $permissions */
+    public function openSharedSite(string $websiteId, array $permissions): void
+    {
+        $this->sharedSite = ['id' => $websiteId, 'permissions' => $permissions];
+    }
+
+    public function sharedSiteId(): ?string
+    {
+        return $this->sharedSite['id'] ?? null;
+    }
+
+    /** @return list<string> without those for a shared website */
+    public function ownPermissionNames(): array
+    {
+        if ($this->role === 'admin') {
+            return RolePermissions::PERMISSIONS;
+        }
+        $plan = $this->planPermissions();
+        $permissions = $plan === null
+            ? ($this->permissions ?? RolePermissions::forRole($this->role))
+            : array_diff($plan, $this->denied_permissions ?? []);
+
+        return $this->role === null ? [] : array_values(array_intersect(RolePermissions::assignable($this->role), $permissions));
+    }
+
+    /**
+     * Gives the user exactly these. Under a billing plan only what is taken
+     * away is kept, so the plan stays the most they can have.
+     *
+     * @param  list<string>  $permissions
+     */
+    public function setPermissions(array $permissions): void
+    {
+        $plan = $this->planPermissions();
+        $this->update($plan === null
+            ? ['permissions' => array_values($permissions)]
+            : ['denied_permissions' => array_values(array_diff($plan, $permissions))]);
     }
 
     /**

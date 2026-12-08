@@ -4,14 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** A plan of the billing system. The panel itself has no packages: limits are in UserQuota. */
 class PackagePlan extends Model
 {
     protected $fillable = [
         'id',
         'owner_user_id',
         'name',
+        'role',
+        'permissions',
         'slug',
         'max_storage_mb',
         'max_mailboxes',
@@ -31,22 +33,15 @@ class PackagePlan extends Model
         'sort_order',
     ];
 
-    public const MODE_REPORT = 'report';
-
-    public const MODE_ENFORCE = 'enforce';
-
-    /** A slug made from a name never has an underscore, so no local package gets this. */
+    /** Older plans were made in the panel; a slug from a name never has an underscore. */
     public const BILLING_PREFIX = 'billing_';
-
-    public const BANDWIDTH_NOTIFY = 'notify';
-
-    public const BANDWIDTH_BLOCK = 'block';
 
     public $incrementing = false;
 
     protected $keyType = 'string';
 
     protected $casts = [
+        'permissions' => 'array',
         'allow_forwarding' => 'boolean',
         'allow_aliases' => 'boolean',
         'priority_support' => 'boolean',
@@ -69,45 +64,18 @@ class PackagePlan extends Model
         return str_starts_with((string) $this->slug, self::BILLING_PREFIX);
     }
 
-    /** Copies the limits to the accounts that have this package, for the screens that read them there. */
-    public function syncUserLimits(): void
+    /** Gives the account this plan, its limits and its kind of account. */
+    public function applyTo(User $user): void
     {
-        $this->users()->update([
-            'disk_space_mb_limit' => $this->max_storage_mb,
-            'mail_accounts_limit' => $this->max_mailboxes,
-            'websites_limit' => $this->max_websites,
-            'databases_limit' => $this->max_databases,
-            'bandwidth_gb_limit' => $this->max_bandwidth_gb,
-        ]);
-    }
-
-    public function hasResourceLimits(): bool
-    {
-        return $this->max_cpu_percent > 0 || $this->max_memory_mb > 0 || $this->max_processes > 0;
-    }
-
-    public function mailboxes(): HasMany
-    {
-        return $this->hasMany(Mailbox::class, 'plan_id');
-    }
-
-    public function owner(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'owner_user_id');
+        // A plan that says nothing only takes back what the last plan gave.
+        $role = $this->role ?? ($user->package?->role === null ? null : 'general');
+        $user->update(['package_id' => $this->id, ...($role === null || $user->hasRole('admin') ? [] : ['role' => $role])]);
+        $user->unsetRelation('package');
+        $user->setQuota($this->only(UserQuota::LIMITS));
     }
 
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'package_id');
-    }
-
-    public function mailboxCount(): int
-    {
-        return (int) ($this->getAttribute('mailboxes_count') ?? $this->mailboxes()->count());
-    }
-
-    public function totalStorageMb(): int
-    {
-        return (int) ($this->getAttribute('mailboxes_sum_quota_mb') ?? $this->mailboxes()->sum('quota_mb'));
     }
 }

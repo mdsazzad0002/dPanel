@@ -1,7 +1,11 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
-import { computed, ref } from 'vue';
+import PermissionFields from './components/PermissionFields.vue';
+import QuotaFields from './components/QuotaFields.vue';
+import QuotaSummary from './components/QuotaSummary.vue';
+import { defaultQuota } from './components/quota';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 
@@ -32,11 +36,10 @@ const props = defineProps({
         default: () => ({ search: '', status: 'all' }),
     },
     assignableRoles: { type: Array, default: () => [] },
-    packages: { type: Array, default: () => [] },
+    permissionOptions: { type: Object, default: () => ({}) },
 });
 
 const assignableRoleOptions = computed(() => props.assignableRoles.map((role) => ({ value: role, label: role })));
-const packageOptions = computed(() => props.packages.map((item) => ({ value: item.id, label: item.name })));
 
 const page = usePage();
 const actorRoles = computed(() => page.props.auth?.roles ?? []);
@@ -67,18 +70,31 @@ const filterForm = useForm({
 const suspendForm = useForm({ suspend: false });
 const deleteForm = useForm({});
 const userDrawerOpen = ref(false);
-const editingUserId = ref(null);
+const editingUser = ref(null);
+const editingUserId = computed(() => editingUser.value?.id ?? null);
 const userForm = useForm({
     name: '', email: '', password: '', password_confirmation: '',
     role: props.assignableRoles.includes('general') ? 'general' : (props.assignableRoles[0] ?? 'general'),
-    package_id: '',
+    quota: null, permissions: [],
 });
+const defaultPermissions = (role) => [...(props.permissionOptions[role]?.default ?? [])];
+
+// A customer always has limits, also after a change of role in the form.
+watch(() => userForm.role, (role) => {
+    if (role === 'general' && userForm.quota === null && !editingUser.value?.managed_by_billing) userForm.quota = defaultQuota();
+});
+const changeRole = (role) => {
+    userForm.role = role;
+    userForm.permissions = defaultPermissions(role);
+};
 
 const resetUserForm = () => {
     userForm.reset();
     userForm.clearErrors();
     userForm.role = props.assignableRoles.includes('general') ? 'general' : (props.assignableRoles[0] ?? 'general');
-    editingUserId.value = null;
+    editingUser.value = null;
+    userForm.quota = userForm.role === 'general' ? defaultQuota() : null;
+    userForm.permissions = defaultPermissions(userForm.role);
 };
 const openCreateUser = () => {
     resetUserForm();
@@ -86,11 +102,12 @@ const openCreateUser = () => {
 };
 const openEditUser = (user) => {
     resetUserForm();
-    editingUserId.value = user.id;
+    editingUser.value = user;
     userForm.name = user.name ?? '';
     userForm.email = user.email ?? '';
     userForm.role = user.roles?.[0] ?? 'general';
-    userForm.package_id = user.package_id ?? '';
+    userForm.permissions = [...(user.permissions ?? [])];
+    userForm.quota = user.managed_by_billing ? null : (user.quota ? { ...user.quota } : (userForm.role === 'general' ? defaultQuota() : null));
     userDrawerOpen.value = true;
 };
 const closeUserDrawer = () => {
@@ -297,7 +314,6 @@ const impersonateUser = (user) => {
                             <th class="px-4 py-3">{{ t('users.manage.th.role') }}</th>
                             <th class="px-4 py-3">{{ t('users.manage.th.status') }}</th>
                             <th class="px-4 py-3">{{ t('users.manage.th.limits') }}</th>
-                            <th class="px-4 py-3">{{ t('users.manage.th.package') }}</th>
                             <th class="px-4 py-3">{{ t('users.manage.th.reseller') }}</th>
                             <th class="px-4 py-3">{{ t('users.manage.th.created') }}</th>
                             <th class="px-4 py-3">{{ t('users.manage.th.actions') }}</th>
@@ -319,13 +335,8 @@ const impersonateUser = (user) => {
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-xs">
-                                <div>{{ t('users.manage.lim.disk', { n: user.disk_space_mb_limit ?? t('users.manage.unlimited') }) }}</div>
-                                <div>{{ t('users.manage.lim.email', { n: user.mail_accounts_limit ?? t('users.manage.unlimited') }) }}</div>
-                                <div>{{ t('users.manage.lim.db', { n: user.databases_limit ?? t('users.manage.unlimited') }) }}</div>
-                                <div>{{ t('users.manage.lim.bandwidth', { n: user.bandwidth_gb_limit ?? t('users.manage.unlimited') }) }}</div>
-                                <div>{{ t('users.manage.lim.websites', { n: user.websites_limit ?? t('users.manage.unlimited') }) }}</div>
+                                <QuotaSummary :quota="user.quota" :managed-by-billing="user.managed_by_billing" />
                             </td>
-                            <td class="px-4 py-3">{{ user.package?.name ?? '-' }}</td>
                             <td class="px-4 py-3">{{ user.reseller?.name ?? '-' }}</td>
                             <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ formatDate(user.created_at) }}</td>
                             <td class="px-4 py-3">
@@ -373,7 +384,7 @@ const impersonateUser = (user) => {
                             </td>
                         </tr>
                         <tr v-if="usersData.length === 0">
-                            <td colspan="9" class="px-4 py-6 text-center text-slate-500">{{ t('users.manage.empty') }}</td>
+                            <td colspan="8" class="px-4 py-6 text-center text-slate-500">{{ t('users.manage.empty') }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -440,23 +451,19 @@ const impersonateUser = (user) => {
                                 </div>
                                 <div>
                                     <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('users.manage.th.role') }}</label>
-                                    <SearchableSelect v-model="userForm.role" :options="assignableRoleOptions" />
+                                    <p v-if="editingUser?.managed_by_billing" class="py-2 text-sm">{{ userForm.role }} <span class="text-slate-500">({{ t('users.permissions.roleByPlan') }})</span></p>
+                                    <SearchableSelect v-else :model-value="userForm.role" :options="assignableRoleOptions" @update:model-value="changeRole" />
                                     <p v-if="userForm.errors.role" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ userForm.errors.role }}</p>
                                 </div>
-                                <div>
-                                    <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{{ t('users.manage.resourcePackage') }} <span v-if="userForm.role === 'general'" class="text-red-500 dark:text-red-400">*</span></label>
-                                    <SearchableSelect
-                                        v-model="userForm.package_id"
-                                        :options="packageOptions"
-                                        :placeholder="userForm.role === 'general' ? t('users.manage.selectPackage') : t('users.manage.noPackage')"
-                                        :search-placeholder="t('users.manage.searchPackages')"
-                                    />
-                                    <p v-if="userForm.errors.package_id" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ userForm.errors.package_id }}</p>
-                                </div>
                             </div>
-                            <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300">
-                                {{ t('users.manage.customNote') }}
-                            </div>
+                            <QuotaFields :form="userForm" :managed-by-billing="editingUser?.managed_by_billing ?? false" :current-quota="editingUser?.quota ?? null" />
+                            <PermissionFields
+                                :form="userForm"
+                                :grantable="permissionOptions[userForm.role]?.grantable ?? []"
+                                :defaults="permissionOptions[userForm.role]?.default ?? []"
+                                :current="editingUser?.permissions ?? []"
+                                :plan-permissions="editingUser?.plan_permissions ?? null"
+                            />
                             <div class="flex justify-end gap-2 border-t border-slate-200 pt-5 dark:border-slate-800">
                                 <button type="button" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeUserDrawer">{{ t('common.cancel') }}</button>
                                 <button type="submit" :disabled="userForm.processing" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">

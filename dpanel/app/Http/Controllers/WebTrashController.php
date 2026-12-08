@@ -65,7 +65,7 @@ class WebTrashController extends Controller
             ->where('site_owner', '!=', '')
             ->orderByRaw("CASE WHEN type = 'primary' THEN 0 ELSE 1 END")
             ->orderBy('domain')
-            ->with(['assignedUser:id,name,email,package_id', 'assignedUser.package:id,name'])
+            ->with('assignedUser:id,name,email')
             ->get(['id', 'domain', 'type', 'site_owner', 'assigned_user_id'])
             ->groupBy(fn (Website $site): string => (string) $site->site_owner)
             ->map(function ($sites, string $owner): array {
@@ -79,8 +79,6 @@ class WebTrashController extends Controller
                     'domains' => $sites->pluck('domain')->map(fn ($d): string => (string) $d)->values()->all(),
                     'user_id' => $user ? (string) $user->id : '',
                     'user_name' => $user ? (string) ($user->name ?: $user->email) : '',
-                    'package_id' => $user?->package ? (string) $user->package->id : '',
-                    'package_name' => $user?->package ? (string) $user->package->name : '',
                 ];
             })
             ->sortBy('domain')

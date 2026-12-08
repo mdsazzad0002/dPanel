@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\AccountUsageSample;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\Website;
 use App\Services\ResourceLimitService;
@@ -13,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Backlog P4: a package's CPU, memory and process limit through drust. */
+/** Backlog P4: an account's CPU, memory and process limit through drust. */
 class ResourceLimitTest extends TestCase
 {
     use RefreshDatabase;
@@ -30,11 +29,12 @@ class ResourceLimitTest extends TestCase
 
     private function account(int $cpu, int $memoryMb, int $processes = 0): User
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'P', 'slug' => Str::random(6), 'max_storage_mb' => 100, 'max_mailboxes' => 1,
+        $quota = [
+            'max_storage_mb' => 100, 'max_mailboxes' => 1,
             'max_cpu_percent' => $cpu, 'max_memory_mb' => $memoryMb, 'max_processes' => $processes,
-        ]);
-        $user = User::factory()->create(['package_id' => $plan->id]);
+        ];
+        $user = User::factory()->create();
+        $user->setQuota($quota);
         $this->site($user, 'shop.test', 'shop');
 
         return $user;
@@ -82,13 +82,13 @@ class ResourceLimitTest extends TestCase
         $this->assertSame(['blog', 'shop', 'shop2'], $this->sent('PUT')[1]->data()['owners']);
     }
 
-    public function test_a_limit_taken_off_the_package_is_removed_once(): void
+    public function test_a_limit_taken_off_the_quota_is_removed_once(): void
     {
         $user = $this->account(0, 512);
         $service = app(ResourceLimitService::class);
         $service->check($user);
 
-        $user->package->update(['max_memory_mb' => 0]);
+        $user->quota->update(['max_memory_mb' => 0]);
         $this->assertNull($service->check($user->fresh()));
         $this->assertNull($user->fresh()->resource_limits_applied);
         $this->assertCount(1, $this->sent('DELETE'));
@@ -124,25 +124,6 @@ class ResourceLimitTest extends TestCase
         $this->account(100, 256);
 
         $this->artisan('accounts:resource-check')->expectsOutputToContain('Checked 1 limited account(s).')->assertSuccessful();
-    }
-
-    public function test_a_package_saves_its_resource_limits(): void
-    {
-        $admin = User::factory()->create();
-        $admin->assignRole('admin');
-        $plan = PackagePlan::query()->create(['id' => (string) Str::uuid(), 'name' => 'Q', 'slug' => 'q', 'max_storage_mb' => 100, 'max_mailboxes' => 1]);
-        $token = str_repeat('a', 64);
-        \Illuminate\Support\Facades\URL::defaults(['token' => $token]);
-
-        $this->withoutMiddleware()->actingAs($admin)->withSession(['panel_session_token' => $token])
-            ->patch("/dpt{$token}/packages/{$plan->id}", [
-                'name' => 'Q', 'max_storage_mb' => 100, 'max_mailboxes' => 1, 'max_websites' => 1, 'max_databases' => 1,
-                'max_bandwidth_gb' => 0, 'max_cpu_percent' => 200, 'max_memory_mb' => 2048, 'max_processes' => 300,
-            ])->assertRedirect();
-
-        $plan->refresh();
-        $this->assertSame([200, 2048, 300], [$plan->max_cpu_percent, $plan->max_memory_mb, $plan->max_processes]);
-        $this->assertTrue($plan->hasResourceLimits());
     }
 
     public function test_memory_and_cpu_at_their_limit_send_a_notice(): void

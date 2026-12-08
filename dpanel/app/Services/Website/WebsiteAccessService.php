@@ -72,7 +72,8 @@ class WebsiteAccessService
         }
 
         if ($actor->hasRole('general') || $actor->hasRole('general_user')) {
-            return (int) ($website['assigned_user_id'] ?? 0) === (int) $actor->id;
+            return (int) ($website['assigned_user_id'] ?? 0) === (int) $actor->id
+                || ($actor->sharedSiteId() !== null && $actor->sharedSiteId() === (string) ($website['id'] ?? ''));
         }
 
         return false;

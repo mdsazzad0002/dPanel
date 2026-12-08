@@ -1,4 +1,5 @@
 <script setup>
+import { isClosedRoute } from '@/navigation/panelMenu';
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import Dropdown from '@/Components/Dropdown.vue';
@@ -54,7 +55,7 @@ const uninstallSsl = async () => {
 </script>
 
 <template>
-    <Dropdown v-if="website.enable_ssl" align="left" width="48" class="inline-flex">
+    <Dropdown v-if="website.enable_ssl && !isClosedRoute('websites.ssl', $page.props.platform?.closedRoutes)" align="left" width="48" class="inline-flex">
         <template #trigger>
             <button type="button" :disabled="reinstalling || uninstalling" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium transition hover:brightness-95 disabled:opacity-60" :class="badgeClass" :title="title" aria-haspopup="menu" @click.prevent>
                 <slot />

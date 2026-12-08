@@ -12,6 +12,7 @@ use App\Http\Controllers\AiGatewayProviderController;
 use App\Http\Controllers\Api\AiGatewayApiController;
 use App\Http\Controllers\Api\McpController;
 use App\Http\Controllers\Api\McpOAuthController;
+use App\Http\Controllers\Api\BillingSyncController;
 use App\Http\Controllers\Api\WhmcsController;
 use App\Http\Controllers\Auth\TelegramWebhookController;
 use App\Http\Controllers\BackupController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\CloneShareController;
 use App\Http\Controllers\SitePushApiController;
 use App\Http\Controllers\PanelLinkController;
 use App\Http\Controllers\BandwidthController;
+use App\Http\Controllers\SiteShareController;
 use App\Http\Controllers\UsageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatabaseController;
@@ -51,7 +53,6 @@ use App\Http\Controllers\MailHealthController;
 use App\Http\Controllers\MigrationController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\PackagePlanController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PanelSearchController;
 use App\Http\Controllers\PhpManagementController;
@@ -63,7 +64,6 @@ use App\Http\Controllers\PostgresqlController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RedisCacheController;
 use App\Http\Controllers\RemoteMysqlAccessController;
-use App\Http\Controllers\RoleManagementController;
 use App\Http\Controllers\SecurityCenterController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\Security\FirewallRuleController;
@@ -197,6 +197,13 @@ Route::prefix('/api/whmcs/v1')->middleware(['whmcs.auth', 'throttle:120,1'])->gr
     Route::post('/plans/save', [WhmcsController::class, 'savePlan'])->name('api.whmcs.plans.save');
     Route::post('/provision', [WhmcsController::class, 'provision'])->name('api.whmcs.provision');
     Route::post('/account/{action}', [WhmcsController::class, 'lifecycle'])->whereIn('action', ['change-plan', 'suspend', 'unsuspend', 'terminate'])->name('api.whmcs.lifecycle');
+    Route::post('/inventory', [BillingSyncController::class, 'inventory'])->name('api.whmcs.inventory');
+    Route::post('/usage', [BillingSyncController::class, 'usage'])->name('api.whmcs.usage');
+    Route::post('/account/adopt', [BillingSyncController::class, 'adopt'])->name('api.whmcs.account.adopt');
+    Route::post('/account/close', [BillingSyncController::class, 'close'])->name('api.whmcs.account.close');
+    Route::post('/website/owner', [BillingSyncController::class, 'websiteOwner'])->name('api.whmcs.website.owner');
+    Route::post('/website/remove', [BillingSyncController::class, 'removeWebsite'])->name('api.whmcs.website.remove');
+    Route::post('/plans/delete', [BillingSyncController::class, 'deletePlan'])->name('api.whmcs.plans.delete');
     Route::post('/sso', [WhmcsController::class, 'issueSso'])->name('api.whmcs.sso');
 });
 Route::get('/whmcs/sso/{token}', [WhmcsController::class, 'consumeSso'])->middleware('throttle:20,1')->name('whmcs.sso.consume');
@@ -250,7 +257,7 @@ Route::post('/webhooks/git/{deployment}', GitDeployWebhookController::class)
 
 Route::prefix('dpt{token}')
     ->where(['token' => '[0-9a-fA-F]{64}'])
-    ->middleware(['panel.session', 'auth'])
+    ->middleware(['panel.session', 'auth', 'feature.permission'])
     ->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
@@ -258,6 +265,12 @@ Route::prefix('dpt{token}')
             ->name('dashboard.usage');
         Route::get('/bandwidth', [BandwidthController::class, 'index'])
             ->name('bandwidth.index');
+        Route::middleware('role:general|general_user')->group(function (): void {
+            Route::get('/shared-access', [SiteShareController::class, 'index'])->name('shares.index');
+            Route::post('/shared-access', [SiteShareController::class, 'store'])->middleware('throttle:20,1')->name('shares.store');
+            Route::patch('/shared-access/{share}', [SiteShareController::class, 'update'])->middleware('throttle:60,1')->name('shares.update');
+            Route::delete('/shared-access/{share}', [SiteShareController::class, 'destroy'])->name('shares.destroy');
+        });
         Route::get('/usage', [UsageController::class, 'index'])
             ->name('usage.index');
         Route::get('/usage/{id}/history', [UsageController::class, 'history'])
@@ -655,25 +668,6 @@ Route::prefix('dpt{token}')
                 ->middleware('role_or_permission:admin|reseller|manage_email')
                 ->name('mailbox.mark-read');
 
-            Route::redirect('/package-plans', '/packages');
-            Route::get('/packages', [PackagePlanController::class, 'index'])
-                ->middleware('role_or_permission:admin|superadmin|reseller|manage_packages')
-                ->name('packages.index');
-            Route::get('/packages/create', [PackagePlanController::class, 'create'])
-                ->middleware('role_or_permission:admin|superadmin|reseller|manage_packages')
-                ->name('packages.create');
-            Route::post('/packages', [PackagePlanController::class, 'store'])
-                ->middleware('role_or_permission:admin|superadmin|reseller|manage_packages')
-                ->name('packages.store');
-            Route::get('/packages/{id}/edit', [PackagePlanController::class, 'edit'])
-                ->middleware('role_or_permission:admin|superadmin|reseller|manage_packages')
-                ->name('packages.edit');
-            Route::patch('/packages/{id}', [PackagePlanController::class, 'update'])
-                ->middleware('role_or_permission:admin|superadmin|reseller|manage_packages')
-                ->name('packages.update');
-            Route::delete('/packages/{id}', [PackagePlanController::class, 'destroy'])
-                ->middleware('role_or_permission:admin|superadmin|reseller|manage_packages')
-                ->name('packages.destroy');
 
             Route::get('/backups', [BackupController::class, 'index'])
                 ->middleware('role_or_permission:admin|reseller|manage_backups')
@@ -1542,18 +1536,6 @@ Route::prefix('dpt{token}')
             Route::post('/impersonation/stop', [UserManagementController::class, 'stopImpersonating'])
                 ->middleware('throttle:10,1')
                 ->name('impersonation.stop');
-            Route::get('/roles/manage', [RoleManagementController::class, 'index'])
-                ->middleware('role:admin')
-                ->name('roles.manage');
-            Route::post('/roles/manage', [RoleManagementController::class, 'store'])
-                ->middleware('role:admin')
-                ->name('roles.manage.store');
-            Route::patch('/roles/manage/{role}', [RoleManagementController::class, 'update'])
-                ->middleware('role:admin')
-                ->name('roles.manage.update');
-            Route::delete('/roles/manage/{role}', [RoleManagementController::class, 'destroy'])
-                ->middleware('role:admin')
-                ->name('roles.manage.destroy');
 
             Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
             Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

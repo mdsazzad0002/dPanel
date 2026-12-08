@@ -27,7 +27,7 @@ const highest = (account) => Math.max(0, ...account.resources.map((row) => row.p
 const rows = computed(() => {
     const term = search.value.trim().toLowerCase();
     return props.accounts
-        .filter((account) => !term || `${account.name} ${account.email} ${account.package ?? ''}`.toLowerCase().includes(term))
+        .filter((account) => !term || `${account.name} ${account.email}`.toLowerCase().includes(term))
         .filter((account) => !onlyAlerts.value || highest(account) >= 80)
         .sort((a, b) => highest(b) - highest(a));
 });
@@ -73,7 +73,7 @@ const nearCount = computed(() => props.accounts.filter((account) => highest(acco
                             <tr>
                                 <td class="px-4 py-3">
                                     <p class="font-medium text-slate-900 dark:text-white">{{ account.name }}</p>
-                                    <p class="text-xs text-slate-500">{{ account.email }}<span v-if="account.package"> · {{ account.package }}</span></p>
+                                    <p class="text-xs text-slate-500">{{ account.email }}</p>
                                 </td>
                                 <td v-for="key in columns" :key="key" class="px-4 py-3">
                                     <UsageMeter :resource="resource(account, key)" />

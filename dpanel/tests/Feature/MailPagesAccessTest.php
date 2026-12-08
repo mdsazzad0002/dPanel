@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\CheckRoleOrPermission;
 use App\Models\User;
-use App\Support\RolePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -49,9 +48,7 @@ class MailPagesAccessTest extends TestCase
         }
         $this->assertTrue($this->allowed($general, 'emails.list'));
 
-        $role = RolePermissions::ensureRole('general');
-        $role->permissions_csv .= ',manage_mail_dns,view_mail_health';
-        $role->save();
+        $general->setPermissions([...$general->allPermissionNames(), 'manage_mail_dns', 'view_mail_health']);
         $this->assertTrue($this->allowed($general->refresh(), 'emails.guide'));
         $this->assertTrue($this->allowed($general, 'mail-health.index'));
     }
@@ -68,9 +65,7 @@ class MailPagesAccessTest extends TestCase
             $this->assertTrue($this->allowed($general, $route), $route);
         }
 
-        $role = RolePermissions::ensureRole('general');
-        $role->permissions_csv = str_replace('manage_email', '', (string) $role->permissions_csv);
-        $role->save();
+        $general->setPermissions(array_diff($general->allPermissionNames(), ['manage_email']));
         $this->assertFalse($this->allowed($general->refresh(), 'mailbox.open'));
     }
 }

@@ -6,7 +6,6 @@ use App\Models\MailDomain;
 use App\Models\Mailbox;
 use App\Models\MailboxAutoresponder;
 use App\Models\MailForwarder;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\Website;
 use App\Services\Mail\Backend\MailBackend;
@@ -102,12 +101,9 @@ class MailForwardingTest extends TestCase
         $post(['local_part' => '-bad', 'destinations' => ['a@example.com']])->assertJsonValidationErrors('local_part');
     }
 
-    public function test_a_package_without_forwarding_refuses_forwarders_and_catch_all(): void
+    public function test_a_quota_without_forwarding_refuses_forwarders_and_catch_all(): void
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'No fwd', 'slug' => 'no-fwd', 'max_storage_mb' => 100, 'max_mailboxes' => 10, 'allow_forwarding' => false,
-        ]);
-        $this->user->forceFill(['package_id' => $plan->id])->save();
+        $this->user->setQuota(['max_storage_mb' => 100, 'max_mailboxes' => 10, 'allow_forwarding' => false]);
         $this->mailbox('info@shop.test');
 
         $this->as($this->user)->postJson($this->url('/emails/forwarders'), [

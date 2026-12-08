@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\PackagePlan;
 use App\Models\PanelSession;
 use App\Models\User;
+use App\Models\UserQuota;
 use App\Models\WhmcsAccount;
 use App\Services\AccountSuspensionService;
 use App\Services\AccountTerminationService;
+use App\Support\RolePermissions;
 use App\Support\UserAccessCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,14 +20,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use App\Models\Role;
+use Illuminate\Validation\Rule;
 
 class WhmcsController extends Controller
 {
     public function handshake(): JsonResponse
     {
-        return $this->ok(['server_time' => time(), 'version' => '1.0', 'capabilities' => ['plans', 'save_plan', 'provision', 'change_plan', 'suspend', 'unsuspend', 'terminate', 'sso']]);
+        return $this->ok(['server_time' => time(), 'version' => '1.0', 'capabilities' => ['plans', 'save_plan', 'plan_permissions', 'provision', 'change_plan', 'suspend', 'unsuspend', 'terminate', 'sso', 'sync', 'usage']]);
     }
 
     public function plans(): JsonResponse
@@ -34,33 +36,29 @@ class WhmcsController extends Controller
     }
 
     /**
-     * Makes a package of the billing system or changes its limits, also for the
-     * accounts that have it. Packages that were made here cannot be changed.
+     * Makes a plan of the billing system or changes its limits, also for the
+     * accounts that have it. Older plans that were made here cannot be changed.
      */
     public function savePlan(Request $request): JsonResponse
     {
         $data = $request->validate([
             'slug' => ['required', 'string', 'max:64', 'regex:/^'.PackagePlan::BILLING_PREFIX.'[a-z0-9]+$/D'], 'name' => ['required', 'string', 'max:64'],
-            'max_storage_mb' => ['required', 'integer', 'min:1', 'max:1048576'],
-            'max_mailboxes' => ['required', 'integer', 'min:1', 'max:99999'],
-            'max_websites' => ['required', 'integer', 'min:0', 'max:99999'],
-            'max_databases' => ['required', 'integer', 'min:0', 'max:99999'],
-            'max_bandwidth_gb' => ['required', 'integer', 'min:0', 'max:1048576'],
-            'max_emails_per_hour' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'max_emails_per_day' => ['required', 'integer', 'min:0', 'max:10000000'],
-            'max_cpu_percent' => ['required', 'integer', 'min:0', 'max:6400'],
-            'max_memory_mb' => ['required', 'integer', 'min:0', 'max:1048576'],
-            'max_processes' => ['required', 'integer', 'min:0', 'max:100000'],
-            'enforcement_mode' => ['required', Rule::in([PackagePlan::MODE_REPORT, PackagePlan::MODE_ENFORCE])],
-            'over_bandwidth_action' => ['required', Rule::in([PackagePlan::BANDWIDTH_NOTIFY, PackagePlan::BANDWIDTH_BLOCK])],
+            ...UserQuota::rules(),
+            // Both or neither: without them the billing system leaves the account's rights to the panel.
+            'role' => ['nullable', 'present_with:permissions', Rule::in(['general', 'reseller'])],
+            'permissions' => ['nullable', 'present_with:role', 'array'],
+            'permissions.*' => ['string', 'distinct', Rule::in(RolePermissions::forBilling($request->input('role') === 'reseller' ? 'reseller' : 'general'))],
         ]);
         $plan = DB::transaction(function () use ($data): PackagePlan {
             $plan = PackagePlan::query()->where('slug', $data['slug'])->lockForUpdate()->first() ?? new PackagePlan(['id' => (string) Str::uuid(), 'allow_forwarding' => true]);
             $plan->fill($data)->save();
-            $plan->syncUserLimits();
+            $plan->refresh();
+            $plan->users()->get()->each(fn (User $user) => $plan->applyTo($user));
 
             return $plan;
         }, 3);
+
+        UserAccessCache::invalidate();
 
         return $this->ok(['plan' => $plan->only(['id', 'slug', 'name', 'max_storage_mb', 'max_mailboxes', 'max_websites', 'max_databases', 'max_bandwidth_gb'])]);
     }
@@ -78,17 +76,20 @@ class WhmcsController extends Controller
             $account = DB::transaction(function () use ($data, $plan, $request): WhmcsAccount {
                 $account = WhmcsAccount::query()->where('external_id', $data['external_id'])->lockForUpdate()->first();
                 if (! $account) {
-                    abort_if(User::query()->where('email', strtolower($data['email']))->exists(), 409, 'Email already belongs to a non-WHMCS account.');
-                    $user = User::create(['name' => $data['name'], 'email' => strtolower($data['email']), 'email_verified_at' => now(), 'password' => Str::password(40), 'package_id' => $plan->id]);
+                    $user = User::query()->where('email', strtolower($data['email']))->lockForUpdate()->first();
+                    abort_if($user !== null && ! $user->is_helper, 409, 'Email already belongs to a non-WHMCS account.');
+                    // One account for each person: who helped a customer keeps that, and now has hosting too.
+                    $user?->becomeCustomer();
+                    $user ??= User::create(['name' => $data['name'], 'email' => strtolower($data['email']), 'email_verified_at' => now(), 'password' => Str::password(40)]);
                     Role::findOrCreate('general');
                     $user->syncRoles(['general']);
                     $account = WhmcsAccount::create(['external_id' => $data['external_id'], 'user_id' => $user->id]);
                 } else {
                     $user = $account->user;
                     abort_if(User::query()->where('email', strtolower($data['email']))->whereKeyNot($user->id)->exists(), 409, 'Email already in use.');
-                    $user->update(['name' => $data['name'], 'email' => strtolower($data['email']), 'package_id' => $plan->id]);
+                    $user->update(['name' => $data['name'], 'email' => strtolower($data['email'])]);
                 }
-                $this->applyPlan($user, $plan);
+                $plan->applyTo($user);
                 $account->update(['status' => 'active', 'last_request_id' => $request->attributes->get('whmcs_request_id')]);
                 return $account->fresh('user.package');
             }, 3);
@@ -114,7 +115,8 @@ class WhmcsController extends Controller
         if ($action === 'change-plan') {
             $plan = PackagePlan::query()->whereNull('owner_user_id')->where('slug', $data['plan_slug'] ?? '')->first();
             if (! $plan) return $this->error('Unknown plan slug.', 422);
-            $this->applyPlan($user, $plan);
+            $plan->applyTo($user);
+            UserAccessCache::invalidate();
         } elseif ($action === 'suspend') {
             app(AccountSuspensionService::class)->suspend($user);
             $account->update(['status' => 'suspended']);
@@ -156,10 +158,6 @@ class WhmcsController extends Controller
         return redirect()->route('dashboard', ['token' => $panelToken])->withCookie($cookie);
     }
 
-    private function applyPlan(User $user, PackagePlan $plan): void
-    {
-        $user->update(['package_id' => $plan->id, 'disk_space_mb_limit' => $plan->max_storage_mb, 'mail_accounts_limit' => $plan->max_mailboxes, 'websites_limit' => $plan->max_websites, 'databases_limit' => $plan->max_databases, 'bandwidth_gb_limit' => $plan->max_bandwidth_gb]);
-    }
     private function accountData(WhmcsAccount $a): array { return ['external_id' => $a->external_id, 'status' => $a->status, 'user_id' => $a->user_id, 'email' => $a->user->email, 'plan_slug' => $a->user->package?->slug, 'delete_after' => $a->user->purge_after?->toIso8601String()]; }
     private function ok(array $data = []): JsonResponse { return response()->json(['ok' => true, ...$data])->header('Cache-Control', 'no-store'); }
     private function error(string $message, int $status): JsonResponse { return response()->json(['ok' => false, 'message' => $message], $status)->header('Cache-Control', 'no-store'); }

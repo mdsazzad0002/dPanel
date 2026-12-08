@@ -286,7 +286,6 @@
             "website": "সংযুক্ত website",
             "email": "Email",
             "owner": "Owner",
-            "plan": "Plan",
             "quota": "Quota",
             "status": "অবস্থা",
             "mode": "Mode",
@@ -301,7 +300,6 @@
         "resellerTitle": "যে reseller এই mailbox-ও পরিচালনা করতে পারে",
         "noReseller": "Reseller নেই",
         "reseller": "Reseller: {name}",
-        "noPlan": "Plan নেই",
         "turnOff": "বন্ধ করুন",
         "turnOn": "চালু করুন (আগে সব যাচাই চলবে)",
         "turningOff": "বন্ধ হচ্ছে…",
@@ -445,7 +443,7 @@
     "sendLimits": {
         "resultTitle": "Mail সীমা",
         "notApplied": "Mail সীমা apply করা হয়নি",
-        "help": "Package অনুযায়ী set করা হয়। নির্দিষ্ট UTC ঘণ্টা ও দিনে প্রতি প্রাপক হিসেবে গোনা হয়; নতুন mailbox ও domain পাঁচ মিনিটের মধ্যে যুক্ত হয়।",
+        "help": "প্রতিটি user-এর quota-তে set করা হয়। নির্দিষ্ট UTC ঘণ্টা ও দিনে প্রতি প্রাপক হিসেবে গোনা হয়; নতুন mailbox ও domain পাঁচ মিনিটের মধ্যে যুক্ত হয়।",
         "applying": "Apply হচ্ছে…",
         "apply": "এখনই apply করুন",
         "notEnforced": "এই server-এ সীমা কার্যকর নয়",
@@ -460,8 +458,8 @@
         "noLimit": "সীমা নেই",
         "held": "আটকে রাখা",
         "sending": "পাঠানো হচ্ছে",
-        "empty": "কোনো package-এ পাঠানোর সীমা set করা নেই",
-        "emptyHelp": "কোনো package-এর account সীমিত করতে সেই package-এ ঘণ্টা বা দিনপ্রতি email সংখ্যা set করুন।"
+        "empty": "কোনো account-এ পাঠানোর সীমা নেই",
+        "emptyHelp": "Account সীমিত করতে user-এর quota-তে ঘণ্টা বা দিনপ্রতি email সংখ্যা set করুন।"
     },
     "mailbox": {
         "dismiss": "বন্ধ করুন",

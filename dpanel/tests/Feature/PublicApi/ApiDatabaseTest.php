@@ -3,7 +3,6 @@
 namespace Tests\Feature\PublicApi;
 
 use App\Models\DatabaseRequest;
-use App\Models\PackagePlan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -50,10 +49,10 @@ class ApiDatabaseTest extends PublicApiTestCase
         Http::assertNothingSent();
     }
 
-    public function test_the_package_database_limit_applies(): void
+    public function test_the_database_quota_applies(): void
     {
-        $plan = PackagePlan::query()->create(['id' => (string) Str::uuid(), 'name' => 'Tiny', 'slug' => 'tiny', 'max_databases' => 0]);
-        $customer = $this->user('general', ['package_id' => $plan->id]);
+        $customer = $this->user('general');
+        $customer->setQuota(['max_databases' => 0]);
         $this->website($customer, 'shop.test');
 
         $this->api($this->token($customer, ['databases:write']), 'POST', '/databases', ['website' => 'shop.test', 'name' => 'app', 'user' => 'app'])

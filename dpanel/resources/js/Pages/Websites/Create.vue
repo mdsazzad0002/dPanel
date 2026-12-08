@@ -43,7 +43,7 @@ const domainUserOptions = computed(() => [
     { value: '', label: t('websites.create.unassigned') },
     ...props.domainUsers.map((user) => ({
         value: user.id,
-        label: `${user.name} (${user.email})${user.package_id ? ` · ${t('websites.create.packaged')}` : ''}`,
+        label: `${user.name} (${user.email})`,
     })),
 ]);
 

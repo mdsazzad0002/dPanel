@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Notification;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\Website;
 use App\Services\Bandwidth\BandwidthLimitService;
@@ -44,11 +43,12 @@ class BandwidthLimitTest extends TestCase
 
     private function account(string $action, int $limitGb = 1, string $state = 'active'): array
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'P', 'slug' => 'p', 'max_storage_mb' => 100, 'max_mailboxes' => 1,
+        $quota = [
+            'max_storage_mb' => 100, 'max_mailboxes' => 1,
             'max_bandwidth_gb' => $limitGb, 'over_bandwidth_action' => $action,
-        ]);
-        $user = User::factory()->create(['package_id' => $plan->id]);
+        ];
+        $user = User::factory()->create();
+        $user->setQuota($quota);
         $site = Website::create([
             'id' => (string) Str::uuid(), 'domain' => 'shop.test', 'hostname' => 'shop.test',
             'project_root' => '/home/shop', 'root_path' => '/home/shop/public_html', 'site_owner' => 'shop',

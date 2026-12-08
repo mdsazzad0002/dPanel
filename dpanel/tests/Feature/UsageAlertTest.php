@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\AccountUsageSample;
 use App\Models\Notification;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Services\UsageAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -99,13 +98,14 @@ class UsageAlertTest extends TestCase
         $this->assertSame([], $this->titles());
     }
 
-    private function packaged(?User $reseller = null): User
+    private function limited(?User $reseller = null): User
     {
-        $plan = PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => 'Plan '.Str::random(4), 'slug' => Str::random(6), 'max_storage_mb' => 1000,
+        $quota = [
+            'max_storage_mb' => 1000,
             'max_mailboxes' => 1, 'max_bandwidth_gb' => 1, 'max_memory_mb' => 512,
-        ]);
-        $user = User::factory()->create(['package_id' => $plan->id, 'reseller_id' => $reseller?->id]);
+        ];
+        $user = User::factory()->create(['reseller_id' => $reseller?->id]);
+        $user->setQuota($quota);
         $user->assignRole('general');
 
         return $user;
@@ -116,9 +116,9 @@ class UsageAlertTest extends TestCase
         return $this->withoutMiddleware()->actingAs($user)->withSession(['panel_session_token' => $this->token]);
     }
 
-    public function test_the_usage_page_shows_the_newest_reading_against_the_package(): void
+    public function test_the_usage_page_shows_the_newest_reading_against_the_quota(): void
     {
-        $user = $this->packaged();
+        $user = $this->limited();
         AccountUsageSample::query()->create(['user_id' => $user->id, 'sampled_at' => now()->subHour(), 'disk_mb' => 100]);
         AccountUsageSample::query()->create(['user_id' => $user->id, 'sampled_at' => now(), 'disk_mb' => 850]);
         AccountUsageSample::query()->create(['user_id' => $user->id, 'sampled_at' => now(), 'memory_mb' => 256, 'cpu_percent' => 12.5]);
@@ -141,8 +141,8 @@ class UsageAlertTest extends TestCase
     {
         $reseller = User::factory()->create();
         $reseller->assignRole('reseller');
-        $customer = $this->packaged($reseller);
-        $stranger = $this->packaged();
+        $customer = $this->limited($reseller);
+        $stranger = $this->limited();
         $admin = User::factory()->create();
         $admin->assignRole('admin');
 
@@ -156,7 +156,7 @@ class UsageAlertTest extends TestCase
 
     public function test_history_is_one_average_per_hour(): void
     {
-        $user = $this->packaged();
+        $user = $this->limited();
         $hour = now()->subHours(2)->startOfHour();
         AccountUsageSample::query()->create(['user_id' => $user->id, 'sampled_at' => $hour->copy()->addMinutes(5), 'memory_mb' => 100]);
         AccountUsageSample::query()->create(['user_id' => $user->id, 'sampled_at' => $hour->copy()->addMinutes(10), 'memory_mb' => 300]);

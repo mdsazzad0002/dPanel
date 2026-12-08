@@ -27,7 +27,6 @@ const percentOf = (used, total) => (Number(total) > 0 ? Math.min(100, Math.round
 const loadBar = (p) => (p < 50 ? 'bg-emerald-500' : p < 75 ? 'bg-amber-500' : 'bg-red-500');
 
 const rows = computed(() => [
-    { label: t('dashboard.package'), value: props.summary ? (props.summary.package_name ?? t('dashboard.none')) : null },
     { label: t('dashboard.lastLogin'), value: props.summary ? (props.summary.last_login_ip ?? t('dashboard.notRecorded')) : null, mono: true, sub: props.summary ? formatLoginTime(props.summary.last_login_at) : '' },
     { label: t('dashboard.hostname'), value: props.stats ? props.stats.hostname : null },
     { label: t('dashboard.serverIp'), value: props.stats ? props.stats.server_ip : null, mono: true },

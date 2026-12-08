@@ -5,7 +5,6 @@ namespace Tests\Feature\Mail;
 use App\Models\MailDomain;
 use App\Models\Mailbox;
 use App\Models\Notification;
-use App\Models\PackagePlan;
 use App\Models\User;
 use App\Models\Website;
 use App\Services\Mail\SendLimits\MailSendCounters;
@@ -59,17 +58,16 @@ class MailSendLimitTest extends TestCase
         parent::tearDown();
     }
 
-    private function plan(int $perHour, int $perDay): PackagePlan
+    /** @return array<string, int> */
+    private function quota(int $perHour, int $perDay): array
     {
-        return PackagePlan::query()->create([
-            'id' => (string) Str::uuid(), 'name' => "P{$perHour}-{$perDay}", 'slug' => Str::random(8), 'max_storage_mb' => 100,
-            'max_mailboxes' => 5, 'max_emails_per_hour' => $perHour, 'max_emails_per_day' => $perDay,
-        ]);
+        return ['max_storage_mb' => 100, 'max_mailboxes' => 5, 'max_emails_per_hour' => $perHour, 'max_emails_per_day' => $perDay];
     }
 
-    private function account(PackagePlan $plan, string $domain, string $owner): User
+    private function account(array $quota, string $domain, string $owner): User
     {
-        $user = User::factory()->create(['package_id' => $plan->id]);
+        $user = User::factory()->create();
+        $user->setQuota($quota);
         $site = Website::create([
             'id' => (string) Str::uuid(), 'domain' => $domain, 'hostname' => $domain,
             'project_root' => "/home/{$owner}", 'root_path' => "/home/{$owner}/public_html", 'site_owner' => $owner,
@@ -111,9 +109,9 @@ class MailSendLimitTest extends TestCase
 
     public function test_the_maps_charge_mailboxes_domains_aliases_and_site_users_to_the_account(): void
     {
-        $user = $this->account($this->plan(100, 500), 'Shop.test', 'shop');
+        $user = $this->account($this->quota(100, 500), 'Shop.test', 'shop');
         MailDomain::query()->forceCreate(['id' => (string) Str::uuid(), 'domain' => 'mail-only.test', 'assigned_user_id' => $user->id]);
-        $this->account($this->plan(0, 0), 'free.test', 'free');
+        $this->account($this->quota(0, 0), 'free.test', 'free');
 
         $maps = app(MailSendLimitService::class)->maps();
 
@@ -130,7 +128,7 @@ class MailSendLimitTest extends TestCase
 
     public function test_odd_rows_are_left_out_instead_of_breaking_the_map(): void
     {
-        $user = $this->account($this->plan(10, 0), 'shop.test', 'shop');
+        $user = $this->account($this->quota(10, 0), 'shop.test', 'shop');
         Website::create([
             'id' => (string) Str::uuid(), 'domain' => 'bad domain;rm', 'hostname' => 'x', 'project_root' => '/x',
             'root_path' => '/x', 'site_owner' => 'Bad User!', 'php_version' => '8.3', 'enable_ssl' => false,
@@ -145,7 +143,7 @@ class MailSendLimitTest extends TestCase
 
     public function test_sync_writes_through_the_root_script_only_when_the_limits_changed(): void
     {
-        $user = $this->account($this->plan(100, 0), 'shop.test', 'shop');
+        $user = $this->account($this->quota(100, 0), 'shop.test', 'shop');
         $service = app(MailSendLimitService::class);
 
         $this->assertTrue($service->sync()['changed']);
@@ -158,14 +156,14 @@ class MailSendLimitTest extends TestCase
         $this->assertFalse($service->sync()['changed']);
         $this->assertCount(1, $this->calls);
 
-        $user->package->update(['max_emails_per_hour' => 50]);
+        $user->quota->update(['max_emails_per_hour' => 50]);
         $this->assertTrue($service->sync()['changed']);
         $this->assertSame("a{$user->id} 50:0", $this->calls[1]['env']['DPANEL_MAIL_LIMITS']);
     }
 
     public function test_an_account_over_its_limit_is_alerted_once_per_window(): void
     {
-        $user = $this->account($this->plan(100, 0), 'shop.test', 'shop');
+        $user = $this->account($this->quota(100, 0), 'shop.test', 'shop');
         $a = "a{$user->id}";
         $service = app(MailSendLimitService::class);
 
@@ -185,14 +183,14 @@ class MailSendLimitTest extends TestCase
 
     public function test_a_refusal_from_an_earlier_window_is_not_alerted(): void
     {
-        $user = $this->account($this->plan(100, 1000), 'shop.test', 'shop');
+        $user = $this->account($this->quota(100, 1000), 'shop.test', 'shop');
         $this->counts = ["a{$user->id}" => ['hour' => 3, 'day' => 3, 'hit' => 'd:20261108']];
 
         $this->assertSame(0, app(MailSendLimitService::class)->alert());
         $this->assertSame(0, Notification::query()->count());
     }
 
-    public function test_the_command_is_quiet_without_rspamd_when_no_package_sets_a_limit(): void
+    public function test_the_command_is_quiet_without_rspamd_when_no_quota_sets_a_limit(): void
     {
         $gateway = \Mockery::mock(ScriptExecutionGateway::class);
         $gateway->shouldReceive('execute')->andReturn(['success' => false, 'output' => '[mail-limits] Rspamd is not installed.']);
@@ -200,13 +198,13 @@ class MailSendLimitTest extends TestCase
 
         $this->artisan('mail:send-limits')->assertSuccessful();
 
-        $this->account($this->plan(10, 0), 'shop.test', 'shop');
+        $this->account($this->quota(10, 0), 'shop.test', 'shop');
         $this->artisan('mail:send-limits')->expectsOutputToContain('Rspamd is not installed')->assertFailed();
     }
 
     public function test_admins_see_usage_against_the_limit(): void
     {
-        $user = $this->account($this->plan(100, 1000), 'shop.test', 'shop');
+        $user = $this->account($this->quota(100, 1000), 'shop.test', 'shop');
         $this->counts = ["a{$user->id}" => ['hour' => 100, 'day' => 340, 'hit' => 'h:2026110910']];
 
         $this->as($this->admin())->getJson($this->url('/mail-health/send-limits'))
@@ -249,19 +247,5 @@ class MailSendLimitTest extends TestCase
         $this->getJson($this->url('/mail-health/send-limits'))
             ->assertForbidden();
         $this->assertSame([], $this->calls);
-    }
-
-    public function test_a_package_saves_its_mail_limits(): void
-    {
-        $plan = $this->plan(0, 0);
-
-        $this->as($this->admin())->patch($this->url("/packages/{$plan->id}"), [
-            'name' => $plan->name, 'max_storage_mb' => 100, 'max_mailboxes' => 5, 'max_websites' => 1,
-            'max_databases' => 1, 'max_bandwidth_gb' => 0, 'max_emails_per_hour' => 200, 'max_emails_per_day' => 1000,
-        ])->assertRedirect();
-
-        $plan->refresh();
-        $this->assertSame(200, $plan->max_emails_per_hour);
-        $this->assertSame(1000, $plan->max_emails_per_day);
     }
 }

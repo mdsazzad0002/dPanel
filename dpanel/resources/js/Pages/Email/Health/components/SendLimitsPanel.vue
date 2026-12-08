@@ -96,7 +96,7 @@ onMounted(load);
                         <tr v-for="account in report.accounts" :key="account.id">
                             <td class="px-4 py-2">
                                 <p class="font-medium">{{ account.name }}</p>
-                                <p class="text-xs text-slate-500">{{ account.email }} · {{ account.package }}</p>
+                                <p class="text-xs text-slate-500">{{ account.email }}</p>
                             </td>
                             <td v-for="slot in [{ used: account.hour, limit: account.per_hour }, { used: account.day, limit: account.per_day }]" :key="slot.limit + '-' + slot.used" class="min-w-[9rem] px-4 py-2">
                                 <template v-if="slot.limit > 0">

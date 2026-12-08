@@ -137,7 +137,7 @@ class Website extends Model
     ];
 
     /** Variable values can hold secrets and reach every page that serializes a website. */
-    protected $hidden = ['docker_env'];
+    protected $hidden = ['docker_env', 'wordpress_sso_secret'];
 
     /**
      * Whether www.<domain> can be added as an alias of this site: only main
@@ -260,7 +260,11 @@ class Website extends Model
         }
 
         if ($actor->hasRole('general') || $actor->hasRole('general_user')) {
-            return $query->where('assigned_user_id', $actor->id);
+            $shared = $actor->sharedSiteId();
+
+            return $shared === null
+                ? $query->where('assigned_user_id', $actor->id)
+                : $query->where(fn (Builder $query) => $query->where('assigned_user_id', $actor->id)->orWhere($this->getQualifiedKeyName(), $shared));
         }
 
         return $query->whereRaw('1 = 0');

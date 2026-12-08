@@ -4,9 +4,7 @@ namespace Tests\Feature\PublicApi;
 
 use App\Models\ActivityLog;
 use App\Models\ApiToken;
-use App\Models\Role;
 use App\Services\AccountSuspensionService;
-use App\Support\RolePermissions;
 
 /** Backlog U1: tokens are made in the panel, hashed, scoped, and never outdo their owner. */
 class ApiTokenTest extends PublicApiTestCase
@@ -37,9 +35,8 @@ class ApiTokenTest extends PublicApiTestCase
 
     public function test_a_token_cannot_get_a_scope_its_owner_lacks(): void
     {
-        RolePermissions::ensureRole('general');
-        Role::query()->where('name', 'general')->update(['permissions_csv' => 'view_dashboard,manage_dns']);
         $user = $this->user();
+        $user->setPermissions(['manage_dns']);
 
         $this->actingAsPanelUser($user)->get(route('settings.api-tokens'))
             ->assertInertia(fn ($inertia) => $inertia->where('scopes', ['dns:read', 'dns:write']));
@@ -124,7 +121,7 @@ class ApiTokenTest extends PublicApiTestCase
         $plain = $this->token($user, ['websites:read', 'dns:read']);
         $this->api($plain, 'GET', '/websites')->assertOk();
 
-        Role::query()->where('name', 'general')->update(['permissions_csv' => 'view_dashboard,manage_dns']);
+        $user->setPermissions(['manage_dns']);
 
         $this->api($plain, 'GET', '/websites')->assertForbidden();
         $this->api($plain, 'GET', '/dns/zones')->assertOk();

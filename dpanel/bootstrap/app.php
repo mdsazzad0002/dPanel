@@ -65,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle' => \App\Http\Middleware\ThrottleRequestsPerRoute::class,
             'role' => \App\Http\Middleware\CheckRole::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,
+            'feature.permission' => \App\Http\Middleware\CheckFeaturePermission::class,
             'role_or_permission' => \App\Http\Middleware\CheckRoleOrPermission::class,
             'capability' => \App\Http\Middleware\RequireCapability::class,
             'ai_gateway.key' => \App\Http\Middleware\AuthenticateAiGatewayApiKey::class,

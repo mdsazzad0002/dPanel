@@ -92,7 +92,7 @@ class MailPackageService
         $warnings = [];
         $mailboxes = collect();
         foreach ((array) ($manifest['mailboxes'] ?? []) as $account) {
-            $mailbox = $this->account($domain, (array) $account, $ownership + ['plan_id' => $owner?->package_id]);
+            $mailbox = $this->account($domain, (array) $account, $ownership);
             $mailboxes->push($mailbox);
             try {
                 $this->autoresponder($mailbox, is_array($account['autoresponder'] ?? null) ? $account['autoresponder'] : null);

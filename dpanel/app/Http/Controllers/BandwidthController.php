@@ -31,7 +31,7 @@ class BandwidthController extends Controller
                 default => 'Your websites',
             },
             'showOwner' => $showOwner,
-            'canManageWebsites' => $actor->hasAnyRole(['admin', 'reseller']) || $actor->hasAccess('manage_websites'),
+            'canManageWebsites' => $actor->hasAccess('manage_websites'),
             'month' => $month,
             'months' => collect(range(0, 11))->map(fn (int $offset) => now('UTC')->subMonths($offset)->format('Y-m')),
             'available' => $report['available'],

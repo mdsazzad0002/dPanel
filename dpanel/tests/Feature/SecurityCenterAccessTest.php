@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\CheckRoleOrPermission;
 use App\Models\User;
-use App\Support\RolePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -39,16 +38,14 @@ class SecurityCenterAccessTest extends TestCase
         return $user->refresh();
     }
 
-    public function test_security_center_is_admin_only_until_a_role_is_granted_access(): void
+    public function test_security_center_is_admin_only_until_a_user_is_granted_access(): void
     {
         $this->assertTrue($this->allowed($this->user('admin')));
         $reseller = $this->user('reseller');
         $this->assertFalse($this->allowed($reseller));
         $this->assertFalse($this->allowed($this->user('general')));
 
-        $role = RolePermissions::ensureRole('reseller');
-        $role->permissions_csv .= ',view_security_center';
-        $role->save();
+        $reseller->setPermissions([...$reseller->allPermissionNames(), 'view_security_center']);
         $this->assertTrue($this->allowed($reseller->refresh()));
     }
 }

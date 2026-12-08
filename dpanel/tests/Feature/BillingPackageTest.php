@@ -4,9 +4,8 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\AuthenticateWhmcsRequest;
 use App\Models\PackagePlan;
-use App\Models\PanelSession;
-use App\Models\Role;
 use App\Models\User;
+use App\Models\UserQuota;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,23 +24,34 @@ class BillingPackageTest extends TestCase
         return $this->withoutMiddleware(AuthenticateWhmcsRequest::class)->postJson('/api/whmcs/v1/plans/save', [...self::LIMITS, ...$changes]);
     }
 
-    public function test_billing_makes_a_package_and_changes_it_for_its_accounts(): void
+    public function test_a_plan_sets_the_quota_of_its_accounts_and_a_change_follows(): void
     {
         $this->savePlan()->assertOk()->assertJsonPath('plan.max_storage_mb', 5120);
         $plan = PackagePlan::query()->where('slug', 'billing_ab12')->sole();
-        $this->assertTrue($plan->isManagedByBilling());
-        $this->assertNull($plan->owner_user_id);
-        $user = User::factory()->create(['package_id' => $plan->id]);
-        $other = User::factory()->create(['disk_space_mb_limit' => 7]);
+        $this->withoutMiddleware(AuthenticateWhmcsRequest::class)
+            ->postJson('/api/whmcs/v1/provision', ['external_id' => 'svc-1', 'name' => 'C', 'email' => 'c@example.com', 'plan_slug' => 'billing_ab12'])
+            ->assertOk()->assertJsonPath('account.plan_slug', 'billing_ab12');
+        $user = User::query()->where('email', 'c@example.com')->sole();
+        $limits = array_diff_key(self::LIMITS, ['slug' => 0, 'name' => 0]);
+        $this->assertEquals([...$limits, 'allow_forwarding' => true, 'allow_aliases' => false], $user->quota->only(UserQuota::LIMITS));
+        $other = User::factory()->create();
+        $other->setQuota(['max_storage_mb' => 7]);
 
         $this->savePlan(['name' => 'Basic 2', 'max_storage_mb' => 9000])->assertOk()->assertJsonPath('plan.id', $plan->id);
 
         $this->assertSame('Basic 2', $plan->fresh()->name);
-        $this->assertEquals(9000, $user->fresh()->disk_space_mb_limit);
-        $this->assertEquals(7, $other->fresh()->disk_space_mb_limit);
+        $this->assertSame(9000, $user->fresh()->quota->max_storage_mb);
+        $this->assertSame(7, $other->fresh()->quota->max_storage_mb);
+        $this->assertSame(2, UserQuota::query()->count());
+
+        $this->savePlan(['slug' => 'billing_big', 'name' => 'Big', 'max_websites' => 20])->assertOk();
+        $this->withoutMiddleware(AuthenticateWhmcsRequest::class)
+            ->postJson('/api/whmcs/v1/account/change-plan', ['external_id' => 'svc-1', 'plan_slug' => 'billing_big'])
+            ->assertOk()->assertJsonPath('account.plan_slug', 'billing_big');
+        $this->assertSame(20, $user->fresh()->quota->max_websites);
     }
 
-    public function test_billing_cannot_change_a_package_made_here(): void
+    public function test_billing_cannot_use_another_slug(): void
     {
         foreach (['starter', 'billing-basic', 'billing_', 'billing_a-b'] as $slug) {
             $this->savePlan(['slug' => $slug])->assertStatus(422);
@@ -54,33 +64,5 @@ class BillingPackageTest extends TestCase
         config(['whmcs.secret' => '']);
         $this->postJson('/api/whmcs/v1/plans/save', self::LIMITS)->assertStatus(503);
         $this->assertFalse(PackagePlan::query()->where('slug', 'billing_ab12')->exists());
-    }
-
-    public function test_the_panel_only_shows_what_billing_set(): void
-    {
-        $this->savePlan();
-        $plan = PackagePlan::query()->where('slug', 'billing_ab12')->sole();
-        $local = PackagePlan::query()->create([...self::LIMITS, 'id' => 'local', 'slug' => 'local-one', 'name' => 'Local']);
-        Role::findOrCreate('admin');
-        Role::findOrCreate('general');
-        $customer = User::factory()->create(['package_id' => $plan->id]);
-        $customer->assignRole('general');
-        $admin = User::factory()->create();
-        $admin->assignRole('admin');
-        $token = bin2hex(random_bytes(32));
-        PanelSession::create([
-            'user_id' => $admin->id, 'token_hash' => hash('sha256', $token), 'cookie_hash' => hash('sha256', 'test-cookie'), 'ip_address' => '127.0.0.1',
-            'user_agent_hash' => hash('sha256', 'phpunit'), 'expires_at' => now()->addHour(), 'last_seen_at' => now(),
-        ]);
-        $this->actingAs($admin)->withSession(['panel_session_token' => $token]);
-
-        $this->get("/dpt{$token}/packages/{$local->id}/edit")->assertOk();
-        $this->get("/dpt{$token}/packages/{$plan->id}/edit")->assertForbidden();
-        $this->patch("/dpt{$token}/packages/{$plan->id}", [...self::LIMITS, 'max_storage_mb' => 1])->assertForbidden();
-
-        $input = ['name' => 'New name', 'email' => $customer->email, 'role' => 'general'];
-        $this->patch("/dpt{$token}/users/manage/{$customer->id}", [...$input, 'package_id' => $local->id])->assertSessionHasErrors('package_id');
-        $this->patch("/dpt{$token}/users/manage/{$customer->id}", [...$input, 'package_id' => $plan->id])->assertSessionHasNoErrors();
-        $this->assertSame(['New name', $plan->id], [$customer->fresh()->name, $customer->fresh()->package_id]);
     }
 }

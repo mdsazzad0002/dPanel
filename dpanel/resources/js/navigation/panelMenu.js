@@ -33,22 +33,15 @@ export const rolePanelConfig = () => ({
     general_user: { label: t('nav.general'), hint: t('nav.generalHint'), icon: 'US', iconClass: 'bi bi-person', routeName: 'user.panel', routeParams: { role: 'general' }, roles: ['admin', 'reseller'] },
 });
 
-const userManagementChildren = (userRoles) => {
+const userManagementChildren = () => {
     const roleChildren = ['admin', 'reseller', 'general']
         .map((role) => rolePanelConfig()[role])
         .filter(Boolean)
         .filter((item) => item.routeName && route().has(item.routeName));
 
-    const adminRuleChildren = userRoles.includes('admin')
-        ? [
-            { label: t('nav.rolesManage'), hint: t('nav.rolesManageHint'), icon: 'MR', iconClass: 'bi bi-shield-check', routeName: 'roles.manage', activeRouteNames: ['roles.manage'], roles: ['admin'] },
-        ]
-        : [];
-
     return [
         ...roleChildren,
         { label: t('nav.usersManage'), hint: t('nav.usersManageHint'), icon: 'MU', iconClass: 'bi bi-person-plus', routeName: 'users.manage', roles: ['admin', 'reseller'] },
-        ...adminRuleChildren,
     ];
 };
 
@@ -86,6 +79,7 @@ export const buildPanelMenu = (userRoles = []) => [
     { section: 'Websites', label: t('nav.phpManager'), hint: t('nav.phpManagerHint'), icon: 'PH', iconClass: 'bi bi-braces', routeName: 'php.manager', roles: ['admin', 'reseller'], permissions: ['manage_php'], color: 'indigo' },
     { section: 'Websites', label: t('nav.phpWorkers'), hint: t('nav.phpWorkersHint'), icon: 'PW', iconClass: 'bi bi-cpu', routeName: 'php.workers', roles: ['admin'], color: 'indigo' },
     { section: 'Websites', label: t('nav.xsendfile'), hint: t('nav.xsendfileHint'), icon: 'XS', iconClass: 'bi bi-send', routeName: 'php.xsendfile', roles: ['admin', 'reseller', 'general', 'general_user'], permissions: ['manage_websites'], color: 'indigo' },
+    { section: 'Websites', label: t('nav.shares'), hint: t('nav.sharesHint'), icon: 'SH', iconClass: 'bi bi-people', routeName: 'shares.index', color: 'teal', roles: ['general', 'general_user'] },
     {
         section: 'Email',
         id: 'email-management',
@@ -237,9 +231,8 @@ export const buildPanelMenu = (userRoles = []) => [
         icon: 'UM',
         iconClass: 'bi bi-people',
         color: 'pink',
-        children: userManagementChildren(userRoles),
+        children: userManagementChildren(),
     },
-    { section: 'Users & Billing', label: t('nav.packagesIndex'), hint: t('nav.packagesIndexHint'), icon: 'PK', iconClass: 'bi bi-box-seam', routeName: 'packages.index', roles: ['admin', 'superadmin', 'reseller'], permissions: ['manage_packages'] },
     {
         section: 'Users & Billing',
         id: 'billing-system',
@@ -283,9 +276,11 @@ export const buildPanelMenu = (userRoles = []) => [
 
 export const hasMenuAccess = (item, roles = [], permissions = []) => {
     if (item.permissions?.length || item.roles?.length) {
-        const hasPermission = item.permissions?.some((permission) => permissions.includes(permission)) ?? false;
-        const hasRole = item.roles?.some((role) => roles.includes(role)) ?? false;
-        return hasPermission || hasRole;
+        if (roles.includes('admin')) return true;
+        // With a permission named, the role alone is not enough (as CheckRoleOrPermission).
+        return item.permissions?.length
+            ? item.permissions.some((permission) => permissions.includes(permission))
+            : item.roles.some((role) => roles.includes(role));
     }
 
     return true;
