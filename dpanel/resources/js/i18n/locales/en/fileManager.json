@@ -163,6 +163,15 @@
         "calculating": "Calculating…",
         "empty": "No files in this directory"
     },
+    "pager": {
+        "label": "File list pages",
+        "first": "First page",
+        "previous": "Previous page",
+        "next": "Next page",
+        "last": "Last page",
+        "page": "Page number",
+        "perPage": "Per page"
+    },
     "switcher": {
         "title": "Switch or browse websites",
         "search": "Search websites...",

@@ -163,6 +163,15 @@
         "calculating": "হিসাব হচ্ছে…",
         "empty": "এই directory-তে কোনো file নেই"
     },
+    "pager": {
+        "label": "File list-এর page",
+        "first": "প্রথম page",
+        "previous": "আগের page",
+        "next": "পরের page",
+        "last": "শেষ page",
+        "page": "Page নম্বর",
+        "perPage": "প্রতি page-এ"
+    },
     "switcher": {
         "title": "Website বদলান বা browse করুন",
         "search": "Website খুঁজুন...",

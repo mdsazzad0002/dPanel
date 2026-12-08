@@ -10,6 +10,7 @@ import TopBar from './components/TopBar.vue';
 import SidebarTree from './components/SidebarTree.vue';
 import SelectionBar from './components/SelectionBar.vue';
 import FileTable from './components/FileTable.vue';
+import ListingPager from './components/ListingPager.vue';
 import EditorTabs from './components/EditorTabs.vue';
 import SearchPalette from './components/SearchPalette.vue';
 import ContextMenu from './components/ContextMenu.vue';
@@ -46,6 +47,7 @@ const props = defineProps({
     hasProjectArtisan: { type: Boolean, default: false },
     directoryTree: { type: Array, default: () => [] },
     items: { type: Array, default: () => [] },
+    listing: { type: Object, default: () => ({}) },
     selectedFile: { type: Object, default: null },
     canUseTerminal: { type: Boolean, default: false },
     rootInspection: { type: Object, default: () => ({}) },
@@ -114,8 +116,9 @@ const openTerminal = () => {
 
                     <FileTable :fm="fm" />
 
-                    <div class="flex items-center justify-between border-t border-slate-200/80 bg-white/80 px-4 py-1.5 text-[11px] text-slate-500 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/70 dark:text-slate-400">
-                        <span>{{ t('fileManager.index.items', { count: fm.filteredItems.length }) }}</span>
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-200/80 bg-white/80 px-4 py-1.5 text-[11px] text-slate-500 backdrop-blur dark:border-slate-800/70 dark:bg-slate-950/70 dark:text-slate-400">
+                        <span>{{ t('fileManager.index.items', { count: fm.paging.total }) }}</span>
+                        <ListingPager :fm="fm" />
                         <span v-if="fm.selectedCount" class="font-medium text-blue-600 dark:text-blue-400">{{ t('fileManager.selection.selected', { count: fm.selectedCount }) }}</span>
                     </div>
                 </template>

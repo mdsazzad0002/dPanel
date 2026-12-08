@@ -18,9 +18,62 @@ export function useFileManager(props) {
         panelToken.value ? route(name, { token: panelToken.value, ...params }) : route(name, params)
     );
 
+    // One page of the folder is on screen; the server holds the rest.
+    const paging = computed(() => {
+        const listing = props.listing || {};
+        const sizes = listing.sizes?.length ? listing.sizes : [100];
+
+        return {
+            total: Number(listing.total ?? props.items?.length ?? 0),
+            page: Number(listing.page || 1),
+            lastPage: Number(listing.lastPage || 1),
+            perPage: Number(listing.perPage || sizes[0]),
+            sizes,
+        };
+    });
+    const sortBy = ref(props.listing?.sort || 'name');
+    const sortDir = ref(props.listing?.dir || 'asc');
+
+    /** The page and order on screen, sent along so redirects come back to it. */
+    function listingQuery() {
+        const { page: current, perPage, sizes } = paging.value;
+        const query = {};
+        if (current > 1) query.list_page = current;
+        if (perPage !== sizes[0]) query.list_size = perPage;
+        if (sortBy.value !== 'name') query.list_sort = sortBy.value;
+        if (sortDir.value !== 'asc') query.list_dir = sortDir.value;
+
+        return query;
+    }
+
+    function visitListing(changes) {
+        router.get(
+            panelRoute('websites.filemanager', fileManagerRouteParams({ path: props.currentPath || '.', ...changes })),
+            {},
+            { preserveState: true, preserveScroll: true, replace: true, only: ['items', 'listing'] },
+        );
+    }
+
+    /** Re-reads the page on screen, in the order it is shown in. */
+    function reloadListing(alsoOnly = []) {
+        router.reload({
+            data: { list_sort: sortBy.value, list_dir: sortDir.value },
+            only: ['items', 'listing', ...alsoOnly],
+        });
+    }
+
+    function goToPage(number) {
+        const target = Math.min(Math.max(1, number), paging.value.lastPage);
+        if (target !== paging.value.page) visitListing({ list_page: target });
+    }
+
+    function setPageSize(size) {
+        visitListing({ list_page: 1, list_size: size });
+    }
+
     const fileManagerRoot = computed(() => String(props.rootFolder || '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''));
     function fileManagerRouteParams(extra = {}) {
-        const params = { id: props.website.id, ...extra };
+        const params = { id: props.website.id, ...listingQuery(), ...extra };
 
         if (fileManagerRoot.value !== '' && !Object.prototype.hasOwnProperty.call(extra, 'root')) {
             params.root = fileManagerRoot.value;
@@ -42,8 +95,6 @@ export function useFileManager(props) {
     const trashBulkActionLoading = ref(false);
     const folderSizeLoadingPath = ref('');
     const sidebarOpen = ref(true);
-    const sortBy = ref('name');
-    const sortDir = ref('asc');
     // The quick-search window. Typing there asks the server, the way an
     // editor's "find in files" does; it is not a filter over this listing.
     const paletteOpen = ref(false);
@@ -166,7 +217,7 @@ export function useFileManager(props) {
         // The visit keeps this component mounted: the open file tabs belong to
         // it, and browsing a folder is not a reason to throw them away.
         router.get(
-            panelRoute('websites.filemanager', fileManagerRouteParams({ path: path || '.' })),
+            panelRoute('websites.filemanager', fileManagerRouteParams({ path: path || '.', list_page: 1 })),
             {},
             { preserveState: true },
         );
@@ -563,7 +614,7 @@ export function useFileManager(props) {
 
     /** Re-reads the folder without touching the open tabs or the selection. */
     function refreshListing() {
-        router.reload({ only: ['items', 'directoryTree'] });
+        reloadListing(['directoryTree']);
     }
 
     function handleItemDragStart(item, event) {
@@ -1076,7 +1127,7 @@ export function useFileManager(props) {
             .then((response) => {
                 pushToast(response?.data?.message || t('fileManager.manager.restored'), 'success');
                 trashItems.value = trashItems.value.filter((item) => item.trash_path !== trashPath);
-                router.reload({ only: ['items'] });
+                reloadListing();
             })
             .catch((error) => {
                 pushToast(error?.response?.data?.message || t('fileManager.manager.restoreFailed'), 'error');
@@ -1477,6 +1528,9 @@ export function useFileManager(props) {
             sortBy.value = field;
             sortDir.value = 'asc';
         }
+
+        // A folder that fits on one page is sorted right here.
+        if (paging.value.lastPage > 1) visitListing({ list_page: 1 });
     }
 
     function getSortIcon(field) {
@@ -1768,6 +1822,9 @@ export function useFileManager(props) {
             ? localItems.value.filter((item) => item && typeof item === 'object' && Boolean(item.path))
             : [];
 
+        // Already in order, and sorting one page alone would be misleading.
+        if (paging.value.lastPage > 1) return list;
+
         list.sort((a, b) => {
             if (a.type === 'dir' && b.type !== 'dir') return -1;
             if (a.type !== 'dir' && b.type === 'dir') return 1;
@@ -1784,8 +1841,8 @@ export function useFileManager(props) {
                     valB = b.modified_at || '';
                     break;
                 case 'type':
-                    valA = a.type || '';
-                    valB = b.type || '';
+                    valA = typeLabelForItem(a);
+                    valB = typeLabelForItem(b);
                     break;
                 default:
                     valA = (a.name || '').toLowerCase();
@@ -1920,6 +1977,17 @@ export function useFileManager(props) {
         { immediate: true },
     );
 
+    // Back and forward bring a listing with its own order.
+    watch(
+        () => props.listing,
+        (value) => {
+            if (!value?.sort) return;
+
+            sortBy.value = value.sort;
+            sortDir.value = value.dir;
+        },
+    );
+
     watch(
         () => props.items,
         (list) => {
@@ -1988,6 +2056,9 @@ export function useFileManager(props) {
         sidebarOpen,
         sortBy,
         sortDir,
+        paging,
+        goToPage,
+        setPageSize,
         isMobile,
         pathInput,
         activeItemPath,

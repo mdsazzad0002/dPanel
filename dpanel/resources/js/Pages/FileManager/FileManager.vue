@@ -18,6 +18,7 @@ const props = defineProps({
     hasProjectArtisan: { type: Boolean, default: false },
     directoryTree: { type: Array, default: () => [] },
     items: { type: Array, default: () => [] },
+    listing: { type: Object, default: () => ({}) },
     selectedFile: { type: Object, default: null },
     canUseTerminal: { type: Boolean, default: false },
     rootInspection: { type: Object, default: () => ({}) },

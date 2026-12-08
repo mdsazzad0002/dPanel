@@ -141,7 +141,8 @@ class WebsiteFileManagerController extends WebsiteController
             : (bool) ($website['filemanager_show_hidden'] ?? false);
 
         try {
-            $listing = $this->filemanagerService->browseDirectory($siteOwner, $basePath, $relative, $showHidden);
+            // Only the tree is wanted, so the folder's files are not listed.
+            $listing = $this->filemanagerService->browseDirectory($siteOwner, $basePath, $relative, $showHidden, ['per_page' => 1]);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Failed to read the folder tree. '.$e->getMessage()], 422);
         }

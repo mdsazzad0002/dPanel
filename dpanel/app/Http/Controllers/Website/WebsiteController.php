@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Website;
 
 use App\Services\Website\SiteOwnerIsolation;
+use App\Support\FilemanagerPaging;
 use App\Support\Platform\LocalCommand;
 use App\Http\Controllers\Controller;
 use App\Models\CronJob;
@@ -1618,13 +1619,14 @@ class WebsiteController extends Controller
         $showHidden = $request->has('show_hidden')
             ? $request->boolean('show_hidden')
             : (bool) ($website['filemanager_show_hidden'] ?? false);
+        $paging = FilemanagerPaging::fromRequest($request);
         try {
-            $listing = $this->filemanagerService->browseDirectory($siteOwner, $basePath, $currentPath, $showHidden);
+            $listing = $this->filemanagerService->browseDirectory($siteOwner, $basePath, $currentPath, $showHidden, $paging->toApi());
         } catch (\Throwable $exception) {
             if ($currentPath === $defaultPath) {
                 throw $exception;
             }
-            $listing = $this->filemanagerService->browseDirectory($siteOwner, $basePath, $defaultPath, $showHidden);
+            $listing = $this->filemanagerService->browseDirectory($siteOwner, $basePath, $defaultPath, $showHidden, $paging->toApi());
         }
         $currentPath = $listing['current_path'];
         $directory = $this->resolvePathInsideBase($basePath, $currentPath);
@@ -1668,6 +1670,15 @@ class WebsiteController extends Controller
             'hasProjectArtisan' => $this->resolveProjectArtisanPath($directory) !== null,
             'directoryTree' => $directoryTree,
             'items' => $items,
+            'listing' => [
+                'total' => $listing['total'] ?? count($items),
+                'page' => $listing['page'] ?? 1,
+                'lastPage' => $listing['last_page'] ?? 1,
+                'perPage' => $paging->perPage,
+                'sizes' => FilemanagerPaging::SIZES,
+                'sort' => $paging->sort,
+                'dir' => $paging->descending ? 'desc' : 'asc',
+            ],
             'selectedFile' => $selectedFile,
             'rootInspection' => Inertia::defer(function () use ($website, &$inspection) {
                 return $inspection ??= $this->inspectWebsiteApplication($website);
@@ -4067,7 +4078,7 @@ class WebsiteController extends Controller
      */
     protected function fileManagerRouteParams(string $id, string $currentPath = '', string $scopeRoot = '', array $extra = []): array
     {
-        $params = ['id' => $id];
+        $params = ['id' => $id, ...FilemanagerPaging::fromRequest(request())->toQuery()];
         $currentPath = $this->sanitizeRelativePath($currentPath);
         $scopeRoot = $this->sanitizeRelativePath($scopeRoot);
 

@@ -166,22 +166,34 @@ class FilemanagerService
         }
     }
 
-    /** @return array{current_path:string,items:array<int,array<string,mixed>>,directory_tree:array<int,array<string,mixed>>} */
-    public function browseDirectory(string $username, string $basePath, string $path = '', bool $showHidden = false): array
+    /**
+     * Lists a folder: all of it, or one page when $paging carries per_page.
+     *
+     * @param  array{page?:int,per_page?:int,sort?:string,descending?:bool}  $paging
+     * @return array{current_path:string,items:array<int,array<string,mixed>>,directory_tree:array<int,array<string,mixed>>,total:int,page:int,last_page:int}
+     */
+    public function browseDirectory(string $username, string $basePath, string $path = '', bool $showHidden = false, array $paging = []): array
     {
         $result = $this->filemanagerApiRequest('browse', [
             'username' => $this->normalizeUsername($username),
             'base_path' => $this->normalizeAbsolutePath($basePath),
             'path' => trim(str_replace('\\', '/', $path), '/'),
             'show_hidden' => $showHidden,
+            ...$paging,
         ]);
         if (! $result['success']) {
             throw new \RuntimeException($result['output'] !== '' ? $result['output'] : 'Rust filemanager could not list the directory.');
         }
 
+        $items = array_values((array) ($result['data']['items'] ?? []));
+
         return [
             'current_path' => (string) ($result['data']['current_path'] ?? ''),
-            'items' => array_values((array) ($result['data']['items'] ?? [])),
+            'items' => $items,
+            // A drust from before paging sends the whole folder: one page.
+            'total' => (int) ($result['data']['total'] ?? count($items)),
+            'page' => (int) ($result['data']['page'] ?? 1),
+            'last_page' => (int) ($result['data']['last_page'] ?? 1),
             'directory_tree' => array_values((array) ($result['data']['directory_tree'] ?? [])),
         ];
     }

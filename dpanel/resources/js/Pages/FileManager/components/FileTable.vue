@@ -1,4 +1,5 @@
 <script setup>
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -8,6 +9,9 @@ const props = defineProps({
         required: true,
     },
 });
+
+const scroller = ref(null);
+watch(() => [props.fm.currentPath, props.fm.paging.page], () => scroller.value?.scrollTo({ top: 0 }));
 
 const BTN_BASE = 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800';
 
@@ -34,7 +38,7 @@ function runRowAction(item) {
 </script>
 
 <template>
-    <div class="flex-1 overflow-auto p-3" @contextmenu.prevent="fm.openBackgroundContextMenu($event)">
+    <div ref="scroller" class="flex-1 overflow-auto p-3" @contextmenu.prevent="fm.openBackgroundContextMenu($event)">
         <div class="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/80 shadow-[0_12px_40px_-18px_rgba(15,23,42,0.25)] backdrop-blur dark:border-slate-800/70 dark:bg-slate-900/70 dark:shadow-none">
             <table class="min-w-full text-left text-sm">
                 <thead class="sticky top-0 z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800/70 dark:bg-slate-900/90">
