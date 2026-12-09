@@ -21,6 +21,7 @@ const props = defineProps({
             connection: 'website_cache',
             connected: false,
             error: null,
+            isolation: { supported: false, framework_supported: false, provisioned: false, username: '' },
         }),
     },
     application: {
@@ -39,6 +40,16 @@ const clearForm = useForm({});
 const configureForm = useForm({});
 const copied = ref('');
 const guideOpen = ref(false);
+const isolation = computed(() => props.redisCache.isolation || {});
+// Three outcomes worth telling apart: the website has its own Redis user, this
+// Redis cannot give it one, or its framework cannot use one.
+const isolationState = computed(() => {
+    if (isolation.value.provisioned) return 'private';
+    if (!isolation.value.supported) return 'unsupported';
+    if (!isolation.value.framework_supported) return 'framework';
+    return 'shared';
+});
+
 const showLaravel = computed(() => ['laravel', 'unknown'].includes(props.application.type));
 const showWordPress = computed(() => ['wordpress', 'unknown'].includes(props.application.type));
 const showCodeIgniter = computed(() => ['codeigniter4', 'unknown'].includes(props.application.type));
@@ -194,6 +205,17 @@ const rollbackRevision = (revision) => {
                     {{ t('websites.redisCache.prefixHelp') }}
                     <div class="mt-2 font-mono">CACHE_PREFIX={{ redisCache.prefix }}</div>
                     <div class="font-mono">REDIS_PREFIX={{ redisCache.prefix }}</div>
+                </div>
+
+                <div
+                    :class="isolationState === 'private'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                        : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200'"
+                    class="mt-3 rounded-md border px-4 py-3 text-xs"
+                >
+                    <strong>{{ t(`websites.redisCache.isolation.${isolationState}.title`) }}</strong>
+                    <p class="mt-1">{{ t(`websites.redisCache.isolation.${isolationState}.help`) }}</p>
+                    <div v-if="isolationState === 'private'" class="mt-2 font-mono">REDIS_USERNAME={{ isolation.username }}</div>
                 </div>
             </section>
 

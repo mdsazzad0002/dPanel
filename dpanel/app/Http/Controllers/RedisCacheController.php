@@ -8,6 +8,7 @@ use App\Models\AliasApiCredential;
 use App\Models\Domain;
 use App\Models\SslCertificate;
 use App\Services\PathService;
+use App\Services\Redis\WebsiteRedisAcl;
 use App\Services\Redis\WebsiteRedisExplorer;
 use App\Services\Ssl\SslLifecycleService;
 use Illuminate\Http\RedirectResponse;
@@ -144,6 +145,7 @@ class RedisCacheController extends Controller
                 'database' => (int) config('database.redis.website_cache.database', 1),
                 'connected' => $stats['connected'],
                 'error' => $stats['error'],
+                'isolation' => app(WebsiteRedisAcl::class)->status($website, (string) $application['type']),
             ],
         ]);
     }
@@ -153,11 +155,26 @@ class RedisCacheController extends Controller
         $website = $this->findWebsiteById($id, $request); abort_if($website === null, 404);
         $app = $this->detectApplication($website);
         if (! $app['detected'] || ! $app['config_file']) return back()->with('error', 'Laravel, WordPress, or CodeIgniter was not detected.');
+        $acl = app(WebsiteRedisAcl::class);
+        // One Redis database holds every website's cache, so without a user of
+        // its own a website's code can read and delete its neighbours' keys.
+        $isolated = $acl->supported() && $acl->supportsFramework((string) $app['type']);
+        $credentials = $isolated ? $acl->provision($website) : null;
         try {
-            $data = $this->drustRedisRequest(['action'=>'apply','site_owner'=>(string)$website->site_owner,'framework'=>$app['type'],'config_path'=>$app['config_file'],'prefix'=>$this->buildWebsiteRedisPrefix($website),'host'=>(string)config('database.redis.website_cache.host'),'port'=>(int)config('database.redis.website_cache.port'),'database'=>(int)config('database.redis.website_cache.database')]);
+            $data = $this->drustRedisRequest(['action'=>'apply','site_owner'=>(string)$website->site_owner,'framework'=>$app['type'],'config_path'=>$app['config_file'],'prefix'=>$this->buildWebsiteRedisPrefix($website),'host'=>(string)config('database.redis.website_cache.host'),'port'=>(int)config('database.redis.website_cache.port'),'database'=>(int)config('database.redis.website_cache.database'),'username'=>$credentials['username'] ?? null,'password'=>$credentials['password'] ?? null]);
             RedisConfigRevision::create(['id'=>(string)Str::uuid(),'website_id'=>$id,'framework'=>$app['type'],'config_path'=>$data['config_path'],'backup_path'=>$data['backup_path'],'status'=>'applied','created_by'=>$request->user()?->id]);
-            return back()->with('success', 'Redis configuration applied. A rollback revision was saved.');
-        } catch (Throwable $e) { report($e); return back()->with('error', $e->getMessage()); }
+            $note = match (true) {
+                $credentials !== null => ' Its own Redis user keeps its cache private from other websites.',
+                ! $acl->supported() => ' This Redis has no ACL support (Redis 6 or newer), so the cache is shared with other websites.',
+                default => ' '.ucfirst((string) $app['label']).' cannot send a Redis user name, so the cache is shared with other websites.',
+            };
+            return back()->with('success', 'Redis configuration applied. A rollback revision was saved.'.$note);
+        } catch (Throwable $e) {
+            // The config file never got the credentials, so the user it would
+            // have used is dead weight.
+            if ($credentials !== null) { $acl->revoke($website); }
+            report($e); return back()->with('error', $e->getMessage());
+        }
     }
 
     public function rollback(Request $request, string $token, string $id, string $revision): RedirectResponse
@@ -166,6 +183,9 @@ class RedisCacheController extends Controller
         $row = RedisConfigRevision::query()->where('website_id',$id)->where('id',$revision)->where('status','applied')->firstOrFail();
         try {
             $this->drustRedisRequest(['action'=>'rollback','site_owner'=>(string)$website->site_owner,'framework'=>$row->framework,'config_path'=>$row->config_path,'backup_path'=>$row->backup_path]);
+            // The restored file predates the per-website user, so leaving that
+            // user on the server would only widen what a leaked password reaches.
+            app(WebsiteRedisAcl::class)->revoke($website);
             $row->update(['status'=>'rolled_back','rolled_back_at'=>now()]);
             return back()->with('success', 'Redis configuration rolled back successfully.');
         } catch (Throwable $e) { report($e); return back()->with('error', $e->getMessage()); }

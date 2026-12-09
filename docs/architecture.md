@@ -11,6 +11,7 @@ work through a validated API.
 - [Edge gateway](#edge-gateway)
 - [PHP execution](#php-execution)
 - [Database provisioning](#database-provisioning)
+- [Website Redis cache](#website-redis-cache)
 - [File manager safety](#file-manager-safety)
 - [Design rules](#design-rules)
 
@@ -174,6 +175,44 @@ When dPanel creates a database, drust:
 The user can fully manage its own database but never receives global
 server-admin privileges. See the
 [`database-request` endpoint](drust-api.md#database-request).
+
+## Website Redis cache
+
+Every website's cache and sessions live in one Redis database
+(`REDIS_CACHE_DB`, 1 by default), while the panel's queues live in database 0.
+One Redis with `volatile-lfu` keeps cache entries evictable and queue jobs,
+which carry no TTL, safe.
+
+Websites are kept apart two ways:
+
+1. **A key prefix**, `sp_<domain>_<id>_`, written into the website's own config
+   by the `website/redis-config` endpoint. This stops collisions.
+2. **A Redis ACL user of its own**, named after that prefix and created when the
+   configuration is applied from the Redis Cache page. Its rules are
+   `~<prefix>* resetchannels &<prefix>* +@all -@admin -@dangerous`, so it can
+   reach no other website's keys, cannot run `CONFIG` or `ACL`, and cannot
+   `FLUSHDB` the database every website shares. Its password is generated on
+   each apply and kept only in the website's config file.
+
+A prefix alone is a naming convention and not a boundary: without a user of its
+own, a website's PHP can connect to Redis unauthenticated and read or delete
+every other website's cache. The user is what makes the boundary real.
+
+Two limits worth knowing:
+
+- **Redis does not filter `SCAN` and `KEYS` by ACL**, so other websites' key
+  *names* stay listable. Their values, and every write, are denied.
+- **CodeIgniter 3 and 4** accept a Redis password but no user name, so those
+  sites cannot authenticate as a user of their own and stay on the shared
+  connection. Laravel (`REDIS_USERNAME`) and WordPress
+  (`WP_REDIS_USERNAME`) can. The Redis Cache page says which applies.
+
+A Laravel site's `Cache::flush()` is refused by design, because it issues
+`FLUSHDB` against the database every website shares. The panel's **Clear
+cache** button deletes that website's keys by prefix instead.
+
+The panel itself connects as the unrestricted `default` user, which is how
+Redis Explorer and Clear cache still see every website's keys.
 
 ## File manager safety
 

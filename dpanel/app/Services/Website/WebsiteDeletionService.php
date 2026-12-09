@@ -10,6 +10,7 @@ use App\Models\Website;
 use App\Models\WebsiteTrashBackup;
 use App\Services\Cron\CronSystemService;
 use App\Services\Database\DatabaseServerRemover;
+use App\Services\Redis\WebsiteRedisAcl;
 use App\Services\Redis\WebsiteRedisExplorer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class WebsiteDeletionService
     public function __construct(
         private readonly CronSystemService $cron,
         private readonly WebsiteRedisExplorer $redis,
+        private readonly WebsiteRedisAcl $redisAcl,
     ) {}
 
     /**
@@ -190,12 +192,17 @@ class WebsiteDeletionService
     }
 
     /**
-     * Best effort: a Redis outage must not undo a finished deletion, and keys
-     * left behind are only stale cache and sessions.
+     * Drops the website's own Redis user and its keys. Best effort: a Redis
+     * outage must not undo a finished deletion, and what is left behind is
+     * stale cache and sessions plus a user whose keys are gone.
      */
     private function purgeRedisKeys(Website $website): int
     {
         try {
+            // The website's Redis user outlives its keys otherwise, and its
+            // password still sits in whatever backup holds its config file.
+            $this->redisAcl->revoke($website);
+
             return $this->redis->purge($this->redis->prefixFor($website));
         } catch (\Throwable $e) {
             Log::warning('Website Redis cleanup failed', [

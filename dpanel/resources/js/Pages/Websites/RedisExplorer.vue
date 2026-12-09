@@ -264,6 +264,7 @@ onMounted(() => { loadKeys(true); loadStats(); });
                 <span>{{ t('websites.redisExplorer.max', { value: stats.server.maxmemory_human === '0B' ? t('websites.redisExplorer.unlimited') : stats.server.maxmemory_human }) }}</span>
                 <span>{{ t('websites.redisExplorer.policy', { value: stats.server.maxmemory_policy }) }}</span>
                 <span>{{ t('websites.redisExplorer.fragmentation', { value: stats.server.fragmentation_ratio }) }}</span>
+                <span v-if="stats.server.hit_ratio !== null">{{ t('websites.redisExplorer.hitRatio', { value: stats.server.hit_ratio, hits: stats.server.keyspace_hits, misses: stats.server.keyspace_misses }) }}</span>
             </section>
 
             <div>

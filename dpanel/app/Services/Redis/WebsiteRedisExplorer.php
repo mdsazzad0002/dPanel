@@ -288,6 +288,7 @@ class WebsiteRedisExplorer
     {
         $info = (array) $this->connection()->client()->info('memory');
         $server = (array) $this->connection()->client()->info('server');
+        $stats = (array) $this->connection()->client()->info('stats');
 
         return [
             'version' => $server['redis_version'] ?? null,
@@ -296,7 +297,25 @@ class WebsiteRedisExplorer
             'maxmemory_human' => $info['maxmemory_human'] ?? null,
             'maxmemory_policy' => $info['maxmemory_policy'] ?? null,
             'fragmentation_ratio' => $info['mem_fragmentation_ratio'] ?? null,
+            'keyspace_hits' => isset($stats['keyspace_hits']) ? (int) $stats['keyspace_hits'] : null,
+            'keyspace_misses' => isset($stats['keyspace_misses']) ? (int) $stats['keyspace_misses'] : null,
+            'hit_ratio' => self::hitRatio($stats),
         ];
+    }
+
+    /**
+     * Share of lookups that found a key, as a percentage, since Redis started.
+     * Null until something has been looked up at all, so a fresh server does
+     * not read as a 0% hit rate.
+     *
+     * @param  array<string,mixed>  $stats  Redis INFO stats
+     */
+    private static function hitRatio(array $stats): ?float
+    {
+        $hits = (int) ($stats['keyspace_hits'] ?? 0);
+        $total = $hits + (int) ($stats['keyspace_misses'] ?? 0);
+
+        return $total > 0 ? round($hits / $total * 100, 1) : null;
     }
 
     public function fullKey(string $prefix, string $name): string

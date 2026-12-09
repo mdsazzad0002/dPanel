@@ -1511,6 +1511,24 @@
         "prefix": "Redis prefix",
         "connection": "সংযোগ",
         "prefixHelp": "এক website-এর cache যেন অন্যটার সঙ্গে না মেশে, তাই প্রতিটা website-এর .env-এ হুবহু এই prefix দিন:",
+        "isolation": {
+            "private": {
+                "title": "এই website-এর নিজের Redis user আছে",
+                "help": "এই সার্ভারের আর কোনো website এর cache ও session পড়তে, বদলাতে বা মুছতে পারবে না। আবার configuration apply করলে নতুন password তৈরি হবে।"
+            },
+            "shared": {
+                "title": "Redis access শেয়ার করা",
+                "help": "Prefix শুধু নামে আলাদা রাখে। উপরে configuration apply করলে এই website নিজের একটা Redis user পাবে, তখন অন্য কোনো website এর cache-এ পৌঁছাতে পারবে না।"
+            },
+            "unsupported": {
+                "title": "Redis access শেয়ার করা: ACL সাপোর্ট নেই",
+                "help": "প্রতি website-এর আলাদা Redis user-এর জন্য Redis 6 বা নতুন দরকার। এই সার্ভারে সব website একই auth-হীন connection ব্যবহার করে, তাই যেকোনো সাইটের কোড অন্যদের cache পড়তে পারে।"
+            },
+            "framework": {
+                "title": "Redis access শেয়ার করা: framework user পাঠাতে পারে না",
+                "help": "CodeIgniter-এর Redis setting-এ password আছে কিন্তু user name নেই, তাই এই website নিজের user দিয়ে authenticate করতে পারে না এবং connection অন্যদের সঙ্গে শেয়ার করে।"
+            }
+        },
         "guideLabel": "Redis setup guide",
         "closeGuide": "Setup guide বন্ধ করুন",
         "guideTitle": "Redis setup guide",
@@ -1591,6 +1609,7 @@
         "unlimited": "সীমাহীন",
         "policy": "Policy {value}",
         "fragmentation": "Fragmentation {value}",
+        "hitRatio": "Hit rate {value}% ({hits} hit / {misses} miss)",
         "search": "Key খুঁজুন (pattern-এর জন্য * দিন)",
         "selectAll": "সব বাছুন",
         "shown": "{count}টা দেখানো হচ্ছে",
