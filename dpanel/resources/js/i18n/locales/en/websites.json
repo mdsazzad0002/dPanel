@@ -1511,6 +1511,24 @@
         "prefix": "Redis Prefix",
         "connection": "Connection",
         "prefixHelp": "Use this exact prefix in each website .env to avoid cross-website cache conflicts:",
+        "isolation": {
+            "private": {
+                "title": "This website has its own Redis user",
+                "help": "Its cache and sessions cannot be read, changed or deleted by any other website on this server. Applying the configuration again issues a new password."
+            },
+            "shared": {
+                "title": "Shared Redis access",
+                "help": "The prefix keeps this website's keys apart by name only. Apply the configuration above to give it a Redis user of its own, so no other website can reach its cache."
+            },
+            "unsupported": {
+                "title": "Shared Redis access: no ACL support",
+                "help": "Per-website Redis users need Redis 6 or newer. On this server every website shares one unauthenticated connection, so any site's code can read the others' cache."
+            },
+            "framework": {
+                "title": "Shared Redis access: the framework cannot use a user",
+                "help": "CodeIgniter's Redis settings take a password but no user name, so this website cannot authenticate as a user of its own and shares the connection with the others."
+            }
+        },
         "guideLabel": "Redis setup guide",
         "closeGuide": "Close setup guide",
         "guideTitle": "Redis Setup Guide",
@@ -1591,6 +1609,7 @@
         "unlimited": "unlimited",
         "policy": "Policy {value}",
         "fragmentation": "Fragmentation {value}",
+        "hitRatio": "Hit rate {value}% ({hits} hits / {misses} misses)",
         "search": "Search keys (use * for pattern)",
         "selectAll": "Select all",
         "shown": "{count} shown",
