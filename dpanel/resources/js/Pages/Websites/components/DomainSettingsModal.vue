@@ -21,10 +21,10 @@ const domainInput = ref('');
 const rootPathInput = ref('');
 const includeSubdomains = ref(true);
 const rewriteUrls = ref(true);
-const deleteOld = ref(true);
+const ownAccount = ref(false);
 const saving = ref(false);
 const errorMessage = ref('');
-// From the server: "migrate" copies the site into a new account, "rename" keeps it in its own.
+// From the server: "migrate" = can move to an account of its own (folder moved, not copied).
 const mode = ref('rename');
 const target = ref(null);
 const refusal = ref('');
@@ -40,7 +40,9 @@ const home = computed(() => String(props.website?.project_root || '').replace(/\
 const oldDomain = computed(() => String(props.website?.domain || '').toLowerCase());
 const newDomain = computed(() => String(domainInput.value || '').trim().toLowerCase());
 const domainChanged = computed(() => newDomain.value !== '' && newDomain.value !== oldDomain.value);
-const migrating = computed(() => domainChanged.value && mode.value === 'migrate');
+// The site's own account: always on a domain change, otherwise when ticked.
+const migrating = computed(() => mode.value === 'migrate' && Boolean(target.value) && (domainChanged.value || ownAccount.value));
+const canOwnAccount = computed(() => mode.value === 'migrate' && Boolean(target.value) && !domainChanged.value);
 const rootChanged = computed(() => {
     const value = String(rootPathInput.value || '').trim().replace(/\/+$/, '');
     return value !== '' && value !== String(props.website?.root_path || '').replace(/\/+$/, '');
@@ -52,7 +54,7 @@ watch(() => props.modelValue, (isOpen) => {
     rootPathInput.value = String(props.website?.root_path || '');
     includeSubdomains.value = true;
     rewriteUrls.value = true;
-    deleteOld.value = true;
+    ownAccount.value = false;
     errorMessage.value = '';
     target.value = null;
     refusal.value = '';
@@ -79,20 +81,25 @@ watch(newDomain, (domain) => {
     clearTimeout(previewTimer);
     target.value = null;
     refusal.value = '';
-    if (domain === oldDomain.value) return;
-    previewTimer = setTimeout(() => loadPreview(domain), 350);
+    previewTimer = setTimeout(() => loadPreview(domain === oldDomain.value ? '' : domain), 350);
+});
+
+watch(rootPathInput, (value) => {
+    if (canOwnAccount.value && String(value || '').trim().replace(/\/+$/, '') === target.value.root_path) {
+        ownAccount.value = true;
+    }
 });
 
 const save = async () => {
     if (saving.value) return;
-    if (!domainChanged.value && !rootChanged.value) {
+    if (!domainChanged.value && !rootChanged.value && !migrating.value) {
         close();
         return;
     }
     const question = migrating.value
-        ? t('websites.domainEdit.confirmMigrate', { from: oldDomain.value, to: newDomain.value, folder: target.value?.root_path || '' })
+        ? t('websites.domainEdit.confirmMove', { domain: newDomain.value, folder: target.value?.root_path || '' })
         : t('websites.domainEdit.confirm', { from: oldDomain.value, to: newDomain.value });
-    if (domainChanged.value && !window.confirm(question)) {
+    if ((domainChanged.value || migrating.value) && !window.confirm(question)) {
         return;
     }
 
@@ -104,18 +111,14 @@ const save = async () => {
             body: {
                 domain: newDomain.value,
                 ...(isAlias.value || migrating.value ? {} : { root_path: String(rootPathInput.value || '').trim() }),
-                delete_old: deleteOld.value,
+                own_account: migrating.value,
                 include_subdomains: includeSubdomains.value,
                 rewrite_urls: isWordpress.value && rewriteUrls.value,
             },
         });
         pushToast?.(data.message || t('websites.domainEdit.saved'), 'success');
         close();
-        if (data.mode === 'migrate' && data.website?.id) {
-            router.visit(panelRoute('websites.manage', { id: data.website.id }));
-        } else {
-            router.reload({ preserveScroll: true });
-        }
+        router.reload({ preserveScroll: true });
     } catch (error) {
         errorMessage.value = error?.message || t('websites.domainEdit.failed');
         pushToast?.(errorMessage.value, 'error');
@@ -148,6 +151,13 @@ const save = async () => {
                             <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{{ t('websites.domainEdit.domainHelp') }}</p>
                         </div>
 
+                        <label v-if="canOwnAccount" class="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
+                            <input v-model="ownAccount" type="checkbox" class="mt-0.5 rounded border-slate-300 dark:border-slate-600" />
+                            <span>
+                                {{ t('websites.domainEdit.ownAccount') }}
+                                <span class="block text-xs text-slate-500 dark:text-slate-400">{{ t('websites.domainEdit.ownAccountHelp', { folder: target.root_path }) }}</span>
+                            </span>
+                        </label>
                         <div v-if="migrating" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
                             <p class="font-semibold">{{ t('websites.domainEdit.migrateTitle') }}</p>
                             <p class="mt-1">{{ t('websites.domainEdit.migrateHelp') }}</p>
@@ -166,14 +176,7 @@ const save = async () => {
                         </div>
                         <p v-else-if="isAlias" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">{{ t('websites.domainEdit.aliasFolder') }}</p>
 
-                        <template v-if="domainChanged">
-                            <label v-if="migrating" class="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
-                                <input v-model="deleteOld" type="checkbox" class="mt-0.5 rounded border-slate-300 dark:border-slate-600" />
-                                <span>
-                                    {{ t('websites.domainEdit.deleteOld', { from: oldDomain }) }}
-                                    <span class="block text-xs text-slate-500 dark:text-slate-400">{{ t('websites.domainEdit.deleteOldHelp') }}</span>
-                                </span>
-                            </label>
+                        <template v-if="domainChanged || migrating">
                             <label v-if="isPrimary && !migrating" class="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
                                 <input v-model="includeSubdomains" type="checkbox" class="mt-0.5 rounded border-slate-300 dark:border-slate-600" />
                                 <span>
@@ -181,7 +184,7 @@ const save = async () => {
                                     <span class="block text-xs text-slate-500 dark:text-slate-400">{{ t('websites.domainEdit.subdomainsHelp', { from: `blog.${oldDomain}`, to: `blog.${newDomain}` }) }}</span>
                                 </span>
                             </label>
-                            <label v-if="isWordpress && !migrating" class="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
+                            <label v-if="isWordpress && domainChanged" class="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
                                 <input v-model="rewriteUrls" type="checkbox" class="mt-0.5 rounded border-slate-300 dark:border-slate-600" />
                                 <span>
                                     {{ t('websites.domainEdit.rewrite') }}
@@ -191,19 +194,18 @@ const save = async () => {
                             <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                                 <p class="font-semibold">{{ t('websites.domainEdit.beforeTitle') }}</p>
                                 <ul class="mt-1 list-disc space-y-0.5 pl-4">
-                                    <li>{{ t('websites.domainEdit.noteDns', { to: newDomain }) }}</li>
-                                    <li v-if="migrating">{{ t('websites.domainEdit.noteCopy', { from: oldDomain }) }}</li>
-                                    <li v-else>{{ t('websites.domainEdit.noteOld', { from: oldDomain }) }}</li>
-                                    <li>{{ t('websites.domainEdit.noteSsl') }}</li>
-                                    <li v-if="isPrimary && !migrating">{{ t('websites.domainEdit.noteWww') }}</li>
-                                    <li v-if="migrating">{{ t('websites.domainEdit.noteCron') }}</li>
-                                </ul>
+                                    <li v-if="domainChanged">{{ t('websites.domainEdit.noteDns', { to: newDomain }) }}</li>
+                                    <li v-if="domainChanged">{{ t('websites.domainEdit.noteOld', { from: oldDomain }) }}</li>
+                                    <li v-if="domainChanged">{{ t('websites.domainEdit.noteSsl') }}</li>
+                                    <li v-if="migrating">{{ t('websites.domainEdit.noteMove') }}</li>
+                                    <li v-if="isPrimary && domainChanged">{{ t('websites.domainEdit.noteWww') }}</li>
+                                                                    </ul>
                             </div>
                         </template>
                     </div>
                     <div class="flex shrink-0 justify-end gap-3 border-t border-slate-200 p-5 dark:border-slate-800">
                         <button type="button" :disabled="saving" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800" @click="close">{{ t('common.cancel') }}</button>
-                        <button type="submit" :disabled="saving || (!domainChanged && !rootChanged) || (migrating && !!refusal)" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{{ saving ? t('websites.runtime.saving') : (domainChanged ? t('websites.domainEdit.migrate') : t('websites.runtime.save')) }}</button>
+                        <button type="submit" :disabled="saving || (!domainChanged && !rootChanged && !migrating) || (migrating && !!refusal)" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{{ saving ? t('websites.runtime.saving') : (domainChanged || migrating ? t('websites.domainEdit.migrate') : t('websites.runtime.save')) }}</button>
                     </div>
                 </form>
             </aside>

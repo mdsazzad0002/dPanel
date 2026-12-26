@@ -265,7 +265,7 @@
         "editDomain": "Change domain",
         "editFolder": "Change folder",
         "title": "Domain & folder",
-        "subtitle": "Move this website to another domain, or serve it from another folder. The files and the system user stay as they are.",
+        "subtitle": "Move this website to another domain, to another folder, or to an account of its own.",
         "domain": "Domain",
         "domainHelp": "Changing it moves the website to the new domain.",
         "folder": "Website folder",
@@ -285,14 +285,13 @@
         "saved": "Website updated.",
         "failed": "Could not change the domain or folder.",
         "migrateTitle": "Moves to its own account",
-        "migrateHelp": "A new website is created with its own system user. Its files and database are copied there in the background, and WordPress addresses are rewritten.",
+        "migrateHelp": "A system user of its own is created and the website's folder is moved there (not copied, so size does not matter). Databases stay as they are.",
         "newAccount": "Account",
         "newFolder": "Folder",
-        "deleteOld": "Delete {from} after copying",
-        "deleteOldHelp": "It goes to Website Trash, so it can be restored. Its databases are kept.",
-        "noteCopy": "{from} keeps working until the copy is done.",
-        "noteCron": "Cron jobs are not copied. Add them again on the new website.",
-        "confirmMigrate": "Copy {from} to a new website {to} in {folder}?"
+        "ownAccount": "Move to its own account",
+        "ownAccountHelp": "Moves the folder to {folder} with a system user of its own.",
+        "noteMove": "The site may be unavailable for a moment while its folder moves. Cron jobs and queue workers move with it.",
+        "confirmMove": "Move {domain} to its own account in {folder}?"
     },
     "queue": {
         "loadFailed": "Could not load queue workers.",

@@ -2,16 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\DeleteWebsiteJob;
-use App\Jobs\FinishWebsiteMigrationJob;
 use App\Jobs\IssueWebsiteSslJob;
+use App\Jobs\MoveWebsiteToOwnAccountJob;
 use App\Jobs\RewriteWebsiteUrlsJob;
 use App\Models\User;
 use App\Models\Website;
-use App\Services\Backup\CloneShareJobStatus;
 use App\Services\EdgeGatewayReloader;
 use App\Services\Website\WebsiteMigrationService;
-use App\Services\Wordpress\WpCliClient;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +39,7 @@ class WebsiteDomainChangeTest extends TestCase
             $table->rememberToken();
             $table->string('role')->nullable();
             $table->unsignedBigInteger('reseller_id')->nullable();
+            $table->boolean('is_service_account')->default(false);
             $table->timestamps();
         });
         Schema::create('activity_logs', function (Blueprint $table) {
@@ -124,14 +122,39 @@ class WebsiteDomainChangeTest extends TestCase
         DB::table('database_requests')->insert(['id' => 'd1', 'domain' => 'old.test']);
         DB::table('ssl_certificates')->insert(['domain' => 'old.test']);
 
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('type')->nullable();
+            $table->string('status')->nullable();
+            $table->string('title')->nullable();
+            $table->text('message')->nullable();
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
+        $this->mock(\App\Services\NotificationService::class, fn ($m) => $m->shouldReceive('notifyUser')
+            ->andReturnUsing(fn (...$args) => new \App\Models\Notification(['id' => 'n-1', 'type' => $args['type'] ?? 'x', 'status' => $args['status'] ?? null])));
         $this->mock(EdgeGatewayReloader::class)->shouldReceive('reloadDomains')->andReturn(true);
         config([
             'app.server_base_dir' => '/home',
             'dpanel.execution_api_base_url' => 'http://drust.test',
             'dpanel.execution_api_token' => 'secret',
         ]);
-        Http::fake(fn () => Http::response(['success' => true, 'message' => 'ok', 'data' => ['created' => [], 'missing' => []]]));
+        // One fake for the whole test, steered by these two.
+        Http::fake(function ($request) {
+            if ($this->drustFails) {
+                return Http::response(['success' => false, 'message' => 'disk full'], 422);
+            }
+            if (str_ends_with($request->url(), '/exists')) {
+                return Http::response(['success' => $this->homeExists, 'message' => $this->homeExists ? 'ok' : 'missing', 'data' => []], $this->homeExists ? 200 : 404);
+            }
+
+            return Http::response(['success' => true, 'message' => 'ok', 'data' => ['created' => [], 'missing' => []]]);
+        });
     }
+
+    private bool $homeExists = true;
+
+    private bool $drustFails = false;
 
     public function test_a_domain_change_renames_the_site_its_www_alias_and_its_subdomains(): void
     {
@@ -194,72 +217,118 @@ class WebsiteDomainChangeTest extends TestCase
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/api/v1/ssl/remove') && ($request['domain'] ?? '') === 'www.old.example.com');
     }
 
-    public function test_a_subdomain_moves_to_an_account_of_its_own(): void
+    public function test_a_subdomain_moves_to_its_own_account_under_the_same_domain(): void
     {
-        $created = Website::query()->findOrFail('other');
-        $this->mock(WebsiteMigrationService::class, function ($mock) use ($created): void {
-            $mock->shouldReceive('migratesToNewAccount')->andReturn(true);
-            $mock->shouldReceive('refusal')->andReturnNull();
-            $mock->shouldReceive('start')->once()
-                ->withArgs(fn ($request, $site, $domain, $deleteOld) => $site->id === 'blog-1' && $domain === 'blog.elsewhere.test' && $deleteOld === false)
-                ->andReturn(['website' => $created, 'task_id' => 'task-1']);
-        });
+        Queue::fake();
+        $this->fakeDrust(homeExists: false);
 
         $this->request()
-            ->patchJson("/dpt{$this->token}/websites/blog-1/domain", ['domain' => 'blog.elsewhere.test', 'delete_old' => false])
+            ->patchJson("/dpt{$this->token}/websites/blog-1/domain", ['own_account' => true])
             ->assertOk()
-            ->assertJsonPath('mode', 'migrate')
-            ->assertJsonPath('task_id', 'task-1');
+            ->assertJsonPath('mode', 'move');
 
-        // The copy runs in the background; the old site is untouched for now.
-        $this->assertSame('blog.old.test', Website::query()->findOrFail('blog-1')->domain);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/user') && $request['action'] === 'create' && $request['username'] === 'blog_old_test');
+        Queue::assertPushed(MoveWebsiteToOwnAccountJob::class, fn ($job) => $job->websiteId === 'blog-1' && $job->newOwner === 'blog_old_test' && $job->notificationId === 'n-1');
+        // Nothing switches before the folder has moved.
+        $this->assertSame('shopuser', Website::query()->findOrFail('blog-1')->site_owner);
     }
 
-    public function test_which_sites_move_to_an_account_of_their_own(): void
+    public function test_typing_the_own_account_folder_means_the_same(): void
+    {
+        Queue::fake();
+        $this->fakeDrust(homeExists: false);
+
+        $this->request()
+            ->patchJson("/dpt{$this->token}/websites/blog-1/domain", ['root_path' => '/home/blog_old_test/public_html'])
+            ->assertOk()
+            ->assertJsonPath('mode', 'move');
+        Queue::assertPushed(MoveWebsiteToOwnAccountJob::class);
+    }
+
+    public function test_a_subdomain_on_a_new_domain_is_renamed_then_moved(): void
+    {
+        Queue::fake();
+        $this->fakeDrust(homeExists: false);
+
+        $this->request()
+            ->patchJson("/dpt{$this->token}/websites/blog-1/domain", ['domain' => 'bmspos.example.com'])
+            ->assertOk()
+            ->assertJsonPath('mode', 'move');
+
+        $this->assertSame('bmspos.example.com', Website::query()->findOrFail('blog-1')->domain);
+        Queue::assertPushed(MoveWebsiteToOwnAccountJob::class, fn ($job) => $job->newOwner === 'bmspos_example_com');
+    }
+
+    public function test_a_main_site_with_subdomains_keeps_its_account(): void
+    {
+        Queue::fake();
+
+        $this->request()
+            ->patchJson("/dpt{$this->token}/websites/site-1/domain", ['own_account' => true])
+            ->assertStatus(422);
+        Queue::assertNotPushed(MoveWebsiteToOwnAccountJob::class);
+    }
+
+    public function test_which_sites_may_move_to_an_account_of_their_own(): void
     {
         $migration = app(WebsiteMigrationService::class);
 
         $this->assertTrue($migration->migratesToNewAccount(Website::query()->findOrFail('blog-1')));
         $this->assertTrue($migration->migratesToNewAccount(Website::query()->findOrFail('other')));
-        // A main site with subdomains shares its account with them: renamed in place.
+        // A main site with subdomains shares its account with them.
         $this->assertFalse($migration->migratesToNewAccount(Website::query()->findOrFail('site-1')));
         $this->assertFalse($migration->migratesToNewAccount(Website::query()->findOrFail('www-1')));
     }
 
-    public function test_a_move_is_refused_when_the_name_or_account_is_taken(): void
+    public function test_a_move_is_refused_when_the_account_is_taken(): void
     {
         $migration = app(WebsiteMigrationService::class);
         $blog = Website::query()->findOrFail('blog-1');
 
-        $this->assertSame(['owner' => 'bdsoft_likesoftbd_com', 'root_path' => '/home/bdsoft_likesoftbd_com/public_html'], $migration->target('bdsoft.likesoftbd.com'));
-        $this->assertNull($migration->refusal($blog, 'bdsoft.likesoftbd.com'));
+        $this->assertSame(['owner' => 'bmspos_dengrweb_com', 'root_path' => '/home/bmspos_dengrweb_com/public_html'], $migration->target('bmspos.dengrweb.com'));
+        $this->fakeDrust(homeExists: false);
+        $this->assertNull($migration->refusal($blog, 'fresh.example.com'));
         $this->assertStringContainsString('already a website', (string) $migration->refusal($blog, 'taken.test'));
-        DB::table('websites')->where('id', 'other')->update(['site_owner' => 'bdsoft_likesoftbd_com']);
-        $this->assertStringContainsString('already used by taken.test', (string) $migration->refusal($blog, 'bdsoft.likesoftbd.com'));
+        DB::table('websites')->where('id', 'other')->update(['site_owner' => 'fresh_example_com']);
+        $this->assertStringContainsString('already used by taken.test', (string) $migration->refusal($blog, 'fresh.example.com'));
+        // A home left by a failed move, used by no website, is no reason to refuse.
+        $this->fakeDrust(homeExists: true);
+        $this->assertNull($migration->refusal($blog, 'other.example.com'));
         $blog->runtime = 'docker';
-        $this->assertStringContainsString('Only PHP', (string) $migration->refusal($blog, 'fresh.test'));
+        $this->assertStringContainsString('Only PHP', (string) $migration->refusal($blog, 'other.example.com'));
     }
 
-    public function test_the_old_site_is_retired_only_after_the_copy_finished(): void
+    public function test_the_move_switches_the_site_its_aliases_and_cron_only_after_the_folder_moved(): void
     {
-        Queue::fake();
-        DB::table('websites')->insert(['id' => 'alias-2', 'domain' => 'shop.test', 'type' => 'alias', 'parent_id' => 'blog-1', 'site_owner' => 'shopuser', 'root_path' => '/home/shopuser/blog']);
-        DB::table('websites')->where('id', 'other')->update(['site_owner' => 'newuser', 'root_path' => '/home/newuser/public_html']);
-        $this->mock(WpCliClient::class)->shouldReceive('run')->andThrow(new \RuntimeException('not wordpress'));
-        $job = new FinishWebsiteMigrationJob('task-1', 'blog-1', 'other', (int) $this->admin->id, 'blog.old.test', true);
+        DB::table('websites')->insert(['id' => 'alias-2', 'domain' => 'shop.test', 'type' => 'alias', 'parent_id' => 'blog-1', 'site_owner' => 'shopuser', 'root_path' => '/home/shopuser/blog', 'project_root' => '/home/shopuser']);
+        DB::table('cron_jobs')->insert(['id' => 'c2', 'website_id' => 'blog-1', 'domain' => 'blog.old.test']);
+        $this->mock(\App\Services\Cron\CronSystemService::class, fn ($m) => $m->shouldReceive('delete', 'sync')->andReturn(''));
+        Schema::table('cron_jobs', fn (Blueprint $t) => $t->text('command')->nullable());
+        DB::table('cron_jobs')->where('id', 'c2')->update(['command' => 'php /home/shopuser/blog/artisan schedule:run >> /home/shopuser/logs/x.log']);
+        Schema::create('website_queue_workers', fn (Blueprint $t) => $t->id() && $t->string('website_id'));
+        DB::table('notifications')->insert(['id' => 'n-1', 'type' => 'website_move', 'status' => 'processing']);
+        $job = new MoveWebsiteToOwnAccountJob('n-1', 'blog-1', (int) $this->admin->id, 'blog_old_test');
 
-        CloneShareJobStatus::set('task-1', ['stage' => 'failed']);
+        $this->drustFails = true;
         app()->call([$job, 'handle']);
-        Queue::assertNotPushed(DeleteWebsiteJob::class);
-        $this->assertSame('blog-1', Website::query()->findOrFail('alias-2')->parent_id);
+        $this->assertSame('shopuser', Website::query()->findOrFail('blog-1')->site_owner);
+        $this->assertSame('failed', DB::table('notifications')->where('id', 'n-1')->value('status'));
 
-        CloneShareJobStatus::set('task-1', ['stage' => 'ready']);
+        $this->drustFails = false;
         app()->call([$job, 'handle']);
-        Queue::assertPushed(DeleteWebsiteJob::class, fn ($job) => $job->websiteId === 'blog-1' && $job->toTrash && ! $job->dropDatabases);
-        $alias = Website::query()->findOrFail('alias-2');
-        $this->assertSame('other', $alias->parent_id);
-        $this->assertSame('newuser', $alias->site_owner);
-        $this->assertSame('/home/newuser/public_html', $alias->root_path);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/move-account')
+            && $request['from_user'] === 'shopuser' && $request['source'] === '/home/shopuser/blog'
+            && $request['to_user'] === 'blog_old_test' && $request['destination'] === '/home/blog_old_test/public_html');
+        $site = Website::query()->findOrFail('blog-1');
+        $this->assertSame(['blog_old_test', '/home/blog_old_test/public_html', '/home/blog_old_test', 'primary', null], [$site->site_owner, $site->root_path, $site->project_root, $site->type, $site->parent_id]);
+        $this->assertSame('blog_old_test', Website::query()->findOrFail('alias-2')->site_owner);
+        $this->assertSame('php /home/blog_old_test/public_html/artisan schedule:run >> /home/blog_old_test/logs/x.log', DB::table('cron_jobs')->where('id', 'c2')->value('command'));
+        $this->assertSame('completed', DB::table('notifications')->where('id', 'n-1')->value('status'));
+    }
+
+    private function fakeDrust(bool $homeExists): void
+    {
+        $this->homeExists = $homeExists;
     }
 
     public function test_the_folder_moves_for_the_site_and_its_aliases(): void

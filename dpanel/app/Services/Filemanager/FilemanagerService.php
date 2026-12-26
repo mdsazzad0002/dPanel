@@ -350,6 +350,24 @@ class FilemanagerService
         }
     }
 
+    /**
+     * Move a website folder into another account's home (drust renames it, so
+     * size does not matter) and hand it to that account's user.
+     */
+    public function moveBetweenAccounts(string $fromUser, string $source, string $toUser, string $destination): void
+    {
+        $result = $this->filemanagerApiRequest('move-account', [
+            'from_user' => $this->normalizeUsername($fromUser),
+            'source' => $this->normalizeAbsolutePath($source),
+            'to_user' => $this->normalizeUsername($toUser),
+            'destination' => $this->normalizeAbsolutePath($destination),
+        ], 3600);
+        if (! $result['success']) {
+            $output = trim((string) $result['output']);
+            throw new \RuntimeException($output !== '' ? $output : 'Failed to move the folder to the other account.');
+        }
+    }
+
     public function ensureDirectoryExists(string $username, string $path): void
     {
         $this->createDirectoriesViaApi([$path], $username);

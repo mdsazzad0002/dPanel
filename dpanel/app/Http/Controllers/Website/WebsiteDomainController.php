@@ -30,9 +30,8 @@ class WebsiteDomainController extends Controller
     ) {}
 
     /**
-     * What a domain change would do: "migrate" copies the site into a new
-     * account (a subdomain, or a main site without subdomains), "rename"
-     * keeps it in its own account. With ?domain= also the new account.
+     * Whether the site can move to an account of its own and, for the domain
+     * in ?domain= (or its own), which account and folder that would be.
      */
     public function show(Request $request, string $token, string $id): JsonResponse
     {
@@ -40,14 +39,15 @@ class WebsiteDomainController extends Controller
         if ($website instanceof JsonResponse) {
             return $website;
         }
-        $migrates = $this->migration->migratesToNewAccount($website);
-        $domain = strtolower(trim((string) $request->query('domain', '')));
-        $valid = $domain !== '' && preg_match(MainWebsiteController::DOMAIN_OR_IP_REGEX, $domain) === 1;
+        $eligible = $this->migration->migratesToNewAccount($website);
+        $domain = strtolower(trim((string) $request->query('domain', ''))) ?: strtolower((string) $website->domain);
+        $valid = preg_match(MainWebsiteController::DOMAIN_OR_IP_REGEX, $domain) === 1;
+        $moves = $eligible && $valid && $this->migration->changesAccount($website, $domain);
 
         return response()->json([
-            'mode' => $migrates ? 'migrate' : 'rename',
-            'target' => $migrates && $valid ? $this->migration->target($domain) : null,
-            'refusal' => $migrates && $valid && $domain !== strtolower((string) $website->domain) ? $this->migration->refusal($website, $domain) : null,
+            'mode' => $eligible ? 'migrate' : 'rename',
+            'target' => $moves ? $this->migration->target($domain) : null,
+            'refusal' => $moves ? $this->migration->refusal($website, $domain) : null,
         ]);
     }
 
@@ -63,19 +63,32 @@ class WebsiteDomainController extends Controller
             'root_path' => ['nullable', 'string', 'max:255'],
             'include_subdomains' => ['boolean'],
             'rewrite_urls' => ['boolean'],
-            'delete_old' => ['boolean'],
+            'own_account' => ['boolean'],
         ]);
 
         $isAlias = in_array((string) $website->type, ['alis', 'alias'], true);
         $oldDomain = strtolower(trim((string) $website->domain));
         $newDomain = strtolower(trim((string) ($validated['domain'] ?? ''))) ?: $oldDomain;
-
-        if ($newDomain !== $oldDomain && $this->migration->migratesToNewAccount($website)) {
-            return $this->migrate($request, $website, $newDomain, (bool) ($validated['delete_old'] ?? true));
-        }
         $oldRoot = rtrim((string) $website->root_path, '/');
         $requestedRoot = trim((string) ($validated['root_path'] ?? ''));
-        $newRoot = $requestedRoot === '' ? $oldRoot : $this->changes->validRootPath($website, $requestedRoot);
+
+        // A subdomain, or a main site without subdomains, gets an account of
+        // its own whenever its domain changes, or when asked (also by typing
+        // that account's folder).
+        $eligible = ! $isAlias && $this->migration->migratesToNewAccount($website);
+        $target = $this->migration->target($newDomain);
+        $wantsOwn = (bool) ($validated['own_account'] ?? false) || $newDomain !== $oldDomain
+            || ($requestedRoot !== '' && rtrim(\App\Services\PathService::normalizeAbsolutePath($requestedRoot), '/') === $target['root_path']);
+        if ($wantsOwn && ! $eligible && (bool) ($validated['own_account'] ?? false)) {
+            return $this->error('This website shares its account with its subdomains, so it stays in it.', 'root_path');
+        }
+        $movesAccount = $wantsOwn && $eligible && $this->migration->changesAccount($website, $newDomain);
+        if ($movesAccount && ($refusal = $this->migration->refusal($website, $newDomain)) !== null) {
+            return $this->error($refusal, 'domain');
+        }
+
+        // The folder is chosen by the move then, not typed.
+        $newRoot = $movesAccount || $requestedRoot === '' ? $oldRoot : $this->changes->validRootPath($website, $requestedRoot);
 
         if ($newRoot === null) {
             return $this->error('The folder must be inside '.\App\Services\PathService::siteHome((string) $website->site_owner).'/, for example '.\App\Services\PathService::siteHome((string) $website->site_owner).'/public_html.', 'root_path');
@@ -91,7 +104,7 @@ class WebsiteDomainController extends Controller
             return $this->error('Already in use: '.implode(', ', $taken).'.', 'domain');
         }
 
-        if ($newDomain === $oldDomain && $newRoot === $oldRoot) {
+        if ($newDomain === $oldDomain && $newRoot === $oldRoot && ! $movesAccount) {
             return response()->json(['type' => 'success', 'message' => 'Nothing changed.', 'website' => $website]);
         }
 
@@ -121,55 +134,34 @@ class WebsiteDomainController extends Controller
             }
         }
 
+        $moving = false;
+        if ($movesAccount) {
+            try {
+                $this->migration->startMove($website->fresh(), $request->user());
+                $moving = true;
+                $messages[] = "The files are being moved to {$target['root_path']} (account {$target['owner']}). Notifications show when it is done.";
+            } catch (\Throwable $e) {
+                report($e);
+                $messages[] = 'The account '.$target['owner'].' could not be created, so the site stays in its current account: '.$e->getMessage();
+            }
+        }
+
         $this->activity->log('website.domain_changed', $website, [
             'from_domain' => $oldDomain,
             'to_domain' => $newDomain,
             'from_root' => $oldRoot,
-            'to_root' => $newRoot,
+            'to_root' => $movesAccount ? $target['root_path'] : $newRoot,
+            'to_account' => $movesAccount ? $target['owner'] : null,
             'renamed' => $result['renamed'],
         ], $request);
 
         return response()->json([
             'type' => 'success',
+            'mode' => $moving ? 'move' : 'rename',
             'message' => implode(' ', $messages),
             'renamed' => $result['renamed'],
             'dns' => $result['dns'],
             'website' => $website->fresh(),
-        ]);
-    }
-
-    /** Copy the site into a new account named after $newDomain; the copy runs in the background. */
-    private function migrate(Request $request, Website $website, string $newDomain, bool $deleteOld): JsonResponse
-    {
-        $refusal = $this->migration->refusal($website, $newDomain);
-        if ($refusal !== null) {
-            return $this->error($refusal, 'domain');
-        }
-
-        try {
-            $started = $this->migration->start($request, $website, $newDomain, $deleteOld);
-        } catch (\Throwable $e) {
-            report($e);
-
-            return $this->error('The new website could not be created: '.$e->getMessage(), 'domain');
-        }
-        $target = $started['website'];
-
-        $this->activity->log('website.migrated', $website, [
-            'from_domain' => strtolower((string) $website->domain),
-            'to_domain' => $newDomain,
-            'to_website_id' => (string) $target->id,
-            'to_root' => (string) $target->root_path,
-            'delete_old' => $deleteOld,
-        ], $request);
-
-        return response()->json([
-            'type' => 'success',
-            'mode' => 'migrate',
-            'message' => "{$target->domain} was created in {$target->root_path}. Files and database are being copied in the background"
-                .($deleteOld ? "; {$website->domain} goes to Website Trash when the copy is done." : '.'),
-            'task_id' => $started['task_id'],
-            'website' => $target,
         ]);
     }
 

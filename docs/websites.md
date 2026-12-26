@@ -73,19 +73,18 @@ The project folder must be inside `/home/<site-user>/`.
 On the website manage page, the pencil next to the domain or the folder opens
 **Domain & folder**. The site's Linux user and files are never touched.
 
-**Moving to another domain** works one of two ways:
-
-- A **subdomain**, or a **main website without subdomains**, moves to an account
-  of its own. A new website is created for the new domain, with its own Linux
-  user and `/home/<new-user>/public_html`. The old site's files and database
-  are copied into it in the background, with the same copy as **Clone**. The
-  new database gets its own name and user. WordPress addresses are rewritten,
-  and the old site's other aliases move to the new site. With **Delete … after
-  copying** ticked (the default), the old site then goes to Website Trash, and
-  its databases are kept. If the copy fails, the old site is left as it was.
-  Cron jobs are not copied. Only PHP websites can move this way.
-- A **main website with subdomains** keeps its account, because the subdomains
-  share it. It is renamed in place, as described below.
+**An account of its own.** A subdomain, or a main website without
+subdomains, can move to an account of its own: a new Linux user named after
+its domain, with the site's folder **moved** (not copied or zipped) to
+`/home/<new-user>/public_html`. A move is a rename on the same disk, so the size
+of the site does not matter. Tick **Move to its own account**, or type that
+folder. Changing the domain of such a site always moves it this way. The
+website, its aliases, cron jobs (paths in their commands are updated) and queue
+workers switch to the new user. Databases stay as they are, because they belong
+to MySQL users, not to the Linux user. If the move fails, the site keeps its old
+folder and account. Only PHP websites can move, and the new account's folder
+must not exist yet. A main website with subdomains shares its account with
+them, so it stays in it.
 
 Renaming in place (for example `old.com` to `new.com`):
 
