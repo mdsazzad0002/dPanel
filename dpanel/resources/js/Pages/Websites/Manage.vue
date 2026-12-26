@@ -161,16 +161,16 @@ const showQueueWorkers = computed(() => props.queueWorkerCount > 0
             </section>
 
             <DockerServicePanel v-if="isDockerWebsite && docker" :website="website" :docker="docker" />
-            <QueueWorkersPanel v-if="showQueueWorkers" :website="website" />
-            <WebsiteIpPicker :website="website" />
 
-            <!-- Services + Activity -->
-            <section class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(300px,1fr)]">
-                <div class="contents">
-                    <MetricsGrid :website="website" :metrics="metrics" :root-inspection="rootInspection" />
+            <!-- Queue workers, IP and services on the left; metrics and activity on the right -->
+            <section class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(300px,1fr)] xl:grid-rows-[auto_1fr]">
+                <div class="order-1 min-w-0 space-y-4 xl:row-span-2">
+                    <QueueWorkersPanel v-if="showQueueWorkers" :website="website" />
+                    <WebsiteIpPicker :website="website" />
                     <ServicesGrid :website="website" />
                 </div>
 
+                <MetricsGrid :website="website" :metrics="metrics" :root-inspection="rootInspection" />
                 <ActivityTimeline :activities="activities" />
             </section>
 

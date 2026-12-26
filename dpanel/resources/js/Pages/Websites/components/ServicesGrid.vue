@@ -83,7 +83,7 @@ const serviceColorClasses = {
 </script>
 
 <template>
-    <div class="order-1 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/50 xl:row-span-2">
+    <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800/80 dark:bg-slate-900/50">
         <section v-for="(section, index) in sections" :key="section.title" :class="index > 0 ? 'mt-6 border-t border-slate-100 pt-5 dark:border-slate-800' : ''">
         <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ section.title }}</h2>
