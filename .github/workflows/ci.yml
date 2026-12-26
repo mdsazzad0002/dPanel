@@ -30,15 +30,12 @@ jobs:
   rust-portable:
     name: Rust (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # GitHub's macOS arm64 runners are often short: a job no runner picks up
-    # fails after 15 minutes without running anything. macOS still runs when a
-    # runner is free, but a missing runner no longer fails the whole CI.
-    continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
-    timeout-minutes: 45
+    # No macOS: GitHub rarely assigned a macOS arm64 runner, so that job
+    # failed every run without ever starting.
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-latest]
+        os: [windows-2022]
     defaults:
       run:
         working-directory: drust

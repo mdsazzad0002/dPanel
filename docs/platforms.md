@@ -49,7 +49,8 @@ called Linux commands are being ported and can fail.
 
 ## macOS: not started
 
-- drust compiles and its test suite passes on macOS in CI (`macos-latest`).
+- drust is not built or tested on macOS in CI. The macOS job was removed
+  because GitHub rarely assigned it a runner.
 - The macOS local profile (paths, Homebrew PHP and MariaDB, ports 80/443,
   local CA, mail catcher) is not built yet.
 - There is no setup guide and no package.
