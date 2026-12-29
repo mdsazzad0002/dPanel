@@ -26,6 +26,7 @@ mod sendfile;
 mod server;
 mod site_guards;
 mod waf;
+mod websocket;
 pub(crate) mod waf_autoban;
 pub use waf::{WafMode, run_worker as run_waf_worker};
 pub mod site_logs;

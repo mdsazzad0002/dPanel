@@ -16,6 +16,9 @@ class Mailbox extends Model
 
     public const DELIVERY_MODES = [self::MODE_LIVE, self::MODE_SANDBOX];
 
+    /** A suspended mailbox cannot log in, but its mail is still kept for this long. */
+    public const SUSPENDED_MAIL_DAYS = 7;
+
     protected $fillable = [
         'id',
         'domain',
@@ -42,6 +45,7 @@ class Mailbox extends Model
     {
         return [
             'client_password' => 'encrypted',
+            'accept_mail_until' => 'datetime',
         ];
     }
 

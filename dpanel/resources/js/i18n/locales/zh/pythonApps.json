@@ -21,6 +21,7 @@
         "delete": "删除",
         "default": "默认",
         "workers": "{n} 个 worker",
+        "cores": "每个 worker {n} 核",
         "runs": "运行",
         "settingUp": "正在后台设置（Python、venv、依赖包）。首次启动可能需要几分钟。"
     },
@@ -52,9 +53,54 @@
         "entryHelp": "例如 {flask}（Flask）、{django}（Django）",
         "version": "Python 版本",
         "workers": "Worker 数",
+        "cores": "每个 worker 的核心数",
+        "noLimit": "不限制",
+        "coresHelp": "每个 worker 可使用的 CPU 核心数。留空则不限制。",
+        "coresTotal": "该应用总共最多可使用 {n} 个核心。",
         "mode": "模式",
         "production": "生产",
         "development": "开发",
         "timeout": "超时（秒）"
+    },
+    "guide": {
+        "title": "开发者须知：如何编写能在这里运行的应用",
+        "subtitle": "面板如何启动您的应用，以及代码需要做到什么。",
+        "entry": "App (WSGI/ASGI) 字段：",
+        "folder": {
+            "title": "您的文件夹",
+            "text": "把代码上传到工作目录，并把 requirements.txt 放在一起。应用以该主目录的 Linux 用户身份在此运行，因此只能写入该用户有权限的位置。"
+        },
+        "packages": {
+            "title": "依赖包",
+            "text": "面板会自动创建 .venv，并在启动时安装 requirements.txt。修改 requirements.txt 后请点击重启。不要上传自己的 .venv。gunicorn 由面板安装；如果 requirements.txt 中有 FastAPI、Starlette、Quart 或 Litestar，也会安装 uvicorn。"
+        },
+        "port": {
+            "title": "端口",
+            "text": "应用必须监听 127.0.0.1 以及 PORT 变量中的端口。gunicorn 会自动处理；自定义启动命令需要自行处理，否则会显示启动失败。"
+        },
+        "env": {
+            "title": "变量",
+            "text": "面板会设置 PORT、APP_ENV（production 或 development）、FLASK_DEBUG 和 WEB_CONCURRENCY（worker 数）。面板不会读取 .env 文件，请在代码中读取，例如使用 python-dotenv。"
+        },
+        "workers": {
+            "title": "Worker",
+            "text": "每个 worker 都是独立进程，内存互不共享，所以共享数据应放在数据库或 Redis 中，而不是全局变量。生产模式下，worker 处理约 1000 个请求后会被替换。超过超时时间的请求会被中断。"
+        },
+        "cores": {
+            "title": "CPU 核心",
+            "text": "请在表单中设置限制，而不是写在代码里。应用总共可用 worker 数 × 核心数，它启动的程序（如 ffmpeg）也计算在内。os.cpu_count() 仍会显示服务器的全部核心，因此请自行决定线程数。"
+        },
+        "queue": {
+            "title": "队列与后台任务",
+            "text": "在后台线程中运行循环，并在端口上保留一个小的状态页，参见 Queue worker 示例。每个 worker 都会运行自己的循环，因此领取任务必须是原子操作。重启时请正常停止，并把未完成的任务放回队列。"
+        },
+        "logs": {
+            "title": "日志",
+            "text": "使用 print 或 logging 输出到控制台。启动失败时，最后几行会显示在应用卡片上。"
+        },
+        "publish": {
+            "title": "对外发布",
+            "text": "端口只在服务器内部开放。请在 规则 → 端口共享 中将其发布到域名。"
+        }
     }
 }

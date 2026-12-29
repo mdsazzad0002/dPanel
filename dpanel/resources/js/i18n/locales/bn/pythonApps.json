@@ -21,6 +21,7 @@
         "delete": "মুছুন",
         "default": "default",
         "workers": "{n}টি worker",
+        "cores": "worker প্রতি {n} core",
         "runs": "চালায়",
         "settingUp": "Background-এ setup হচ্ছে (Python, venv, package)। প্রথমবার চালু হতে কয়েক মিনিট লাগতে পারে।"
     },
@@ -52,9 +53,54 @@
         "entryHelp": "যেমন {flask} (Flask), {django} (Django)",
         "version": "Python version",
         "workers": "Worker",
+        "cores": "প্রতি worker-এ core",
+        "noLimit": "সীমা নেই",
+        "coresHelp": "প্রতিটি worker কত CPU core নিতে পারবে। খালি রাখলে সীমা নেই।",
+        "coresTotal": "App-টি মোট সর্বোচ্চ {n}টি core নিতে পারবে।",
         "mode": "Mode",
         "production": "Production",
         "development": "Development",
         "timeout": "Timeout (সেকেন্ড)"
+    },
+    "guide": {
+        "title": "Developer-দের জন্য: এখানে চলার মতো app কীভাবে বানাবেন",
+        "subtitle": "Panel আপনার app কীভাবে চালায়, আর code-এ কী থাকতে হবে।",
+        "entry": "App (WSGI/ASGI) ঘরে লিখুন:",
+        "folder": {
+            "title": "আপনার folder",
+            "text": "Code working directory-তে upload করুন, পাশেই requirements.txt রাখুন। App সেখান থেকে ওই home-এর Linux user হিসেবে চলে, তাই ওই user যেখানে লিখতে পারে শুধু সেখানেই লিখতে পারবে।"
+        },
+        "packages": {
+            "title": "Package",
+            "text": "Panel নিজেই .venv বানায় এবং start-এর সময় requirements.txt install করে। requirements.txt বদলালে Restart চাপুন। নিজের .venv upload করবেন না। gunicorn panel যোগ করে; requirements.txt-এ FastAPI, Starlette, Quart বা Litestar থাকলে uvicorn-ও।"
+        },
+        "port": {
+            "title": "Port",
+            "text": "App-কে 127.0.0.1-এ PORT variable-এর port-এ listen করতে হবে। gunicorn এটা নিজেই করে; নিজের start command দিলে সেখানে আপনাকেই করতে হবে, না হলে start ব্যর্থ দেখাবে।"
+        },
+        "env": {
+            "title": "Variable",
+            "text": "Panel দেয় PORT, APP_ENV (production বা development), FLASK_DEBUG এবং WEB_CONCURRENCY (worker সংখ্যা)। .env file panel পড়ে না: code-এ নিজে পড়ুন, যেমন python-dotenv দিয়ে।"
+        },
+        "workers": {
+            "title": "Worker",
+            "text": "প্রতিটি worker আলাদা process, memory-ও আলাদা। তাই সবার দরকারি data global variable-এ নয়, database বা Redis-এ রাখুন। Production-এ প্রায় 1000 request পরপর worker বদলানো হয়। Timeout-এর চেয়ে লম্বা request কেটে দেওয়া হয়।"
+        },
+        "cores": {
+            "title": "CPU core",
+            "text": "সীমা code-এ নয়, form-এ দিন। App মোট পায় worker × core, আর app যে program চালায় (যেমন ffmpeg) সেটাও এর মধ্যে গোনা হয়। os.cpu_count() তবু server-এর সব core দেখায়, তাই thread সংখ্যা নিজে ঠিক করুন।"
+        },
+        "queue": {
+            "title": "Queue ও background কাজ",
+            "text": "Loop একটি background thread-এ চালান, আর port-এ ছোট একটি status page রাখুন, যেমন Queue worker উদাহরণে আছে। প্রতিটি worker নিজের loop চালায়, তাই job এমনভাবে নিন যেন একটি job একজনই পায় (atomic)। Restart-এর সময় ঠিকভাবে থামুন এবং অসমাপ্ত job queue-তে ফেরত দিন।"
+        },
+        "logs": {
+            "title": "Log",
+            "text": "print বা logging দিয়ে console-এ লিখুন। Start ব্যর্থ হলে শেষের line-গুলো app-এর card-এ দেখা যায়।"
+        },
+        "publish": {
+            "title": "Public করা",
+            "text": "Port শুধু server-এর ভেতরে খোলা। Domain-এ আনতে Rules → Port Share থেকে publish করুন।"
+        }
     }
 }

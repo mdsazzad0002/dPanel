@@ -409,10 +409,14 @@ pub async fn dispatch(
                     *request.uri_mut() = uri;
                 }
             }
-            let upstream = super::UpstreamConfig::Http(SocketAddr::from(([127, 0, 0, 1], *port)));
             let timeout = super::ProxyConfig::default().request_timeout;
-            let response = proxy_request_with_timeout(proxy_client, &upstream, request, timeout)
-                .await
+            let answer = if super::websocket::is_upgrade(&request) {
+                super::websocket::forward(proxy_client, *port, request, timeout).await
+            } else {
+                let upstream = super::UpstreamConfig::Http(SocketAddr::from(([127, 0, 0, 1], *port)));
+                proxy_request_with_timeout(proxy_client, &upstream, request, timeout).await
+            };
+            let response = answer
                 .unwrap_or_else(|error| {
                     simple_response(
                         StatusCode::BAD_GATEWAY,

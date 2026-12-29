@@ -42,6 +42,7 @@ class AppProjectProcessService
                 'python_start_command' => $project->start_command,
                 'python_version' => $project->version,
                 'workers' => $project->pythonWorkerCount(),
+                'cores' => $project->python_cores,
                 'mode' => $project->pythonMode(),
                 'timeout' => $project->pythonTimeout(),
             ]);

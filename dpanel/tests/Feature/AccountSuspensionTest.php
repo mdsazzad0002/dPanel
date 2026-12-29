@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\AuthenticateWhmcsRequest;
 use App\Http\Middleware\EnsurePanelSessionIsValid;
+use App\Models\Mailbox;
 use App\Models\PanelSession;
 use App\Models\User;
 use App\Models\WhmcsAccount;
@@ -311,5 +312,30 @@ class AccountSuspensionTest extends TestCase
         $urls = \Illuminate\Support\Facades\Http::recorded(fn ($request) => str_contains($request->url(), '/accounts/'))
             ->map(fn ($pair) => $pair[0]->url())->values()->all();
         $this->assertSame(['http://drust.test/accounts/ftp_open/suspend', 'http://drust.test/accounts/ftp_open/unsuspend'], $urls);
+    }
+
+    public function test_a_suspended_mailbox_receives_mail_for_a_week(): void
+    {
+        $this->freezeSecond();
+        $user = User::factory()->create();
+        $mailbox = Mailbox::query()->create([
+            'id' => (string) Str::uuid(), 'domain' => 'grace.test', 'mailbox' => 'info', 'email' => 'info@grace.test',
+            'password' => 'x', 'quota_mb' => 100, 'status' => 'active', 'created_by' => $user->id,
+        ]);
+        $suspension = app(AccountSuspensionService::class);
+
+        $suspension->suspend($user);
+        $until = now()->addDays(7);
+        $this->assertSame('suspended', $mailbox->fresh()->status);
+        $this->assertTrue($until->equalTo($mailbox->fresh()->accept_mail_until));
+
+        // Suspending again does not start another week.
+        $this->travel(3)->days();
+        $suspension->suspend($user->fresh());
+        $this->assertTrue($until->equalTo($mailbox->fresh()->accept_mail_until));
+
+        $suspension->unsuspend($user->fresh());
+        $this->assertSame('active', $mailbox->fresh()->status);
+        $this->assertNull($mailbox->fresh()->accept_mail_until);
     }
 }
