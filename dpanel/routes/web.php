@@ -278,6 +278,11 @@ Route::prefix('dpt{token}')
         Route::get('/usage/{id}/history', [UsageController::class, 'history'])
             ->middleware('throttle:60,1')
             ->name('usage.history');
+        Route::get('/usage/{id}/disk', [UsageController::class, 'disk'])
+            ->name('usage.disk');
+        Route::get('/usage/{id}/disk/{owner}', [UsageController::class, 'diskFolder'])
+            ->middleware('throttle:60,1')
+            ->name('usage.disk.folder');
 
         Route::get('/billing', [BillingSystemController::class, 'index'])
             ->middleware('role:admin|superadmin')
@@ -842,6 +847,9 @@ Route::prefix('dpt{token}')
             Route::delete('/web-trash/{id}', [WebTrashController::class, 'clear'])
                 ->middleware('role_or_permission:admin|reseller|manage_websites')
                 ->name('web-trash.clear');
+            Route::delete('/web-trash/{id}/logs', [WebTrashController::class, 'deleteLogs'])
+                ->middleware('role_or_permission:admin|reseller|manage_websites')
+                ->name('web-trash.logs.destroy');
             Route::get('/monitoring', [MonitoringController::class, 'index'])
                 ->middleware('role:admin|reseller')
                 ->name('monitoring.index');

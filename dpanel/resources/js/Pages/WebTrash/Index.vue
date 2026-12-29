@@ -46,6 +46,7 @@ const applyStats = (id, payload) => {
         categories: payload.categories || {},
         total_items: Number(payload.total_items || 0),
         total_size: Number(payload.total_size || 0),
+        large_logs: payload.large_logs || [],
         updated_at: payload.updated_at || null,
         loading: false,
         error: '',
@@ -184,6 +185,37 @@ const runClear = async (account, key, notify) => {
     }
 };
 
+// Suggestion: Laravel logs above 30 MB. Never part of a total or of Clear All.
+const logSuggestions = computed(() => filteredAccounts.value
+    .map((account) => {
+        const files = stats[account.id]?.large_logs || [];
+        return { account, files, size: files.reduce((sum, file) => sum + file.size, 0) };
+    })
+    .filter((row) => row.files.length > 0)
+    .sort((a, b) => b.size - a.size));
+
+const deleteLogs = async ({ account, files, size }) => {
+    const names = files.map((file) => file.name);
+    if (!confirm(t('webTrash.logs.confirm', { files: names.join(', '), size: formatSize(size), domain: account.domain }))) return;
+    busy[account.id] = 'logs';
+    try {
+        const response = await fetch(route('web-trash.logs.destroy', { id: account.id }), {
+            method: 'DELETE',
+            headers: headers(),
+            credentials: 'same-origin',
+            body: JSON.stringify({ files: names }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (payload.large_logs && stats[account.id]) stats[account.id].large_logs = payload.large_logs;
+        if (!response.ok) throw new Error(payload.message || t('webTrash.clearHttp', { status: response.status }));
+        flash(`${account.domain}: ${payload.message || t('webTrash.cleared')}`);
+    } catch (error) {
+        flash(error?.message || t('webTrash.clearFailed'), 'error');
+    } finally {
+        delete busy[account.id];
+    }
+};
+
 const totals = computed(() => {
     const sum = { items: 0, size: 0, byCategory: {} };
     props.categories.forEach((c) => { sum.byCategory[c.key] = 0; });
@@ -281,6 +313,23 @@ onBeforeUnmount(() => clearTimeout(noticeTimer));
                     <p class="mt-2 text-2xl font-semibold">{{ formatSize(totals.byCategory[category.key]) }}</p>
                     <p class="mt-1 truncate text-xs text-slate-400">{{ category.paths.join(', ') }}</p>
                 </div>
+            </section>
+
+            <section v-if="logSuggestions.length" class="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-500/10">
+                <h2 class="text-sm font-semibold text-amber-900 dark:text-amber-200"><i class="bi bi-lightbulb"></i> {{ t('webTrash.logs.title') }}</h2>
+                <p class="mt-1 text-xs text-amber-800 dark:text-amber-300">{{ t('webTrash.logs.hint') }}</p>
+                <ul class="mt-3 divide-y divide-amber-200 dark:divide-amber-900">
+                    <li v-for="row in logSuggestions" :key="row.account.id" class="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+                        <div class="min-w-0">
+                            <p class="font-semibold">{{ row.account.domain }}</p>
+                            <p v-for="file in row.files" :key="file.name" class="break-all text-xs text-slate-600 dark:text-slate-300">public_html/storage/logs/{{ file.name }} · {{ formatSize(file.size) }}</p>
+                        </div>
+                        <button type="button" :disabled="Boolean(busy[row.account.id]) || bulkRunning" class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" @click="deleteLogs(row)">
+                            <i :class="busy[row.account.id] === 'logs' ? 'bi bi-arrow-repeat animate-spin' : 'bi bi-trash'"></i>
+                            {{ t('webTrash.logs.delete', { size: formatSize(row.size) }) }}
+                        </button>
+                    </li>
+                </ul>
             </section>
 
             <div v-if="selected.length" class="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-red-900 dark:bg-red-950/40">

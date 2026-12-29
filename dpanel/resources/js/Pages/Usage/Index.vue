@@ -2,12 +2,14 @@
 // Backlog P6: every account's use against its package, with alerts at 80% and 100%.
 import { computed, ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import UsageMeter from './components/UsageMeter.vue';
 import UsageHistory from './components/UsageHistory.vue';
+import { usePanelApi } from '@/composables/usePanelApi';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
+const { panelRoute } = usePanelApi(t);
 
 const props = defineProps({
     scope: { type: String, default: 'Your account' },
@@ -77,6 +79,9 @@ const nearCount = computed(() => props.accounts.filter((account) => highest(acco
                                 </td>
                                 <td v-for="key in columns" :key="key" class="px-4 py-3">
                                     <UsageMeter :resource="resource(account, key)" />
+                                    <Link v-if="key === 'disk'" :href="panelRoute('usage.disk', { id: account.id })" class="mt-1 inline-block text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">
+                                        <i class="bi bi-folder2-open"></i> {{ t('usage.disk.open') }}
+                                    </Link>
                                     <p v-if="account.alerts[key]" class="mt-1 text-xs" :class="account.alerts[key] >= 100 ? 'text-red-600' : 'text-amber-600'">
                                         <i class="bi bi-bell-fill"></i> {{ t('usage.alertSent', { percent: account.alerts[key] }) }}
                                     </p>

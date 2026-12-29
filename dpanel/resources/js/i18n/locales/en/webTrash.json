@@ -37,5 +37,11 @@
     "clear": "Clear",
     "refreshOne": "Refresh this account",
     "clearAll": "Clear All",
-    "noMatch": "No accounts match these filters."
+    "noMatch": "No accounts match these filters.",
+    "logs": {
+        "title": "Suggested: large log files",
+        "hint": "Log files over 30 MB in public_html/storage/logs. Not included in the totals or in Clear All.",
+        "delete": "Delete ({size})",
+        "confirm": "Permanently delete {files} ({size}) of {domain}? This cannot be undone."
+    }
 }

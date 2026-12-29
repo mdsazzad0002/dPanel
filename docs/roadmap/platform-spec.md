@@ -628,6 +628,7 @@ Alias row-এর নিজের `website_guard_settings` বা protected direc
 | `POST /accounts/{name}/suspend`, `/unsuspend` | Mail, FTP, cron, worker, SSH বন্ধ ও চালু |
 | `PUT /accounts/{name}/limits` | Resource ও disk limit; এখন শুধু `{"disk_mb": n}`, `0` limit তুলে নেয় |
 | `GET /accounts/{name}/usage` | এখনকার usage: `disk_mb`, `disk_limit_level` (`hard`, `soft`, `none`) |
+| `GET /accounts/{name}/usage/details?path=` | Account-এর home-এর একটা folder-এর ভেতরের folder ও file, প্রতিটার `bytes` ও `files` সহ, আর সবচেয়ে বড় file-গুলো; 40 সেকেন্ডে শেষ না হলে `complete: false` |
 | `PUT /resource-limits/{group}` | `{"cpu_percent", "memory_mb", "max_processes", "owners": [site user]}`; সব `0` হলে limit সরায়। Site user-দের PHP slice-এ যায়, তালিকা থেকে বাদ পড়া user shared master-এ ফেরে (P4) |
 | `DELETE /resource-limits/{group}` | সব site user shared master-এ, slice-এর limit সরানো |
 | `GET /resource-limits/{group}/usage` | `cpu_percent` (আগের call থেকে গড়), `memory_mb`, `processes`, `limit_level`; limit না পারলে `501` |

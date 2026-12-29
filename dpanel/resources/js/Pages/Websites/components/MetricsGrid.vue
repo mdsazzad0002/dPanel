@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { Deferred } from '@inertiajs/vue3';
+import StorageCard from '@/Pages/Websites/components/StorageCard.vue';
 import DevelopmentSettingsPanel from '@/Pages/Websites/components/DevelopmentSettingsPanel.vue';
 
 const { t } = useI18n();
@@ -26,11 +27,14 @@ const toNumber = (value) => {
     return Number.isFinite(parsed) ? parsed : 0;
 };
 
+const hasStorageCard = computed(() => props.metrics.disk_used_mb === null);
+
 const metrics = computed(() => [
     { label: t('websites.metrics.connections'), value: toNumber(props.metrics.connections_current), icon: 'bi-people', color: 'blue' },
     { label: t('websites.metrics.activeJobs'), value: toNumber(props.metrics.jobs_pending), icon: 'bi-list-task', color: 'amber' },
     { label: t('websites.metrics.databases'), value: toNumber(props.metrics.databases_count), icon: 'bi-database', color: 'violet' },
-    { label: t('websites.metrics.diskUsage'), value: `${toNumber(props.metrics.disk_used_mb).toFixed(1)} MB`, icon: 'bi-hdd', color: 'emerald', sub: t('websites.metrics.files', { count: toNumber(props.metrics.file_count) }) },
+    // The panel's own website has no system user, so its size still comes with the metrics.
+    ...(hasStorageCard.value ? [] : [{ label: t('websites.metrics.diskUsage'), value: `${toNumber(props.metrics.disk_used_mb).toFixed(1)} MB`, icon: 'bi-hdd', color: 'emerald', sub: t('websites.metrics.files', { count: toNumber(props.metrics.file_count) }) }]),
 ]);
 
 const metricColorClasses = {
@@ -78,6 +82,7 @@ const metricColorClasses = {
                     </div>
                 </div>
             </div>
+            <StorageCard v-if="hasStorageCard" :website="website" />
         </Deferred>
     </section>
 </template>

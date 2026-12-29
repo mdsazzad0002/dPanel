@@ -32,5 +32,37 @@
     },
     "meter": {
         "noLimit": "কোনো সীমা নেই"
+    },
+    "disk": {
+        "open": "বিস্তারিত",
+        "title": "Storage-এর বিস্তারিত",
+        "back": "ব্যবহার ও সীমা",
+        "measured": "মাপা হয়েছে {time}",
+        "refresh": "আবার মাপুন",
+        "noWebsites": "এই account-এর এমন কোনো website নেই যার file মাপা যায়।",
+        "home": "Home folder",
+        "folders": "Folder ও file",
+        "name": "নাম",
+        "size": "আকার",
+        "share": "অংশ",
+        "files": "File",
+        "modified": "পরিবর্তন",
+        "empty": "এই folder-এ এই account-এর কোনো file নেই।",
+        "hidden": "আরও {count}টি ছোট item, তালিকায় নেই",
+        "largest": "এখানকার সবচেয়ে বড় file",
+        "noFiles": "কোনো file নেই।",
+        "incomplete": "গুনতে বেশি সময় লাগায় মাঝপথে থেমেছে, তাই আসল আকার আরও বড়। শুধু একটি folder গুনতে সেটি খুলুন।",
+        "loading": "File গোনা হচ্ছে… বড় folder-এ এক মিনিট পর্যন্ত লাগতে পারে।",
+        "failed": "Folder-টি মাপা যায়নি।",
+        "fileManager": "File Manager-এ খুলুন",
+        "footnote": "Quota-র মতোই এখানে শুধু website-এর নিজের system user-এর file গোনা হয়। Database ও mail disk-এর হিসাবে নেই। আকারগুলো দশ মিনিট রাখা হয়; উপরের মোট হিসাব প্রতি ঘণ্টার পরিমাপ থেকে আসে, তাই দুটিতে পার্থক্য থাকতে পারে।",
+        "backToSite": "Website manage করুন",
+        "siteFootnote": "শুধু website-এর নিজের system user-এর file গোনা হয়। একই home folder-এর website-গুলো সেটি ভাগ করে নেয়, পুরোটা দেখতে এক ধাপ উপরে যান। Database ও mail এর মধ্যে নেই। আকারগুলো দশ মিনিট রাখা হয়।",
+        "card": {
+            "site": "Website",
+            "user": "পুরো user",
+            "calculate": "হিসাব করুন",
+            "all": "পুরো storage page খুলুন"
+        }
     }
 }

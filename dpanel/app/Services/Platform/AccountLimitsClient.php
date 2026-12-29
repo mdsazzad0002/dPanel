@@ -6,7 +6,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 /**
- * drust's `GET /accounts/{name}/usage` and `PUT /accounts/{name}/limits`
+ * drust's `GET /accounts/{name}/usage`, `/usage/details` and `PUT /accounts/{name}/limits`
  * (spec section 8): a system account's disk use and its hard limit.
  */
 class AccountLimitsClient
@@ -17,6 +17,22 @@ class AccountLimitsClient
         $json = $this->check($this->request()->get($this->url($account, 'usage')), $account);
 
         return ['disk_mb' => (int) ($json['disk_mb'] ?? 0), 'level' => (string) ($json['disk_limit_level'] ?? 'none')];
+    }
+
+    /**
+     * What one folder inside the account's home (empty: the home itself) holds,
+     * largest first. Not complete when drust ran out of time.
+     *
+     * @return array{bytes: int, files: int, complete: bool, entries: list<array{name: string, is_dir: bool, bytes: int, files: int, modified_at: int}>, hidden_entries: int, hidden_bytes: int, largest_files: list<array{path: string, bytes: int, modified_at: int}>}
+     */
+    public function details(string $account, string $path): array
+    {
+        $response = $this->request()->get($this->url($account, 'usage/details'), ['path' => $path]);
+        if ($response->status() === 404 && ! is_array($response->json())) {
+            throw new \RuntimeException('drust on this server is too old to list disk use. Update dPanel and restart the drust service.');
+        }
+
+        return $this->check($response, $account)['details'];
     }
 
     /** `0` takes the limit away. */

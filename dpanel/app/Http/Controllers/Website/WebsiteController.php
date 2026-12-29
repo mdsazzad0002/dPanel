@@ -3506,12 +3506,16 @@ class WebsiteController extends Controller
     protected function buildDynamicMetrics(array $website): array
     {
         $basePath = $this->normalizeAbsolutePath((string) ($website['root_path'] ?? ''));
-        $filesystem = $this->scanWebsiteFilesystemStats($basePath);
+        // A site with a system user of its own is measured on request, through
+        // drust: www-data cannot read all of its files, and a walk is not free.
+        $filesystem = Website::query()->find((string) ($website['id'] ?? ''))?->isMeasured()
+            ? null
+            : $this->scanWebsiteFilesystemStats($basePath);
         $domain = $this->normalizeDomain((string) ($website['domain'] ?? ''));
 
         $cronJobs = $this->countWebsiteCronJobs((string) ($website['id'] ?? ''));
         $databases = $this->countWebsiteDatabases($domain);
-        $diskUsedMb = (int) floor(($filesystem['size_bytes'] / 1024 / 1024) * 100) / 100;
+        $diskUsedMb = $filesystem === null ? null : (int) floor(($filesystem['size_bytes'] / 1024 / 1024) * 100) / 100;
 
         return [
             'connections_current' => $this->countActiveConnections($domain),
@@ -3521,8 +3525,8 @@ class WebsiteController extends Controller
             'disk_limit_mb' => 102400,
             'cpu_usage_percent' => $this->currentCpuUsagePercent(),
             'ram_usage_mb' => $this->currentRamUsageMb(),
-            'file_count' => $filesystem['file_count'],
-            'last_modified_at' => $filesystem['last_modified_at'],
+            'file_count' => $filesystem['file_count'] ?? null,
+            'last_modified_at' => $filesystem['last_modified_at'] ?? null,
         ];
     }
 

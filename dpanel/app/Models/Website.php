@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Platform\SystemAccountSuspender;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -190,6 +191,17 @@ class Website extends Model
     public function dockerContainerName(): string
     {
         return 'dpanel-site-'.preg_replace('/[^A-Za-z0-9_.-]/', '', (string) $this->id);
+    }
+
+    /**
+     * Whether its files count as disk use: they belong to a system user of a
+     * site. The panel's own website and its aliases run from the panel's
+     * folder, without one.
+     */
+    public function isMeasured(): bool
+    {
+        return SystemAccountSuspender::suspendable(trim((string) $this->site_owner))
+            && rtrim((string) $this->project_root, '/') !== base_path();
     }
 
     /** Number of gunicorn worker processes; unset sites run the default. */

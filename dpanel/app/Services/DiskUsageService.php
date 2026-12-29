@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\UserQuota;
 use App\Models\Website;
 use App\Services\Platform\AccountLimitsClient;
-use App\Services\Platform\SystemAccountSuspender;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Task P2: measures each account's disk use against its storage
@@ -98,12 +98,27 @@ class DiskUsageService
         }
     }
 
-    /** @return list<string> */
-    private function systemAccounts(User $user): array
+    /** @return list<string> the system users whose files count as the account's */
+    public function systemAccounts(User $user): array
     {
-        return Website::query()->where('assigned_user_id', $user->id)->pluck('site_owner')
-            ->map(fn ($owner) => trim((string) $owner))
-            ->filter(fn (string $owner) => SystemAccountSuspender::suspendable($owner))
+        return $this->ownersOf(Website::query()->where('assigned_user_id', $user->id));
+    }
+
+    /** @return list<string> the system users of websites no account owns, so they count for nobody */
+    public function ownerlessSystemAccounts(): array
+    {
+        return $this->ownersOf(Website::query()->whereNull('assigned_user_id')->whereNotIn('type', ['alias', 'alis'])->orderBy('domain'));
+    }
+
+    /**
+     * @param  Builder<Website>  $websites
+     * @return list<string>
+     */
+    private function ownersOf(Builder $websites): array
+    {
+        return $websites->get(['site_owner', 'project_root'])
+            ->filter(fn (Website $website) => $website->isMeasured())
+            ->map(fn (Website $website) => trim((string) $website->site_owner))
             ->unique()->values()->all();
     }
 }

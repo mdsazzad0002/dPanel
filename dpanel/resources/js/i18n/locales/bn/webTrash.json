@@ -37,5 +37,11 @@
     "clear": "মুছুন",
     "refreshOne": "এই account refresh করুন",
     "clearAll": "সব মুছুন",
-    "noMatch": "এই filter-এ কোনো account মেলেনি।"
+    "noMatch": "এই filter-এ কোনো account মেলেনি।",
+    "logs": {
+        "title": "পরামর্শ: বড় log file",
+        "hint": "public_html/storage/logs-এর ৩০ MB-র বেশি বড় log file। এগুলো মোট হিসাবে বা \"সব মুছুন\"-এ ধরা হয় না।",
+        "delete": "মুছুন ({size})",
+        "confirm": "{domain}-এর {files} ({size}) স্থায়ীভাবে মুছবেন? এটি আর ফেরানো যাবে না।"
+    }
 }
