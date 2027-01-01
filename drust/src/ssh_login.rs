@@ -227,6 +227,18 @@ mod tests {
         assert!(nologin[0].contains("/usr/sbin/nologin"), "{nologin:?}");
     }
 
+    /// False where this system has no Unix file modes (a Windows server), so
+    /// the test has nothing to check; any other failure fails the test.
+    fn modes_supported(result: Result<(), crate::platform::PlatformError>) -> bool {
+        match result {
+            Err(crate::platform::PlatformError::Unsupported { .. }) => false,
+            other => {
+                other.unwrap();
+                true
+            }
+        }
+    }
+
     #[test]
     fn a_home_other_accounts_may_write_is_reported_and_then_tightened() {
         if crate::platform::current().one_user() {
@@ -236,7 +248,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(home.join(".ssh")).unwrap();
         let files = crate::platform::files();
-        files.set_mode(&home, FileMode::Raw(0o777)).unwrap();
+        if !modes_supported(files.set_mode(&home, FileMode::Raw(0o777))) {
+            let _ = std::fs::remove_dir_all(&home);
+            return;
+        }
         files.set_mode(&home.join(".ssh"), FileMode::Raw(0o777)).unwrap();
 
         let strict = policy("yes", true, true);
@@ -279,7 +294,10 @@ mod tests {
             return; // No write access to the sites root in this environment.
         }
         let files = crate::platform::files();
-        files.set_mode(&home, FileMode::Raw(0o777)).unwrap();
+        if !modes_supported(files.set_mode(&home, FileMode::Raw(0o777))) {
+            let _ = std::fs::remove_dir_all(&site);
+            return;
+        }
         files.set_mode(&home.join(".ssh"), FileMode::Raw(0o777)).unwrap();
 
         let repaired = allow_strict_modes(&home);

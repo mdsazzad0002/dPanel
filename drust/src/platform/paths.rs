@@ -407,6 +407,7 @@ pub struct Paths {
     temp_dir: PathBuf,
     runtime_dir: PathBuf,
     state_dir: PathBuf,
+    ssh_dir: PathBuf,
 }
 
 impl Paths {
@@ -474,6 +475,10 @@ impl Paths {
                 data_dir.clone(),
             ),
         };
+        let ssh_dir = match os {
+            Os::Windows => PathBuf::from(format!(r"{}\ssh", var("ProgramData", r"C:\ProgramData"))),
+            Os::Linux | Os::Macos => PathBuf::from("/etc/ssh"),
+        };
         Self {
             os,
             panel_root: panel_root.into(),
@@ -484,6 +489,7 @@ impl Paths {
             temp_dir,
             runtime_dir,
             state_dir,
+            ssh_dir,
         }
     }
 
@@ -572,6 +578,38 @@ impl Paths {
 
     pub fn tls_dir(&self) -> PathBuf {
         self.config_dir.join("tls")
+    }
+
+    /// OpenSSH's own folder: `sshd_config`, its `sshd_config.d` drop-ins
+    /// and the server's host keys.
+    pub fn ssh_dir(&self) -> &Path {
+        &self.ssh_dir
+    }
+
+    /// The file that reads as empty, for a program that wants a path to
+    /// read nothing from (`ssh -F`).
+    pub fn null_device(&self) -> &'static str {
+        match self.os {
+            Os::Windows => "NUL",
+            Os::Linux | Os::Macos => "/dev/null",
+        }
+    }
+
+    /// Home of a system account drust creates for a service (`dpanel-standby`).
+    pub fn service_home(&self, account: &str) -> PathBuf {
+        match self.os {
+            Os::Linux => PathBuf::from("/var/lib").join(account),
+            Os::Macos | Os::Windows => self.data_dir.join(account),
+        }
+    }
+
+    /// Where MariaDB reads extra settings files from, most usual first.
+    /// Empty where drust does not set MariaDB up through such a folder.
+    pub fn mariadb_config_dirs(&self) -> Vec<PathBuf> {
+        match self.os {
+            Os::Linux => vec!["/etc/mysql/mariadb.conf.d".into(), "/etc/my.cnf.d".into()],
+            Os::Macos | Os::Windows => Vec::new(),
+        }
     }
 
     /// Every place a PHP CLI can be, best first. `None` is the system's own PHP.
@@ -817,6 +855,20 @@ mod tests {
                 r"C:\ProgramData\dPanel\sites",
             ]
         );
+    }
+
+    #[test]
+    fn ssh_and_service_places_follow_the_system() {
+        let linux = paths(Os::Linux, Profile::Server);
+        assert_eq!(linux.ssh_dir(), Path::new("/etc/ssh"));
+        assert_eq!(linux.null_device(), "/dev/null");
+        assert_eq!(linux.service_home("dpanel-standby"), Path::new("/var/lib/dpanel-standby"));
+        assert_eq!(linux.mariadb_config_dirs()[0], Path::new("/etc/mysql/mariadb.conf.d"));
+        let windows = Paths::for_system(Os::Windows, Profile::Server, |_| None);
+        assert_eq!(windows.ssh_dir(), Path::new(r"C:\ProgramData\ssh"));
+        assert_eq!(windows.null_device(), "NUL");
+        assert_eq!(windows.service_home("x"), windows.data_dir().join("x"));
+        assert!(windows.mariadb_config_dirs().is_empty());
     }
 
     #[test]

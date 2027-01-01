@@ -813,7 +813,7 @@ watch(isSearchOpen, async (open) => {
         <!-- Main Content -->
         <div :class="sidebarCollapsed ? 'md:pl-20' : 'md:pl-72'" class="transition-all duration-300">
             <header class="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/90 sm:px-6">
-                <div class="flex w-full items-center justify-between gap-4">
+                <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
                     <!-- Left: Mobile Menu Button -->
                     <div class="flex items-center gap-1.5">
                         <!-- Mobile Menu Button -->
@@ -840,19 +840,19 @@ watch(isSearchOpen, async (open) => {
                     </div>
 
                     <!-- Center: Search Bar -->
-                    <div class="hidden max-w-xl flex-1 md:block">
+                    <div class="hidden min-w-0 max-w-xl flex-1 md:block">
                         <button
                             @click="openSearch"
                             class="flex h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500 transition-all hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
                         >
                             <i class="bi bi-search text-xs"></i>
-                            <span>{{ t('layout.searchButton') }}</span>
+                            <span class="truncate">{{ t('layout.searchButton') }}</span>
                             <kbd class="ml-auto rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-500">⌘K</kbd>
                         </button>
                     </div>
 
                     <!-- Right: Actions -->
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
                         <!-- Mobile Search Button -->
                         <button
                             type="button"

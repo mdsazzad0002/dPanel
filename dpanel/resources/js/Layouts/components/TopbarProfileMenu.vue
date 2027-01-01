@@ -67,7 +67,7 @@ const copyEmail = async () => {
                     {{ userInitials }}
                     <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 dark:border-slate-900"></span>
                 </span>
-                <span class="hidden max-w-[10rem] text-left leading-tight sm:block">
+                <span class="hidden max-w-[10rem] text-left leading-tight lg:block">
                     <span class="block truncate text-xs font-semibold text-slate-900 dark:text-slate-100">{{ userName }}</span>
                     <span class="block truncate text-[10px] capitalize text-slate-500 dark:text-slate-400">
                         {{ impersonation?.active ? t('layout.viewingAsUser') : primaryRole }}

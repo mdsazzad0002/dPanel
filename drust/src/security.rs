@@ -186,13 +186,16 @@ fn on_off(value: &str) -> &'static str {
     }
 }
 
-const SSHD_DROPIN_DIR: &str = "/etc/ssh/sshd_config.d";
-/// The panel's own sshd settings.
-const PANEL_DROPIN: &str = "/etc/ssh/sshd_config.d/99-dpanel.conf";
+/// The folder sshd includes: `sshd_config.d/*.conf`, read in name order.
+fn sshd_dropin_dir() -> std::path::PathBuf {
+    crate::platform::paths().ssh_dir().join("sshd_config.d")
+}
+/// The panel's own sshd settings, in `sshd_dropin_dir()`.
+const PANEL_DROPIN: &str = "99-dpanel.conf";
 /// Written once by `dpanel --disable-root` at install time. `dengrweb` sorts
 /// before `dpanel`, so sshd reads this one first and its `PermitRootLogin no`
 /// wins over the panel's; removing it is what lets the panel decide.
-const INSTALLER_ROOT_LOGIN_DROPIN: &str = "/etc/ssh/sshd_config.d/99-dengrweb-root-login.conf";
+const INSTALLER_ROOT_LOGIN_DROPIN: &str = "99-dengrweb-root-login.conf";
 
 pub fn apply_ssh_config(
     port: u16,
@@ -213,25 +216,28 @@ pub fn apply_ssh_config(
     {
         return Err("Invalid SSH configuration.".to_string());
     }
-    fs::create_dir_all(SSHD_DROPIN_DIR).map_err(|e| e.to_string())?;
-    let backup = fs::read(PANEL_DROPIN).ok();
+    let dropin_dir = sshd_dropin_dir();
+    let panel_dropin = dropin_dir.join(PANEL_DROPIN);
+    let installer_dropin = dropin_dir.join(INSTALLER_ROOT_LOGIN_DROPIN);
+    fs::create_dir_all(&dropin_dir).map_err(|e| e.to_string())?;
+    let backup = fs::read(&panel_dropin).ok();
     // sshd keeps the FIRST value it reads for a keyword, and the installer's
     // one-shot file is read before the panel's, so leaving it in place would
     // make this whole call a no-op for root logins while the panel reported
     // success. The panel is the one that decides, so the one-shot file goes.
-    let root_login = fs::read(INSTALLER_ROOT_LOGIN_DROPIN).ok();
+    let root_login = fs::read(&installer_dropin).ok();
     let restore = |backup: Option<Vec<u8>>, root_login: Option<Vec<u8>>| {
         match backup {
-            Some(old) => { let _ = fs::write(PANEL_DROPIN, old); }
-            None => { let _ = fs::remove_file(PANEL_DROPIN); }
+            Some(old) => { let _ = fs::write(&panel_dropin, old); }
+            None => { let _ = fs::remove_file(&panel_dropin); }
         }
         if let Some(old) = root_login {
-            let _ = fs::write(INSTALLER_ROOT_LOGIN_DROPIN, old);
+            let _ = fs::write(&installer_dropin, old);
         }
     };
     if root_login.is_some() {
-        fs::remove_file(INSTALLER_ROOT_LOGIN_DROPIN).map_err(|e| {
-            format!("Cannot remove {INSTALLER_ROOT_LOGIN_DROPIN}, which would override this setting: {e}")
+        fs::remove_file(&installer_dropin).map_err(|e| {
+            format!("Cannot remove {}, which would override this setting: {e}", installer_dropin.display())
         })?;
     }
 
@@ -240,7 +246,7 @@ pub fn apply_ssh_config(
         if password == "On" { "yes" } else { "no" },
         if pubkey == "On" { "yes" } else { "no" }
     );
-    if let Err(error) = fs::write(PANEL_DROPIN, content) {
+    if let Err(error) = fs::write(&panel_dropin, content) {
         restore(backup, root_login);
         return Err(error.to_string());
     }
@@ -327,16 +333,16 @@ mod tests {
     /// first, the removal is no longer what makes the setting take effect.
     #[test]
     fn the_installers_dropin_is_read_before_the_panels() {
-        let name = |path: &str| Path::new(path).file_name().unwrap().to_owned();
         assert!(
-            name(INSTALLER_ROOT_LOGIN_DROPIN) < name(PANEL_DROPIN),
+            INSTALLER_ROOT_LOGIN_DROPIN < PANEL_DROPIN,
             "{INSTALLER_ROOT_LOGIN_DROPIN} must sort before {PANEL_DROPIN}"
         );
-        // Both must live in the directory sshd includes, or neither is read.
-        for path in [PANEL_DROPIN, INSTALLER_ROOT_LOGIN_DROPIN] {
-            assert_eq!(Path::new(path).parent().unwrap(), Path::new(SSHD_DROPIN_DIR));
-            assert_eq!(Path::new(path).extension().unwrap(), "conf", "{path} must match *.conf");
+        // Both are plain names joined to the folder sshd includes, or neither is read.
+        for name in [PANEL_DROPIN, INSTALLER_ROOT_LOGIN_DROPIN] {
+            assert_eq!(Path::new(name).file_name().unwrap(), name, "{name} must be a bare file name");
+            assert_eq!(Path::new(name).extension().unwrap(), "conf", "{name} must match *.conf");
         }
+        assert!(sshd_dropin_dir().ends_with("sshd_config.d"));
     }
 
     #[test]

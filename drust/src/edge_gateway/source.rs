@@ -770,7 +770,7 @@ fn parse_python_run(rows: &str) -> HashMap<String, super::PythonRunOptions> {
             let workers = cols.next()?.trim().parse::<u16>().ok().filter(|count| *count > 0);
             let development = cols.next()?.trim().eq_ignore_ascii_case("development");
             let timeout = cols.next()?.trim().parse::<u16>().ok().filter(|seconds| *seconds > 0);
-            Some((id, super::PythonRunOptions { workers, development, timeout }))
+            Some((id, super::PythonRunOptions { workers, development, timeout, cores: None }))
         })
         .collect()
 }

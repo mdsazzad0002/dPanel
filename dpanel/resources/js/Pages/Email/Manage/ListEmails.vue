@@ -193,7 +193,7 @@ const deleteMailbox = (id) => {
             </div>
 
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <table class="min-w-full text-left text-sm">
+                <table class="sticky-actions min-w-full text-left text-sm">
                     <thead class="bg-slate-50 dark:bg-slate-800">
                         <tr>
                             <th class="px-4 py-3">{{ t('email.list.col.website') }}</th>
@@ -301,7 +301,7 @@ const deleteMailbox = (id) => {
                             </td>
                             <td class="px-4 py-3">{{ formatDate(item.created_at) }}</td>
                             <td class="px-4 py-3">
-                                <div class="flex items-center gap-2">
+                                <div class="flex w-72 flex-wrap items-center gap-1.5 whitespace-nowrap">
                                     <Link :href="panelRoute('emails.connect-device', { id: item.id })" class="rounded-md border border-violet-300 px-2 py-1 text-xs text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-900/20">
                                         {{ t('email.connectGuide.title') }}
                                     </Link>

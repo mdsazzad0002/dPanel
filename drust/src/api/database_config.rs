@@ -593,8 +593,10 @@ mod tests {
             validate_sqlite_file("example", "/home/example/app.db").unwrap_err(),
             "Invalid SQLite database file.",
         );
+        // Inside the owner's home on this system, so only its absence is wrong.
+        let missing = crate::platform::paths().site_home("example").join("missing.sqlite");
         assert_eq!(
-            validate_sqlite_file("example", "/home/example/missing.sqlite").unwrap_err(),
+            validate_sqlite_file("example", &missing.to_string_lossy()).unwrap_err(),
             "SQLite database file does not exist.",
         );
 

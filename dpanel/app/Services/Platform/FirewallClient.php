@@ -2,6 +2,7 @@
 
 namespace App\Services\Platform;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -16,7 +17,7 @@ class FirewallClient
     /** @return array{status: array<string, mixed>, rules: list<array<string, mixed>>} */
     public function list(): array
     {
-        $json = $this->check($this->request()->get($this->url('/firewall/rules')));
+        $json = $this->check($this->send('get', '/firewall/rules'));
 
         return ['status' => (array) ($json['status'] ?? []), 'rules' => array_values((array) ($json['rules'] ?? []))];
     }
@@ -27,19 +28,19 @@ class FirewallClient
      */
     public function add(array $rule): array
     {
-        return $this->changed($this->check($this->request()->post($this->url('/firewall/rules'), $rule)));
+        return $this->changed($this->check($this->send('post', '/firewall/rules', $rule)));
     }
 
     /** @return array{id: string, confirm_token: ?string, confirm_within_seconds: ?int, message: string} */
     public function remove(string $id): array
     {
-        return $this->changed($this->check($this->request()->delete($this->url('/firewall/rules/'.rawurlencode($id)))));
+        return $this->changed($this->check($this->send('delete', '/firewall/rules/'.rawurlencode($id))));
     }
 
     /** `false` when drust no longer waits for it: the change was already undone. */
     public function confirm(string $token): bool
     {
-        $response = $this->request()->post($this->url('/firewall/confirm'), ['token' => $token]);
+        $response = $this->send('post', '/firewall/confirm', ['token' => $token]);
         if ($response->status() === 404) {
             return false;
         }
@@ -56,7 +57,7 @@ class FirewallClient
      */
     public function wafBans(): array
     {
-        $json = $this->check($this->request()->get($this->url('/firewall/waf-bans')));
+        $json = $this->check($this->send('get', '/firewall/waf-bans'));
 
         return array_values(array_map(fn ($ban) => [
             'ip' => (string) ($ban['ip'] ?? ''),
@@ -68,7 +69,7 @@ class FirewallClient
     /** Lifts a WAF ban early; drust also forgets the address's earlier bans. */
     public function liftWafBan(string $ip): string
     {
-        $json = $this->check($this->request()->delete($this->url('/firewall/waf-bans/'.rawurlencode($ip))));
+        $json = $this->check($this->send('delete', '/firewall/waf-bans/'.rawurlencode($ip)));
 
         return (string) ($json['message'] ?? 'Ban lifted.');
     }
@@ -85,6 +86,16 @@ class FirewallClient
             'confirm_within_seconds' => isset($json['confirm_within_seconds']) ? (int) $json['confirm_within_seconds'] : null,
             'message' => (string) ($json['message'] ?? 'Done.'),
         ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function send(string $method, string $path, array $data = []): Response
+    {
+        try {
+            return $this->request()->{$method}($this->url($path), $data);
+        } catch (ConnectionException $e) {
+            throw new \RuntimeException('drust is not reachable. Check that its service is running.', 0, $e);
+        }
     }
 
     private function request(): PendingRequest

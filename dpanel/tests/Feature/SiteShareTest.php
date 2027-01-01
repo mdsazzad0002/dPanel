@@ -189,4 +189,13 @@ class SiteShareTest extends TestCase
         $this->assertNotNull($usage['sampled_at']);
         $api('usage', ['external_ids' => []])->assertOk()->assertJsonCount(0, 'accounts');
     }
+
+    public function test_an_admin_or_reseller_is_sent_to_the_dashboard(): void
+    {
+        foreach (['admin', 'reseller'] as $role) {
+            $url = $this->actAs($this->user($role, "{$role}@example.test"));
+            $this->get("{$url}/shared-access")->assertRedirect("{$url}/dashboard")->assertSessionHas('error');
+            $this->post("{$url}/shared-access", ['email' => 'x@example.test'])->assertForbidden();
+        }
+    }
 }

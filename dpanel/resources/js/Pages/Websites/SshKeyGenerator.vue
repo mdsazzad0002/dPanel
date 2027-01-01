@@ -101,7 +101,7 @@ const downloadPrivateKey = () => {
             <div v-if="error" class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800"><i class="bi bi-exclamation-triangle-fill mr-2"></i>{{ error }}</div>
 
             <section id="generate-ssh-key" class="rounded-xl border bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                <div class="flex items-start gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-700"><i class="bi bi-key-fill"></i></span><div><h2 class="font-semibold">{{ t('websites.sshKey.generateTitle') }}</h2><i18n-t keypath="websites.sshKey.installHelp" tag="p" class="mt-1 text-sm text-slate-500"><template #file><code>{{ ownerHome(website.site_owner) }}/.ssh/authorized_keys</code></template></i18n-t></div></div>
+                <div class="flex items-start gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-700"><i class="bi bi-key-fill"></i></span><div class="min-w-0"><h2 class="font-semibold">{{ t('websites.sshKey.generateTitle') }}</h2><i18n-t keypath="websites.sshKey.installHelp" tag="p" class="mt-1 text-sm text-slate-500"><template #file><code class="break-all">{{ ownerHome(website.site_owner) }}/.ssh/authorized_keys</code></template></i18n-t></div></div>
                 <div class="mt-5 grid gap-4 sm:grid-cols-2">
                     <label class="text-sm font-medium">{{ t('websites.sshKey.user') }}<input :value="website.site_owner" disabled class="mt-1.5 w-full rounded-lg border-slate-300 bg-slate-100 dark:bg-slate-800" /></label>
                     <label class="text-sm font-medium">{{ t('websites.sshKey.comment') }}<input v-model.trim="comment" maxlength="120" class="mt-1.5 w-full rounded-lg border-slate-300 dark:bg-slate-800" /></label>
@@ -122,7 +122,7 @@ const downloadPrivateKey = () => {
             <section class="rounded-xl border bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <h2 class="font-semibold">{{ t('websites.sshKey.loginTitle') }}</h2>
                 <p class="mt-1 text-sm text-slate-500">{{ t('websites.sshKey.loginHelp') }}</p>
-                <div v-if="!sshHost" class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">{{ t('websites.sshKey.noServerIp') }}</div>
+                <div v-if="!sshHost" class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{{ t('websites.sshKey.noServerIp') }}</div>
                 <template v-else>
                     <p class="mt-3 text-sm">{{ result ? t('websites.sshKey.loginReady') : t('websites.sshKey.loginGenerateFirst') }}</p>
                     <div class="mt-3 flex justify-end"><button type="button" @click="copy('login', loginCommand)" class="rounded border px-3 py-1.5 text-xs dark:border-slate-700"><i class="bi bi-copy mr-1"></i>{{ copied === 'login' ? t('websites.sshKey.copied') : t('websites.sshKey.copyLoginCommand') }}</button></div>
@@ -136,7 +136,7 @@ const downloadPrivateKey = () => {
                     <div><h2 class="font-semibold">{{ t('websites.sshKey.accountStatusTitle') }}</h2><p class="mt-1 text-sm text-slate-500">{{ t('websites.sshKey.accountUser', { user: website.site_owner || '—' }) }}</p></div>
                     <a href="#generate-ssh-key" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"><i class="bi bi-plus-lg mr-1"></i>{{ t('websites.sshKey.createKeyAction') }}</a>
                 </div>
-                <div v-if="sshStatus?.unavailable" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">{{ t('websites.sshKey.statusUnavailable') }}</div>
+                <div v-if="sshStatus?.unavailable" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{{ t('websites.sshKey.statusUnavailable') }}</div>
                 <div v-else class="mt-4 grid gap-3 sm:grid-cols-3">
                     <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">{{ t('websites.sshKey.systemUserStatus') }}</p><p class="mt-1 font-medium">{{ sshStatus?.exists ? t('websites.sshKey.userExists') : t('websites.sshKey.userMissing') }}</p></div>
                     <div class="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><p class="text-xs text-slate-500">{{ t('websites.sshKey.loginPermission') }}</p><p class="mt-1 font-medium">{{ sshStatus?.can_login ? t('websites.sshKey.loginAllowed') : t('websites.sshKey.loginDisabled') }}</p><p v-if="sshStatus?.shell" class="mt-1 break-all text-xs text-slate-500">{{ sshStatus.shell }}</p></div>

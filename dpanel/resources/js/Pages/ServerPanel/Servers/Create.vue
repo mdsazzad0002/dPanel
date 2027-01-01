@@ -42,8 +42,8 @@ const submit = () => {
             <h1 class="text-lg font-semibold">{{ editing ? t('serverPanel.servers.form.edit') : t('serverPanel.servers.form.add') }}</h1>
         </template>
 
-        <div class="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6">
-            <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
+        <div class="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
                 {{ t('serverPanel.servers.form.encrypted') }}
             </p>
 

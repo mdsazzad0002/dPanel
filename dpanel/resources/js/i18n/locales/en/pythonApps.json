@@ -21,6 +21,7 @@
         "delete": "Delete",
         "default": "default",
         "workers": "{n} workers",
+        "cores": "{n} core/worker",
         "runs": "Runs",
         "settingUp": "Setting up in the background (Python, venv, packages). The first start can take a few minutes."
     },
@@ -52,9 +53,54 @@
         "entryHelp": "e.g. {flask} (Flask), {django} (Django)",
         "version": "Python version",
         "workers": "Workers",
+        "cores": "Cores per worker",
+        "noLimit": "No limit",
+        "coresHelp": "CPU cores each worker may use. Empty: no limit.",
+        "coresTotal": "The app may use up to {n} cores in total.",
         "mode": "Mode",
         "production": "Production",
         "development": "Development",
         "timeout": "Timeout (s)"
+    },
+    "guide": {
+        "title": "For developers: building an app that runs here",
+        "subtitle": "How the panel starts your app, and what your code has to do.",
+        "entry": "App (WSGI/ASGI) field:",
+        "folder": {
+            "title": "Your folder",
+            "text": "Upload the code to the working directory with requirements.txt beside it. The app runs from there as the home's own Linux user, so it can only write where that user can."
+        },
+        "packages": {
+            "title": "Packages",
+            "text": "A .venv is made for you and requirements.txt is installed on start. After changing requirements.txt, press Restart. Do not upload your own .venv. gunicorn is added by the panel, and uvicorn too when requirements.txt lists FastAPI, Starlette, Quart or Litestar."
+        },
+        "port": {
+            "title": "Port",
+            "text": "The app must listen on 127.0.0.1 and the port in the PORT variable. gunicorn does this for you; your own start command has to do it itself, or the start is reported as failed."
+        },
+        "env": {
+            "title": "Variables",
+            "text": "The panel sets PORT, APP_ENV (production or development), FLASK_DEBUG and WEB_CONCURRENCY (the number of workers). It does not load a .env file: read yours in the code, for example with python-dotenv."
+        },
+        "workers": {
+            "title": "Workers",
+            "text": "Each worker is a separate process with its own memory, so keep shared data in a database or Redis, not in global variables. In production a worker is replaced after about 1000 requests. A request longer than the timeout is cut off."
+        },
+        "cores": {
+            "title": "CPU cores",
+            "text": "Set the limit in the form, not in the code. The app gets workers × cores in total, and programs it starts, such as ffmpeg, count too. os.cpu_count() still shows all of the server's cores, so choose thread counts yourself."
+        },
+        "queue": {
+            "title": "Queues and background jobs",
+            "text": "Run the loop in a background thread and keep a small status page on the port, as in the Queue worker example. Every worker runs its own loop, so claim each job atomically. On a restart, stop cleanly and put unfinished jobs back in the queue."
+        },
+        "logs": {
+            "title": "Logs",
+            "text": "Write to the console with print or logging. When a start fails, the last lines are shown on the app's card."
+        },
+        "publish": {
+            "title": "Going public",
+            "text": "The port is only open inside the server. Publish it on a domain from Rules → Port Share."
+        }
     }
 }

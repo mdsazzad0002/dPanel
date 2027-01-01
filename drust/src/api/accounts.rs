@@ -1,15 +1,18 @@
 //! `POST /accounts/{name}/suspend` and `/unsuspend`, `PUT /accounts/{name}/limits`
-//! and `GET /accounts/{name}/usage`: `docs/roadmap/platform-spec.md` section 8.
+//! and `GET /accounts/{name}/usage` and `/usage/details`: `docs/roadmap/platform-spec.md` section 8.
 //!
 //! The panel keeps everything it can stop itself (sessions, websites, cron,
 //! queue workers); this blocks the system account's own logins, SSH and SFTP,
 //! and counts and limits its disk use.
 
-use std::sync::Arc;
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use axum::{
     Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::HeaderMap,
     response::{IntoResponse, Response},
     routing::{get, post, put},
@@ -26,6 +29,17 @@ pub fn routes() -> Router<Arc<ApiState>> {
         .route("/accounts/{name}/unsuspend", post(unsuspend))
         .route("/accounts/{name}/limits", put(set_limits))
         .route("/accounts/{name}/usage", get(usage))
+        .route("/accounts/{name}/usage/details", get(usage_details))
+}
+
+/// Below the panel's own 60 second timeout for a call to drust.
+const DETAILS_TIME: Duration = Duration::from_secs(40);
+
+#[derive(Deserialize)]
+struct DetailsQuery {
+    /// A folder inside the account's home; empty is the home itself.
+    #[serde(default)]
+    path: String,
 }
 
 #[derive(Deserialize)]
@@ -98,6 +112,31 @@ async fn usage(State(state): State<Arc<ApiState>>, headers: HeaderMap, Path(name
             "disk_limit_level": level,
         }))
         .into_response(),
+        Ok(Err(error)) => error.into_response(),
+        Err(error) => ApiResponse::error(&format!("Usage check stopped: {error}")).into_response(),
+    }
+}
+
+async fn usage_details(
+    State(state): State<Arc<ApiState>>,
+    headers: HeaderMap,
+    Path(name): Path<String>,
+    Query(query): Query<DetailsQuery>,
+) -> Response {
+    if let Err(error) = check_token(&state, &headers) {
+        return error.into_response();
+    }
+    if !valid_username(&name) {
+        return ApiResponse::error("Invalid account name.").into_response();
+    }
+    let result = tokio::task::spawn_blocking(move || {
+        let owner = limitable(&name)?;
+        let home = crate::platform::paths().site_home(&name);
+        crate::platform::disk_quota().breakdown(&home, &query.path, &owner, Instant::now() + DETAILS_TIME)
+    })
+    .await;
+    match result {
+        Ok(Ok(details)) => Json(serde_json::json!({ "success": true, "details": details })).into_response(),
         Ok(Err(error)) => error.into_response(),
         Err(error) => ApiResponse::error(&format!("Usage check stopped: {error}")).into_response(),
     }
@@ -179,6 +218,8 @@ mod tests {
         let body = send("PUT", "/accounts/root/limits", r#"{"disk_mb":10}"#).await;
         assert_ne!(body["success"], true);
         let body = send("GET", "/accounts/root/usage", "").await;
+        assert_ne!(body["success"], true);
+        let body = send("GET", "/accounts/root/usage/details?path=.ssh", "").await;
         assert_ne!(body["success"], true);
     }
 

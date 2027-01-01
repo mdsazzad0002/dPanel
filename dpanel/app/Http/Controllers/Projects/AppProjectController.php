@@ -169,6 +169,8 @@ class AppProjectController extends Controller
             'start_command' => ['nullable', 'string', 'max:1000'],
             'version' => ['nullable', 'string', 'regex:/^\d+(\.\d+){0,2}$/'],
             'python_workers' => ['nullable', 'integer', 'between:1,32'],
+            // CPU cores per worker; empty is no limit.
+            'python_cores' => ['nullable', 'integer', 'between:1,'.AppProject::MAX_PYTHON_CORES],
             'python_mode' => ['nullable', Rule::in(Website::PYTHON_MODES)],
             'python_timeout' => ['nullable', 'integer', 'between:'.Website::MIN_PYTHON_TIMEOUT.','.Website::MAX_PYTHON_TIMEOUT],
         ];
@@ -202,6 +204,10 @@ class AppProjectController extends Controller
             'python_mode' => $python ? ($validated['python_mode'] ?? null) : null,
             'python_timeout' => $python ? ($validated['python_timeout'] ?? null) : null,
         ]);
+        // A form that does not have the field leaves the limit as it is.
+        if ($python && array_key_exists('python_cores', $validated)) {
+            $project->python_cores = $validated['python_cores'];
+        }
     }
 
     /** Accepts "apps/api", "/apps/api" or "<base>/{owner}/apps/api"; always inside that home. */

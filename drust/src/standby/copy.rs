@@ -229,7 +229,7 @@ fn free_ports() -> Result<(u16, u16), String> {
 
 fn tunnel_args(store: &Store, copy: &Copy) -> Vec<String> {
     let access = &copy.access;
-    let mut args: Vec<String> = ["-N", "-T", "-F", "/dev/null"].map(String::from).to_vec();
+    let mut args: Vec<String> = ["-N", "-T", "-F", platform::paths().null_device()].map(String::from).to_vec();
     for option in [
         "BatchMode=yes".to_string(),
         "IdentitiesOnly=yes".into(),

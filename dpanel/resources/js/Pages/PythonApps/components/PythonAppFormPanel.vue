@@ -26,6 +26,7 @@ const blank = () => ({
     start_command: '',
     version: '3.10',
     python_workers: 4,
+    python_cores: '',
     python_mode: 'production',
     python_timeout: 30,
     port: '',
@@ -53,6 +54,7 @@ watch(() => props.show, (open) => {
         start_command: a.start_command || '',
         version: a.version || '',
         python_workers: a.python_workers || 4,
+        python_cores: a.python_cores || '',
         python_mode: a.python_mode || 'production',
         python_timeout: a.python_timeout || 30,
     });
@@ -124,11 +126,17 @@ const submit = () => {
                 <InputError :message="form.errors.start_command" class="mt-1" />
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="mb-1 block text-sm font-medium">{{ t('pythonApps.form.workers') }}</label>
                     <input v-model.number="form.python_workers" type="number" min="1" max="32" class="w-full rounded-lg border-slate-300 text-sm dark:border-slate-600 dark:bg-slate-900" />
                     <InputError :message="form.errors.python_workers" class="mt-1" />
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium">{{ t('pythonApps.form.cores') }} <span class="font-normal text-slate-500">{{ t('pythonApps.form.optional') }}</span></label>
+                    <input v-model.number="form.python_cores" type="number" min="1" max="64" :placeholder="t('pythonApps.form.noLimit')" class="w-full rounded-lg border-slate-300 text-sm dark:border-slate-600 dark:bg-slate-900" />
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ form.python_cores ? t('pythonApps.form.coresTotal', { n: form.python_cores * (form.python_workers || 4) }) : t('pythonApps.form.coresHelp') }}</p>
+                    <InputError :message="form.errors.python_cores" class="mt-1" />
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium">{{ t('pythonApps.form.mode') }}</label>

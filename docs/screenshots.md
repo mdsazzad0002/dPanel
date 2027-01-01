@@ -4,6 +4,7 @@
 
 **A visual tour of every admin page: websites, apps, Docker, DNS, email, databases, backups, security, users, and the AI Gateway.**
 
+[Mobile &amp; dark mode](#-mobile--dark-mode) ·
 [Websites](#-websites) ·
 [FTP](#-ftp) ·
 [Apps &amp; PHP](#-apps--php) ·
@@ -17,7 +18,8 @@
 [Users](#-users-roles--billing) ·
 [AI Gateway](#-ai-gateway--mcp)
 
-<sub>Captured on 2026-11-01 while signed in as an admin.</sub>
+<sub>Captured while signed in as an admin. Pages with live server data are from 2026-11-01;
+the others are from 2026-12-22 and show demo data.</sub>
 
 </div>
 
@@ -41,13 +43,35 @@ memory and disk load, the account's package usage, and the status of core servic
 
 ---
 
+## 📱 Mobile &amp; dark mode
+
+Every page works on a phone: the menu becomes a drawer, cards stack, and wide tables scroll
+inside their own box. The moon button at the bottom of the menu switches between light and
+dark mode, and the browser remembers the choice.
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="images/mobile_websites.png" alt="Website list on a phone"></td>
+    <td width="25%" valign="top"><img src="images/mobile_website_manage.png" alt="Website management on a phone"></td>
+    <td width="25%" valign="top"><img src="images/mobile_database_create.png" alt="Create database on a phone"></td>
+    <td width="25%" valign="top"><img src="images/mobile_backups_dark.png" alt="Backups on a phone in dark mode"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="images/dark_websites.png" alt="Website list in dark mode" width="100%">
+</p>
+
+---
+
 ## 🌐 Websites
 
 ### Website list
 
 Every hosted site in one list, with its document root, PHP version, SSL state, owner, and
 reseller. Aliases and child domains are grouped under their parent site. Each row has
-Manage, Files, SSL, Disable, and Delete actions.
+Manage, Files, SSL, Disable, and Delete actions. The buttons above the list filter it by
+SSL state or by main domains and subdomains, and combine with the search and status filters.
 
 <details>
 <summary><b>Show full-page screenshot</b> (tall image)</summary>
@@ -448,6 +472,20 @@ DB Login button.
       <img src="images/self_connection.png" alt="Database and Redis">
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🛟 Standby servers</h4>
+      Keep a live copy of a website from another dPanel, and take over when the main server is lost. See the <a href="standby.md">Standby guide</a>.
+      <br><br>
+      <img src="images/standby.png" alt="Standby servers">
+    </td>
+    <td width="50%" valign="top">
+      <h4>🖥️ Servers</h4>
+      Other servers reached over SSH: test the connection and scan their hardware and OS.
+      <br><br>
+      <img src="images/servers.png" alt="Servers">
+    </td>
+  </tr>
 </table>
 
 ---
@@ -597,6 +635,20 @@ mailboxes and cron jobs, service status, and top processes.
       Your name, email, password, and two-factor authentication.
       <br><br>
       <img src="images/profile.png" alt="Profile">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🎨 Branding</h4>
+      The panel's name, logo and colour. A reseller can set their own for their users.
+      <br><br>
+      <img src="images/branding.png" alt="Branding">
+    </td>
+    <td width="50%" valign="top">
+      <h4>🔑 API tokens</h4>
+      Tokens for the <a href="api.md">dPanel API</a>, each limited to the scopes you choose.
+      <br><br>
+      <img src="images/api_tokens.png" alt="API tokens">
     </td>
   </tr>
 </table>

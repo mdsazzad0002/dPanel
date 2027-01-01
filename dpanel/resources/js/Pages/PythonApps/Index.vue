@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PythonAppCard from './components/PythonAppCard.vue';
 import PythonAppFormPanel from './components/PythonAppFormPanel.vue';
+import PythonAppGuide from './components/PythonAppGuide.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -66,6 +67,8 @@ onBeforeUnmount(() => clearInterval(poll));
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <PythonAppCard v-for="app in projects" :key="app.id" :app="app" :panel-route="panelRoute" @edit="openEdit" />
             </div>
+
+            <PythonAppGuide />
         </div>
 
         <PythonAppFormPanel :show="panelOpen" :app="editing" :owners="owners" :versions="versions" :panel-route="panelRoute" @close="panelOpen = false" />

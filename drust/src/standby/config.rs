@@ -3,7 +3,7 @@
 //! copy's filter, without which it would replay every database of the main
 //! server. One server may be both, so one file is written from all of it.
 
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -33,9 +33,9 @@ pub(crate) fn save(store: &Store, settings: &Settings) -> Result<(), String> {
 }
 
 fn path() -> Result<PathBuf, String> {
-    ["/etc/mysql/mariadb.conf.d", "/etc/my.cnf.d"]
-        .iter()
-        .map(Path::new)
+    platform::paths()
+        .mariadb_config_dirs()
+        .into_iter()
         .find(|folder| folder.is_dir())
         .map(|folder| folder.join(FILE))
         .ok_or_else(|| "MariaDB's settings folder was not found on this server.".into())

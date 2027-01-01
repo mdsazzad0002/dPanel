@@ -73,6 +73,10 @@ pub fn routes() -> Router<Arc<ApiState>> {
             post(crate::filemanager::filemove::handle),
         )
         .route(
+            "/api/v1/filemanager/move-account",
+            post(crate::filemanager::filemove::handle_account_move),
+        )
+        .route(
             "/api/v1/filemanager/copy",
             post(crate::filemanager::filecopy::handle),
         )

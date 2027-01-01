@@ -7,10 +7,15 @@ use App\Models\Website;
 use App\Models\UsageAlert;
 use App\Models\User;
 use App\Services\AccountUsage;
+use App\Services\DiskUsageService;
+use App\Services\PathService;
+use App\Services\Platform\AccountLimitsClient;
+use App\Services\Website\WebsiteResolverService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -67,6 +72,127 @@ class UsageController extends Controller
         return response()->json([
             'series' => collect(AccountUsage::METRICS)->mapWithKeys(fn (string $metric) => [$metric => $this->hourly($samples, $metric)])->all(),
         ]);
+    }
+
+    /** What an account's disk use is made of: each system user's home, opened folder by folder. */
+    public function disk(Request $request, AccountUsage $usage, DiskUsageService $disk, string $token, string $id): Response
+    {
+        $user = $this->account($request, $id);
+        $owners = $this->homes($request, $user, $disk);
+        $websites = Website::query()->whereIn('site_owner', $owners)
+            ->where(fn (Builder $q) => $q->where('assigned_user_id', $user->id)->when($this->seesOwnerless($request, $user), fn (Builder $q) => $q->orWhereNull('assigned_user_id')))
+            ->whereNotIn('type', ['alias', 'alis'])->orderBy('domain')->get(['id', 'domain', 'site_owner'])->groupBy('site_owner');
+
+        return Inertia::render('Usage/Disk', [
+            'account' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+            'disk' => collect($usage->resources($user, $usage->latest([$user->id])[$user->id] ?? []))->firstWhere('key', 'disk'),
+            'owners' => array_map(fn (string $owner) => [
+                'name' => $owner,
+                'websites' => collect($websites->get($owner, []))->map(fn (Website $website) => ['id' => $website->id, 'domain' => $website->domain])->values()->all(),
+            ], $owners),
+        ]);
+    }
+
+    /** One folder of one system user's home. Counting walks the files, so it is kept for ten minutes. */
+    public function diskFolder(Request $request, DiskUsageService $disk, AccountLimitsClient $limits, string $token, string $id, string $owner): JsonResponse
+    {
+        abort_unless(in_array($owner, $this->homes($request, $this->account($request, $id), $disk), true), 404);
+
+        return $this->folder($request, $limits, $owner);
+    }
+
+    /** The storage of one website, linked from its Manage page: its home, opened at the website's own folder. */
+    public function websiteDisk(Request $request, WebsiteResolverService $resolver, string $token, string $id): Response
+    {
+        $website = $this->measuredWebsite($request, $resolver, $id);
+
+        return Inertia::render('Usage/Disk', [
+            'website' => ['id' => $website->id, 'domain' => $website->domain],
+            'owners' => [[
+                'name' => $website->site_owner,
+                'websites' => [['id' => $website->id, 'domain' => $website->domain]],
+                // A subdomain shares the home of its main website, so it starts at its own folder.
+                'path' => $website->type !== 'primary' ? (string) $this->folderInHome($website) : '',
+            ]],
+        ]);
+    }
+
+    public function websiteDiskFolder(Request $request, WebsiteResolverService $resolver, AccountLimitsClient $limits, string $token, string $id): JsonResponse
+    {
+        $website = $this->measuredWebsite($request, $resolver, $id);
+        // `scope=site` is the website's own folder, whatever its place in the home.
+        $path = null;
+        if ($request->query('scope') === 'site') {
+            $path = $this->folderInHome($website);
+            abort_if($path === null, 422, "The website's folder is not in its system user's home.");
+        }
+
+        return $this->folder($request, $limits, (string) $website->site_owner, $path);
+    }
+
+    private function folderInHome(Website $website): ?string
+    {
+        $home = PathService::siteHome((string) $website->site_owner).'/';
+        $root = rtrim((string) $website->root_path, '/');
+
+        return str_starts_with($root, $home) ? substr($root, strlen($home)) : null;
+    }
+
+    /** A website the actor may open, with a system user of its own to measure. */
+    private function measuredWebsite(Request $request, WebsiteResolverService $resolver, string $id): Website
+    {
+        $resolver->findAuthorizedWebsiteOrFail($id, $request->user());
+        $website = Website::query()->findOrFail($id);
+        abort_unless($website->isMeasured(), 404);
+
+        return $website;
+    }
+
+    private function folder(Request $request, AccountLimitsClient $limits, string $owner, ?string $path = null): JsonResponse
+    {
+        $path ??= trim((string) ($request->validate(['path' => ['nullable', 'string', 'max:4096']])['path'] ?? ''), '/');
+        abort_if(in_array('..', explode('/', $path), true), 422, 'The folder must be inside the account\'s home.');
+
+        $key = 'usage:disk-folder:'.sha1($owner."\0".$path);
+        if ($request->boolean('refresh')) {
+            Cache::forget($key);
+        }
+        try {
+            $details = Cache::remember($key, now()->addMinutes(10), fn () => [...$limits->details($owner, $path), 'measured_at' => now()->toIso8601String()]);
+        } catch (\RuntimeException|\Illuminate\Http\Client\ConnectionException $e) {
+            report($e);
+
+            return response()->json(['message' => $e->getMessage()], 502);
+        }
+
+        return response()->json(['path' => $path, ...$details]);
+    }
+
+    /**
+     * An admin's own page also opens the homes of websites without an owner:
+     * they are in no account's figure, so nowhere else shows them.
+     *
+     * @return list<string>
+     */
+    private function homes(Request $request, User $user, DiskUsageService $disk): array
+    {
+        return array_values(array_unique([
+            ...$disk->systemAccounts($user),
+            ...($this->seesOwnerless($request, $user) ? $disk->ownerlessSystemAccounts() : []),
+        ]));
+    }
+
+    private function seesOwnerless(Request $request, User $user): bool
+    {
+        return $request->user()->is($user) && $user->hasRole('admin');
+    }
+
+    private function account(Request $request, string $id): User
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return $this->accounts($actor)->with('quota')->whereKey($id)->firstOrFail();
     }
 
     /** Accounts the actor may see: everyone for an admin, a reseller's own customers, else only themselves. */

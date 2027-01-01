@@ -8,6 +8,7 @@ website, Git deployments, and the build tools they use.
 - [How website commands run](#how-website-commands-run)
 - [One-click app installers](#one-click-app-installers)
 - [Quick Actions](#quick-actions)
+- [Change a website's domain or folder](#change-a-websites-domain-or-folder)
 - [Git deployments](#git-deployments)
 - [Website-level DDoS protection](#website-level-ddos-protection)
 - [Run a command by hand](#run-a-command-by-hand)
@@ -66,6 +67,47 @@ uploaded or cloned yourself.
 | **Install & Build NPM** | `npm ci` when `package-lock.json` exists, otherwise `npm install`, then `npm run build`. Needs `package.json` |
 
 The project folder must be inside `/home/<site-user>/`.
+
+## Change a website's domain or folder
+
+On the website manage page, the pencil next to the domain or the folder opens
+**Domain & folder**. The site's Linux user and files are never touched.
+
+**An account of its own.** A subdomain, or a main website without
+subdomains, can move to an account of its own: a new Linux user named after
+its domain, with the site's folder **moved** (not copied or zipped) to
+`/home/<new-user>/public_html`. A move is a rename on the same disk, so the size
+of the site does not matter. Tick **Move to its own account**, or type that
+folder. Changing the domain of such a site always moves it this way. The
+website, its aliases, cron jobs (paths in their commands are updated) and queue
+workers switch to the new user. Databases stay as they are, because they belong
+to MySQL users, not to the Linux user. If the move fails, the site keeps its old
+folder and account. Only PHP websites can move, and the new account's folder
+must not exist yet. A main website with subdomains shares its account with
+them, so it stays in it.
+
+Renaming in place (for example `old.com` to `new.com`):
+
+- The site's `www.` alias moves with it. With **Move subdomains too**, its
+  subdomains move as well (`blog.old.com` becomes `blog.new.com`). Other
+  aliases keep their names.
+- Cron jobs, database records and the managed-domain record are renamed. The
+  old certificates are deleted. If SSL was on, new Let's Encrypt certificates
+  are requested in the background. Until they are issued, or if issuing fails
+  because DNS does not point here yet, the site is served over HTTP.
+- With managed DNS, a zone is set up for the new domain. The old zone stays.
+- For a WordPress site, **Rewrite WordPress addresses** runs `wp search-replace`
+  from the old address to the new one, for both `https://` and `http://`.
+- A site that uses the Redis cache gets a new key prefix. Apply the Redis Cache
+  configuration again afterwards.
+
+**Changing the folder** points the site, and its aliases, at another folder
+inside `/home/<site-user>/`. The folder is created if it does not exist, but
+files are not moved. Move them first in the file manager. Python and Docker
+sites restart to pick up the new folder.
+
+Only the website's owner, a reseller or an administrator can make these
+changes. Someone with shared access cannot.
 
 ## Git deployments
 

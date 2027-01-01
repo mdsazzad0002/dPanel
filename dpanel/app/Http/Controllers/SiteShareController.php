@@ -23,10 +23,13 @@ class SiteShareController extends Controller
 {
     private const MAX_PEOPLE = 20;
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
+        if (! $user->hasAnyRole(['general', 'general_user'])) {
+            return redirect()->route('dashboard')->with('error', 'Shared access is for user accounts. Admins and resellers already manage their websites directly.');
+        }
 
         return Inertia::render('Shares/Index', [
             'canShare' => ! $user->is_helper,

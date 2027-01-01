@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Backup\BackupRestoreStatus;
 use App\Models\Website;
 use App\Models\WebsiteTrashBackup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,6 +99,17 @@ class BackupVisibilityTest extends TestCase
             ['backup-dpanel.tar.gz', 'mine.tar.gz', 'panel.tar.gz', 'theirs.tar.gz'],
             $this->fileNames($this->as($this->user('admin'))->getJson("/dpt{$this->token}/backups/data")),
         );
+    }
+
+    public function test_the_backups_page_can_follow_a_restore(): void
+    {
+        $id = (string) Str::uuid();
+        BackupRestoreStatus::set($id, ['stage' => 'running', 'step' => 'files', 'percent' => 40, 'message' => 'Restoring files']);
+
+        $admin = $this->user('admin');
+        $this->as($admin)->getJson(route('backups.restore.status', ['restoreId' => $id]))
+            ->assertOk()->assertJson(['ok' => true, 'stage' => 'running', 'percent' => 40]);
+        $this->as($admin)->getJson(route('backups.restore.status', ['restoreId' => (string) Str::uuid()]))->assertNotFound();
     }
 
     public function test_resellers_cannot_download_restore_or_delete_other_backups(): void

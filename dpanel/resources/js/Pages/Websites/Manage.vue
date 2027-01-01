@@ -15,6 +15,7 @@ import MetricsGrid from '@/Pages/Websites/components/MetricsGrid.vue';
 import ServicesGrid from '@/Pages/Websites/components/ServicesGrid.vue';
 import ActivityTimeline from '@/Pages/Websites/components/ActivityTimeline.vue';
 import RuntimeSettingsModal from '@/Pages/Websites/components/RuntimeSettingsModal.vue';
+import DomainSettingsModal from '@/Pages/Websites/components/DomainSettingsModal.vue';
 import DeleteWebsitePanel from '@/Pages/Websites/components/DeleteWebsitePanel.vue';
 
 const { t } = useI18n();
@@ -84,6 +85,7 @@ const pushToast = (message, type = 'error') => {
 provide('pushToast', pushToast);
 
 const editingRuntimeSettings = ref(false);
+const editingDomain = ref(false);
 
 const isDockerWebsite = computed(() => String(props.website?.runtime || 'php') === 'docker');
 // Aliases serve the main site's files, so workers there would run every job
@@ -146,6 +148,7 @@ const showQueueWorkers = computed(() => props.queueWorkerCount > 0
                         :root-inspection="rootInspection"
                         :database-connection="databaseConnection"
                         @edit-runtime="editingRuntimeSettings = true"
+                        @edit-domain="editingDomain = true"
                     />
                     <QuickActionsPanel
                         :website="website"
@@ -158,16 +161,16 @@ const showQueueWorkers = computed(() => props.queueWorkerCount > 0
             </section>
 
             <DockerServicePanel v-if="isDockerWebsite && docker" :website="website" :docker="docker" />
-            <QueueWorkersPanel v-if="showQueueWorkers" :website="website" />
-            <WebsiteIpPicker :website="website" />
 
-            <!-- Services + Activity -->
-            <section class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(300px,1fr)]">
-                <div class="contents">
-                    <MetricsGrid :website="website" :metrics="metrics" :root-inspection="rootInspection" />
+            <!-- Queue workers, IP and services on the left; metrics and activity on the right -->
+            <section class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(300px,1fr)] xl:grid-rows-[auto_1fr]">
+                <div class="order-1 min-w-0 space-y-4 xl:row-span-2">
+                    <QueueWorkersPanel v-if="showQueueWorkers" :website="website" />
+                    <WebsiteIpPicker :website="website" />
                     <ServicesGrid :website="website" />
                 </div>
 
+                <MetricsGrid :website="website" :metrics="metrics" :root-inspection="rootInspection" />
                 <ActivityTimeline :activities="activities" />
             </section>
 
@@ -176,5 +179,6 @@ const showQueueWorkers = computed(() => props.queueWorkerCount > 0
         </div>
 
         <RuntimeSettingsModal v-model="editingRuntimeSettings" :website="website" :php-versions="phpVersions" :docker="docker" />
+        <DomainSettingsModal v-model="editingDomain" :website="website" :root-inspection="rootInspection" />
     </AuthenticatedLayout>
 </template>

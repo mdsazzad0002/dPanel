@@ -27,7 +27,7 @@ const agentLine = (event) => {
             <span class="text-xs text-slate-500 dark:text-slate-400">{{ t('security.loginAudit.table.events', { count: meta.total.toLocaleString() }) }}</span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="border-y border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
                     <tr>

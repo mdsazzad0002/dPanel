@@ -126,9 +126,10 @@ class AccountSuspensionService
     }
 
     /**
-     * Postfix and Dovecot only see `active` mailboxes, so a suspended one can
-     * neither log in nor receive mail. The account's mail is every mailbox
-     * on its websites' domains and every mailbox it created.
+     * Logging in needs an `active` mailbox. A suspended one still receives
+     * mail until `accept_mail_until`, so a short suspension loses nothing;
+     * after that Postfix refuses it. The account's mail is every mailbox on
+     * its websites' domains and every mailbox it created.
      */
     private function setMailboxStatus(User $user, string $from, string $to): void
     {
@@ -142,7 +143,10 @@ class AccountSuspensionService
                     $query->orWhereRaw('LOWER(domain) IN ('.implode(',', array_fill(0, count($domains), '?')).')', $domains);
                 }
             })
-            ->update(['status' => $to]);
+            ->update([
+                'status' => $to,
+                'accept_mail_until' => $to === 'suspended' ? now()->addDays(Mailbox::SUSPENDED_MAIL_DAYS) : null,
+            ]);
     }
 
     /**

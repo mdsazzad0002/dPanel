@@ -18,6 +18,7 @@ use tokio::{net::TcpStream, time::timeout};
 /// at a time; every other request queues behind it.
 pub const DEFAULT_PYTHON_WORKERS: u16 = 4;
 const MAX_PYTHON_WORKERS: u16 = 32;
+const MAX_PYTHON_CORES: u16 = 64;
 
 /// How long a successful liveness probe is trusted. Probing opens a real
 /// connection to gunicorn, and a sync worker spends an accept on it, so doing
@@ -82,6 +83,9 @@ pub struct PythonRunOptions {
     /// Seconds a request may take before gunicorn kills the worker; the
     /// gateway waits slightly longer so the app's own limit fires first.
     pub timeout: Option<u16>,
+    /// CPU cores each worker may use; none (or 0) leaves the app unlimited.
+    /// Linux only: the supervisor on other systems has no CPU limit.
+    pub cores: Option<u16>,
 }
 
 pub const DEFAULT_PYTHON_TIMEOUT: u16 = 30;
@@ -98,6 +102,19 @@ impl PythonRunOptions {
     /// How long the gateway waits for the app's response head.
     pub fn proxy_timeout(&self) -> Duration {
         Duration::from_secs(u64::from(self.timeout_seconds()) + 5)
+    }
+}
+
+/// The unit's CPU limit line. systemd limits the service as a whole, so it
+/// gets every worker's cores together (100% is one core), and whatever the
+/// workers start (ffmpeg, a thread pool) counts towards it too.
+fn cpu_quota_line(options: PythonRunOptions) -> String {
+    match options.cores {
+        Some(cores) if cores > 0 => {
+            let cores = u32::from(cores.min(MAX_PYTHON_CORES)) * u32::from(worker_count(options.workers));
+            format!("CPUQuota={}%\n", cores * 100)
+        }
+        _ => String::new(),
     }
 }
 
@@ -455,7 +472,7 @@ fn ensure_unit_provisioned(
          Environment=FLASK_DEBUG={flask_debug}\n\
          Environment=\"GUNICORN_CMD_ARGS={gunicorn_cmd_args}\"\n\
          ExecStart={exec_start}\n\
-         LimitNOFILE=65536\n\
+         {cpu_quota}LimitNOFILE=65536\n\
          Restart=always\n\
          RestartSec=3\n\
          StandardOutput=journal\n\
@@ -464,6 +481,7 @@ fn ensure_unit_provisioned(
          [Install]\n\
          WantedBy=multi-user.target\n",
         workdir = app_dir.display(),
+        cpu_quota = cpu_quota_line(options),
         // So a custom start command's `python`/`pip` is the venv's.
         venv = venv_path.display(),
         // Tuning goes through the environment so it also reaches gunicorn
@@ -971,6 +989,17 @@ mod tests {
     }
 
     #[test]
+    fn the_cpu_quota_covers_every_workers_cores() {
+        let line = |workers, cores| cpu_quota_line(PythonRunOptions { workers, cores, ..Default::default() });
+        assert_eq!(line(Some(1), Some(1)), "CPUQuota=100%\n");
+        assert_eq!(line(Some(3), Some(2)), "CPUQuota=600%\n");
+        assert_eq!(line(None, Some(1)), "CPUQuota=400%\n");
+        assert_eq!(line(Some(3), None), "");
+        assert_eq!(line(Some(3), Some(0)), "");
+        assert_eq!(line(Some(1), Some(u16::MAX)), "CPUQuota=6400%\n");
+    }
+
+    #[test]
     fn detects_asgi_frameworks_in_requirements() {
         let dir = std::env::temp_dir().join(format!("drust-asgi-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
@@ -1049,7 +1078,7 @@ mod tests {
             entry_module: Some("app:app"),
             start_command,
             asgi,
-            options: PythonRunOptions { workers: Some(3), development, timeout: None },
+            options: PythonRunOptions { workers: Some(3), development, timeout: None, cores: None },
             port: 8123,
         };
         supervised_unit_for(Os::Windows, &app, Some(std::ffi::OsStr::new(r"C:\Windows\system32"))).unwrap()

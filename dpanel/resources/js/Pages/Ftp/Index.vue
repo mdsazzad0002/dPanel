@@ -15,7 +15,7 @@ const props = defineProps({
 });
 const page = usePage();
 const { panelRoute, requestJson } = usePanelApi();
-const { locale } = useI18n();
+const { t, locale } = useI18n();
 
 const websiteIds = computed(() => new Set(props.websites.map((site) => String(site.id))));
 const rows = ref([...(props.accounts || [])]);

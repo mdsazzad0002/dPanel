@@ -1,6 +1,10 @@
 //! CPU, memory and disk limits per account. `docs/roadmap/platform-spec.md` sections
 //! 6.6 and 6.7. Linux has both (P2, P4); J2, J3, K2 and K3 bring the rest.
 
+use std::{path::Path, time::Instant};
+
+use serde::Serialize;
+
 use super::{PlatformError, capabilities::Capability, fs::OwnerId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,10 +54,44 @@ pub fn valid_group(group: &str) -> bool {
         && group[1..].bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// One folder or file directly inside the folder a breakdown is of.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DiskEntry {
+    pub name: String,
+    pub is_dir: bool,
+    pub bytes: u64,
+    pub files: u64,
+    /// Unix seconds.
+    pub modified_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LargeFile {
+    /// Relative to the account's home.
+    pub path: String,
+    pub bytes: u64,
+    pub modified_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DiskBreakdown {
+    pub bytes: u64,
+    pub files: u64,
+    /// `false` when the time ran out, so the sizes are lower than they are.
+    pub complete: bool,
+    pub entries: Vec<DiskEntry>,
+    /// The smallest entries of a very full folder are only counted.
+    pub hidden_entries: usize,
+    pub hidden_bytes: u64,
+    pub largest_files: Vec<LargeFile>,
+}
+
 pub trait DiskQuota: Send + Sync + std::fmt::Debug {
     fn level(&self) -> LimitLevel;
     fn set(&self, owner: &OwnerId, limit_mb: u64) -> Result<(), PlatformError>;
     fn usage_mb(&self, owner: &OwnerId) -> Result<u64, PlatformError>;
+    /// What `relative`, a folder inside `home`, holds of the owner's files.
+    fn breakdown(&self, home: &Path, relative: &str, owner: &OwnerId, deadline: Instant) -> Result<DiskBreakdown, PlatformError>;
     fn clear(&self, owner: &OwnerId) -> Result<(), PlatformError>;
 }
 
@@ -101,6 +139,10 @@ impl DiskQuota for NoLimits {
     }
 
     fn usage_mb(&self, _owner: &OwnerId) -> Result<u64, PlatformError> {
+        no_quota()
+    }
+
+    fn breakdown(&self, _home: &Path, _relative: &str, _owner: &OwnerId, _deadline: Instant) -> Result<DiskBreakdown, PlatformError> {
         no_quota()
     }
 

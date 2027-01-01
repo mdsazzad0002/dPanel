@@ -70,7 +70,7 @@ const field = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 t
             <div class="grid gap-4 sm:grid-cols-2">
                 <label class="block text-xs text-slate-500">{{ t('branding.color') }}
                     <div class="flex items-center gap-2">
-                        <input v-model="form.primary_color" type="color" class="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 dark:border-slate-700" />
+                        <input :value="form.primary_color || '#2563eb'" type="color" @input="form.primary_color = $event.target.value" class="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 dark:border-slate-700" />
                         <input v-model="form.primary_color" type="text" placeholder="#2563eb" pattern="#[0-9a-fA-F]{6}" :class="field" />
                     </div>
                 </label>

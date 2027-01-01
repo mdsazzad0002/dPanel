@@ -129,77 +129,79 @@ const formatDate = (value) => (value ? new Date(value).toLocaleString() : '—')
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="scan in scans" :key="scan.id" :class="selected.has(scan.id) ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''" class="border-t border-slate-200 align-top dark:border-slate-800">
-                        <td class="px-3 py-2">
-                            <input
-                                type="checkbox"
-                                :checked="selected.has(scan.id)"
-                                :disabled="!selectable(scan)"
-                                :title="scan.protected ? t('security.scanHistory.protected') : (selectable(scan) ? '' : t('security.scanHistory.stillRunning'))"
-                                class="rounded border-slate-300 disabled:opacity-40 dark:border-slate-600"
-                                @change="toggle(scan.id)"
-                            >
-                        </td>
-                        <td class="px-3 py-2">
-                            {{ scan.target }}
-                            <span v-if="scan.protected" class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('security.scanHistory.latest') }}</span>
-                        </td>
-                        <td class="px-3 py-2 capitalize">{{ t(`security.common.scanTypes.${scan.scan_type}`) }}</td>
-                        <td class="px-3 py-2">
-                            <span class="capitalize" :class="{ 'text-red-600': scan.status === 'failed', 'text-emerald-600': scan.status === 'completed', 'text-amber-600': ['queued', 'running'].includes(scan.status) }">{{ t(`security.common.scanStatus.${scan.status}`) }}</span>
-                            <p v-if="scan.error" class="max-w-xs text-xs text-red-600">{{ scan.error }}</p>
-                            <p v-else-if="scan.clamav?.error" class="max-w-xs text-xs text-amber-600">ClamAV: {{ scan.clamav.error }}</p>
-                            <p v-if="scan.truncated" class="text-xs text-amber-600">{{ t('security.scanHistory.truncated') }}</p>
-                        </td>
-                        <td class="px-3 py-2">
-                            {{ scan.files_scanned }}
-                            <button
-                                v-if="scan.file_findings_count > 0"
-                                type="button"
-                                class="mt-1 block whitespace-nowrap text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                                @click="toggleFiles(scan)"
-                            >
-                                {{ expandedScan === scan.id ? t('security.scanHistory.hideFiles') : t('security.scanHistory.viewFiles', { count: scan.file_findings_count }) }}
-                            </button>
-                        </td>
-                        <td class="px-3 py-2">{{ scan.threats_found }}</td>
-                        <td class="px-3 py-2">{{ scan.risk_score ?? '—' }}</td>
-                        <td class="px-3 py-2 text-xs">{{ formatDate(scan.completed_at) }}</td>
-                    </tr>
-                    <tr v-if="expandedScan === scan.id" class="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40">
-                        <td colspan="8" class="px-4 py-4">
-                            <p v-if="filesLoading" role="status" class="text-sm text-slate-500">{{ t('security.scanHistory.loadingFiles') }}</p>
-                            <p v-else-if="filesError" class="text-sm text-red-600 dark:text-red-400">{{ filesError }}</p>
-                            <p v-else-if="scanFileFindings.length === 0" class="text-sm text-slate-500">{{ t('security.scanHistory.noFileFindings') }}</p>
-                            <ul v-else class="space-y-2">
-                                <li v-for="finding in scanFileFindings" :key="finding.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                                    <span class="font-medium">{{ finding.title }}</span>
-                                    <code class="min-w-0 flex-1 break-all text-xs text-slate-500">{{ finding.file_path }}<span v-if="finding.line_number">:{{ finding.line_number }}</span></code>
-                                    <template v-if="finding.file_available">
-                                        <a
-                                            :href="scanFileUrl(scan, finding)"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="whitespace-nowrap text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                                        >
-                                            {{ t('security.scanHistory.viewRawFile') }}
-                                        </a>
-                                        <a
-                                            v-if="isImage(finding.file_path)"
-                                            :href="scanFileUrl(scan, finding, true)"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="whitespace-nowrap text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                                        >
-                                            {{ t('security.scanHistory.viewImage') }}
-                                        </a>
-                                    </template>
-                                    <span v-else class="whitespace-nowrap text-xs text-slate-400">{{ t('security.scanHistory.fileUnavailable') }}</span>
-                                </li>
-                            </ul>
-                            <p v-if="filesTruncated" class="mt-2 text-xs text-amber-700 dark:text-amber-300">{{ t('security.scanHistory.filesTruncated') }}</p>
-                        </td>
-                    </tr>
+                    <template v-for="scan in scans" :key="scan.id">
+                        <tr :class="selected.has(scan.id) ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''" class="border-t border-slate-200 align-top dark:border-slate-800">
+                            <td class="px-3 py-2">
+                                <input
+                                    type="checkbox"
+                                    :checked="selected.has(scan.id)"
+                                    :disabled="!selectable(scan)"
+                                    :title="scan.protected ? t('security.scanHistory.protected') : (selectable(scan) ? '' : t('security.scanHistory.stillRunning'))"
+                                    class="rounded border-slate-300 disabled:opacity-40 dark:border-slate-600"
+                                    @change="toggle(scan.id)"
+                                >
+                            </td>
+                            <td class="px-3 py-2">
+                                {{ scan.target }}
+                                <span v-if="scan.protected" class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ t('security.scanHistory.latest') }}</span>
+                            </td>
+                            <td class="px-3 py-2 capitalize">{{ t(`security.common.scanTypes.${scan.scan_type}`) }}</td>
+                            <td class="px-3 py-2">
+                                <span class="capitalize" :class="{ 'text-red-600': scan.status === 'failed', 'text-emerald-600': scan.status === 'completed', 'text-amber-600': ['queued', 'running'].includes(scan.status) }">{{ t(`security.common.scanStatus.${scan.status}`) }}</span>
+                                <p v-if="scan.error" class="max-w-xs text-xs text-red-600">{{ scan.error }}</p>
+                                <p v-else-if="scan.clamav?.error" class="max-w-xs text-xs text-amber-600">ClamAV: {{ scan.clamav.error }}</p>
+                                <p v-if="scan.truncated" class="text-xs text-amber-600">{{ t('security.scanHistory.truncated') }}</p>
+                            </td>
+                            <td class="px-3 py-2">
+                                {{ scan.files_scanned }}
+                                <button
+                                    v-if="scan.file_findings_count > 0"
+                                    type="button"
+                                    class="mt-1 block whitespace-nowrap text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                                    @click="toggleFiles(scan)"
+                                >
+                                    {{ expandedScan === scan.id ? t('security.scanHistory.hideFiles') : t('security.scanHistory.viewFiles', { count: scan.file_findings_count }) }}
+                                </button>
+                            </td>
+                            <td class="px-3 py-2">{{ scan.threats_found }}</td>
+                            <td class="px-3 py-2">{{ scan.risk_score ?? '—' }}</td>
+                            <td class="px-3 py-2 text-xs">{{ formatDate(scan.completed_at) }}</td>
+                        </tr>
+                        <tr v-if="expandedScan === scan.id" class="border-t border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40">
+                            <td colspan="8" class="px-4 py-4">
+                                <p v-if="filesLoading" role="status" class="text-sm text-slate-500">{{ t('security.scanHistory.loadingFiles') }}</p>
+                                <p v-else-if="filesError" class="text-sm text-red-600 dark:text-red-400">{{ filesError }}</p>
+                                <p v-else-if="scanFileFindings.length === 0" class="text-sm text-slate-500">{{ t('security.scanHistory.noFileFindings') }}</p>
+                                <ul v-else class="space-y-2">
+                                    <li v-for="finding in scanFileFindings" :key="finding.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                                        <span class="font-medium">{{ finding.title }}</span>
+                                        <code class="min-w-0 flex-1 break-all text-xs text-slate-500">{{ finding.file_path }}<span v-if="finding.line_number">:{{ finding.line_number }}</span></code>
+                                        <template v-if="finding.file_available">
+                                            <a
+                                                :href="scanFileUrl(scan, finding)"
+                                                target="_blank"
+                                                rel="noopener"
+                                                class="whitespace-nowrap text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                                            >
+                                                {{ t('security.scanHistory.viewRawFile') }}
+                                            </a>
+                                            <a
+                                                v-if="isImage(finding.file_path)"
+                                                :href="scanFileUrl(scan, finding, true)"
+                                                target="_blank"
+                                                rel="noopener"
+                                                class="whitespace-nowrap text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                                            >
+                                                {{ t('security.scanHistory.viewImage') }}
+                                            </a>
+                                        </template>
+                                        <span v-else class="whitespace-nowrap text-xs text-slate-400">{{ t('security.scanHistory.fileUnavailable') }}</span>
+                                    </li>
+                                </ul>
+                                <p v-if="filesTruncated" class="mt-2 text-xs text-amber-700 dark:text-amber-300">{{ t('security.scanHistory.filesTruncated') }}</p>
+                            </td>
+                        </tr>
+                    </template>
                     <tr v-if="scans.length === 0">
                         <td colspan="8" class="px-3 py-4 text-center text-slate-500">{{ t('security.scanHistory.empty') }}</td>
                     </tr>

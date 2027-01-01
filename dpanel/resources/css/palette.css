@@ -1,0 +1,89 @@
+/* Panel palette, read by tailwind.config.js as "R G B" channels.
+   Light mode is softened: off-white surfaces, calmer blues, darker muted text.
+   Dark mode keeps Tailwind's own values. --c-surface is bg-white only, so
+   text-white stays pure white. */
+:root {
+    --c-surface: 251 252 253;
+    --c-field: 251 252 253;
+    --c-slate-50: 244 246 249;
+    --c-slate-100: 235 239 244;
+    --c-slate-200: 221 227 235;
+    --c-slate-300: 200 209 220;
+    --c-slate-400: 122 135 154;
+    --c-slate-500: 91 104 124;
+    --c-slate-600: 70 82 101;
+    --c-slate-700: 52 63 81;
+    --c-slate-800: 37 47 64;
+    --c-slate-900: 26 35 51;
+    --c-slate-950: 15 21 34;
+    --c-blue-50: 238 243 252;
+    --c-blue-100: 222 232 249;
+    --c-blue-200: 195 212 243;
+    --c-blue-300: 154 181 232;
+    --c-blue-400: 108 147 224;
+    --c-blue-500: 74 122 214;
+    --c-blue-600: 50 97 196;
+    --c-blue-700: 40 79 166;
+    --c-blue-800: 35 66 135;
+    --c-blue-900: 32 56 109;
+    --c-blue-950: 22 36 71;
+    --c-indigo-50: 241 241 251;
+    --c-indigo-100: 229 229 247;
+    --c-indigo-200: 208 208 240;
+    --c-indigo-300: 176 176 227;
+    --c-indigo-400: 138 137 211;
+    --c-indigo-500: 108 106 196;
+    --c-indigo-600: 87 84 178;
+    --c-indigo-700: 72 69 151;
+    --c-indigo-800: 60 58 123;
+    --c-indigo-900: 51 50 99;
+    --c-indigo-950: 31 30 61;
+}
+
+.dark {
+    --c-surface: 255 255 255;
+    --c-field: 15 23 42;
+    --c-slate-50: 248 250 252;
+    --c-slate-100: 241 245 249;
+    --c-slate-200: 226 232 240;
+    --c-slate-300: 203 213 225;
+    --c-slate-400: 148 163 184;
+    --c-slate-500: 100 116 139;
+    --c-slate-600: 71 85 105;
+    --c-slate-700: 51 65 85;
+    --c-slate-800: 30 41 59;
+    --c-slate-900: 15 23 42;
+    --c-slate-950: 2 6 23;
+    --c-blue-50: 239 246 255;
+    --c-blue-100: 219 234 254;
+    --c-blue-200: 191 219 254;
+    --c-blue-300: 147 197 253;
+    --c-blue-400: 96 165 250;
+    --c-blue-500: 59 130 246;
+    --c-blue-600: 37 99 235;
+    --c-blue-700: 29 78 216;
+    --c-blue-800: 30 64 175;
+    --c-blue-900: 30 58 138;
+    --c-blue-950: 23 37 84;
+    --c-indigo-50: 238 242 255;
+    --c-indigo-100: 224 231 255;
+    --c-indigo-200: 199 210 254;
+    --c-indigo-300: 165 180 252;
+    --c-indigo-400: 129 140 248;
+    --c-indigo-500: 99 102 241;
+    --c-indigo-600: 79 70 229;
+    --c-indigo-700: 67 56 202;
+    --c-indigo-800: 55 48 163;
+    --c-indigo-900: 49 46 129;
+    --c-indigo-950: 30 27 75;
+}
+
+/* The forms plugin paints fields #fff, which hides the inherited light text in
+   dark mode. A bg-* utility on the field still wins. */
+@layer base {
+    [type='text'], input:where(:not([type])), [type='email'], [type='url'], [type='password'], [type='number'],
+    [type='date'], [type='datetime-local'], [type='month'], [type='search'], [type='tel'], [type='time'],
+    [type='week'], [multiple], textarea, select {
+        background-color: rgb(var(--c-field));
+    }
+}

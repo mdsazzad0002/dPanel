@@ -289,7 +289,7 @@ onUnmounted(() => window.clearInterval(pollTimer));
                 {{ page.props.flash.error }}
             </div>
 
-            <div class="flex justify-end gap-2">
+            <div class="flex flex-wrap gap-2 sm:justify-end">
                 <button
                     v-if="canOpenAllDatabases"
                     type="button"
@@ -419,7 +419,7 @@ onUnmounted(() => window.clearInterval(pollTimer));
             </section>
 
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <table class="min-w-full text-left text-sm">
+                <table class="sticky-actions min-w-full text-left text-sm">
                     <thead class="bg-slate-50 dark:bg-slate-800">
                         <tr>
                             <th class="w-10 px-4 py-3">
@@ -493,7 +493,7 @@ onUnmounted(() => window.clearInterval(pollTimer));
                             <td class="px-4 py-3">{{ formatDate(item.created_at) }}</td>
                             <td class="px-4 py-3">
                                 <div class="flex flex-col gap-2">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 whitespace-nowrap">
                                     <Link v-if="!isSqlite(item)" :href="panelRoute('databases.edit', { id: item.id })" class="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
                                         {{ t('databases.list.edit') }}
                                     </Link>

@@ -32,5 +32,37 @@
     },
     "meter": {
         "noLimit": "no limit"
+    },
+    "disk": {
+        "open": "Details",
+        "title": "Storage details",
+        "back": "Usage & Limits",
+        "measured": "Measured {time}",
+        "refresh": "Measure again",
+        "noWebsites": "This account has no website with files to measure.",
+        "home": "Home folder",
+        "folders": "Folders and files",
+        "name": "Name",
+        "size": "Size",
+        "share": "Share",
+        "files": "Files",
+        "modified": "Modified",
+        "empty": "No files of this account in this folder.",
+        "hidden": "{count} smaller items, not listed",
+        "largest": "Largest files here",
+        "noFiles": "No files.",
+        "incomplete": "Counting took too long and stopped, so the real sizes are larger. Open a folder to count only that one.",
+        "loading": "Counting files… a large folder can take up to a minute.",
+        "failed": "The folder could not be measured.",
+        "fileManager": "Open in File Manager",
+        "footnote": "Only files the website's own system user owns count, as in the quota. Databases and mail are not part of the disk figure. Sizes are kept for ten minutes; the total above comes from the hourly check, so the two can differ.",
+        "backToSite": "Manage website",
+        "siteFootnote": "Only files the website's own system user owns count. Websites on the same home folder share it, so go up a level to see all of it. Databases and mail are not included. Sizes are kept for ten minutes.",
+        "card": {
+            "site": "Website",
+            "user": "Whole user",
+            "calculate": "Calculate",
+            "all": "Open full storage page"
+        }
     }
 }

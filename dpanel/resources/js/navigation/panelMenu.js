@@ -159,7 +159,7 @@ export const buildPanelMenu = (userRoles = []) => [
             { label: t('nav.dockerVolumes'), hint: t('nav.dockerVolumesHint'), icon: 'VL', iconClass: 'bi bi-hdd-stack', routeName: 'docker.volumes', roles: ['admin'] },
         ],
     },
-    { section: 'Usage & Monitoring', label: t('nav.usageIndex'), hint: t('nav.usageIndexHint'), icon: 'UL', iconClass: 'bi bi-speedometer2', routeName: 'usage.index', color: 'rose' },
+    { section: 'Usage & Monitoring', label: t('nav.usageIndex'), hint: t('nav.usageIndexHint'), icon: 'UL', iconClass: 'bi bi-speedometer2', routeName: 'usage.index', activeRouteNames: ['usage.index', 'usage.disk'], color: 'rose' },
     { section: 'Usage & Monitoring', label: t('nav.bandwidthIndex'), hint: t('nav.bandwidthIndexHint'), icon: 'BW', iconClass: 'bi bi-bar-chart-line', routeName: 'bandwidth.index', activeRouteNames: ['bandwidth.index', 'dashboard.usage'], color: 'amber' },
     { section: 'Usage & Monitoring', label: t('nav.monitoringIndex'), hint: t('nav.monitoringIndexHint'), icon: 'MN', iconClass: 'bi bi-activity', routeName: 'monitoring.index', roles: ['admin', 'reseller'], permissions: ['view_monitoring'], color: 'orange' },
     { section: 'Security', label: t('nav.securityManager'), hint: t('nav.securityManagerHint'), icon: 'SC', iconClass: 'bi bi-shield-lock', routeName: 'security.manager', roles: ['admin', 'reseller'], permissions: ['manage_security'], color: 'red' },

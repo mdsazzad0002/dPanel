@@ -6,4 +6,5 @@ pub mod quota;
 pub mod slices;
 pub mod modsecurity;
 pub mod disk;
+pub mod disk_breakdown;
 pub mod net;

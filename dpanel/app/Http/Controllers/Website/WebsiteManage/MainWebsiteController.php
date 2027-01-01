@@ -33,7 +33,7 @@ use Inertia\Response;
 class MainWebsiteController extends Controller
 {
     /** A hostname, or a bare IPv4 address so a site can be served at http(s)://<ip>. */
-    private const DOMAIN_OR_IP_REGEX = '/^(?:(?=.{1,253}$)(?!-)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}|(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d))$/';
+    public const DOMAIN_OR_IP_REGEX = '/^(?:(?=.{1,253}$)(?!-)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}|(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d))$/';
 
     public function __construct(
         protected FilemanagerService $filemanagerService,

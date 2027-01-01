@@ -2042,7 +2042,21 @@ panel_dovecot_sql_first() {
   ' "$1"
 }
 
+# The SQL test for a mailbox that receives mail: an active one, or a suspended
+# one until accept_mail_until (logging in always needs an active one). Before
+# the panel's migration has added that column the longer test would make every
+# lookup fail, so it is used only when the column is there.
+# Usage: panel_mailbox_receives_sql HOST PORT DATABASE USER PASSWORD
+panel_mailbox_receives_sql() {
+  if MYSQL_PWD="$5" mysql -h "${1:-127.0.0.1}" -P "${2:-3306}" -u "$4" -N -e 'SELECT accept_mail_until FROM mailboxes LIMIT 0' "$3" >/dev/null 2>&1; then
+    printf '%s' "(status = 'active' OR (status = 'suspended' AND accept_mail_until > UTC_TIMESTAMP()))"
+  else
+    printf '%s' "status = 'active'"
+  fi
+}
+
 panel_configure_dovecot_sql() {
+  local receives
   local dpanel_env="${DPANEL_ENV_FILE:-${PANEL_APP_DIR:-/var/www/dpanel}/.env}"
   local auth_file=/etc/dovecot/conf.d/auth-dpanel.conf.ext
   local sql_file=/etc/dovecot/dpanel-sql.conf.ext
@@ -2058,6 +2072,8 @@ panel_configure_dovecot_sql() {
   db_user="$(sed -n 's/^DB_USERNAME=//p' "$dpanel_env" | tail -n1 | tr -d '"')"
   db_password="$(sed -n 's/^DB_PASSWORD=//p' "$dpanel_env" | tail -n1 | tr -d '"')"
   [[ -n "$db_name" && -n "$db_user" ]] || { panel_warn_log "DB settings missing in ${dpanel_env}; Dovecot SQL auth not configured."; return 1; }
+
+  receives="$(panel_mailbox_receives_sql "$db_host" "$db_port" "$db_name" "$db_user" "$db_password")"
 
   if [[ "$dovecot_version" == 2.4* ]]; then
     # Dovecot 2.4 requires named passdb/userdb sections with the connection inline.
@@ -2076,7 +2092,7 @@ passdb sql {
 }
 
 userdb sql {
-  query = SELECT mail_home AS home, CONCAT('maildir:', mail_home) AS mail, mail_uid AS uid, mail_gid AS gid, CONCAT('*:bytes=', quota_mb * 1048576) AS quota_rule FROM mailboxes WHERE email = '%{user}' AND status = 'active' LIMIT 1
+  query = SELECT mail_home AS home, CONCAT('maildir:', mail_home) AS mail, mail_uid AS uid, mail_gid AS gid, CONCAT('*:bytes=', quota_mb * 1048576) AS quota_rule FROM mailboxes WHERE email = '%{user}' AND ${receives} LIMIT 1
 }"
     # Retained as a marker for readiness checks and older tooling.
     sql_content=""
@@ -2095,7 +2111,7 @@ userdb {
 connect = host=${db_host:-127.0.0.1} port=${db_port:-3306} dbname=${db_name} user=${db_user} password=${db_password}
 default_pass_scheme = SHA512-CRYPT
 password_query = SELECT email AS user, password FROM mailboxes WHERE email = '%u' AND status = 'active' LIMIT 1
-user_query = SELECT mail_home AS home, CONCAT('maildir:', mail_home) AS mail, mail_uid AS uid, mail_gid AS gid, CONCAT('*:bytes=', quota_mb * 1048576) AS quota_rule FROM mailboxes WHERE email = '%u' AND status = 'active' LIMIT 1"
+user_query = SELECT mail_home AS home, CONCAT('maildir:', mail_home) AS mail, mail_uid AS uid, mail_gid AS gid, CONCAT('*:bytes=', quota_mb * 1048576) AS quota_rule FROM mailboxes WHERE email = '%u' AND ${receives} LIMIT 1"
   fi
 
   if [[ "$(cat "$auth_file" 2>/dev/null)" != "$auth_content" ]]; then
@@ -2185,6 +2201,9 @@ user = ${db_user}
 password = ${db_password}
 dbname = ${db_name}"
 
+  local receives
+  receives="$(panel_mailbox_receives_sql "$db_host" "$db_port" "$db_name" "$db_user" "$db_password")"
+
   # A mailbox with forwarding keeps its own copy and also sends one on; a
   # sandbox (test) mailbox only forwards to domains hosted here.
   # sandbox: mail from a sandbox mailbox to any other server is discarded
@@ -2194,12 +2213,12 @@ dbname = ${db_name}"
   # catch-all is the "@domain" key; Postfix tries it only when the full
   # address found nothing, so every mailbox answers with itself first, or a
   # catch-all would take mail meant for real mailboxes.
-  local legacy_domains="SELECT 1 FROM mailboxes WHERE domain = '%s' AND status = 'active' LIMIT 1"
+  local legacy_domains="SELECT 1 FROM mailboxes WHERE domain = '%s' AND ${receives} LIMIT 1"
   local legacy_aliases="SELECT CONCAT(email, ',', forwarding_to) FROM mailboxes WHERE email = '%s' AND status = 'active' AND forwarding_to <> '' AND (delivery_mode <> 'sandbox' OR SUBSTRING_INDEX(forwarding_to, '@', -1) IN (SELECT domain FROM mailboxes WHERE status = 'active')) LIMIT 1"
   for map in domains mailboxes aliases sandbox; do
     case "$map" in
-      domains) query="SELECT 1 FROM mailboxes WHERE domain = '%s' AND status = 'active' UNION ALL SELECT 1 FROM mail_forwarders WHERE domain = '%s' AND status = 'active' LIMIT 1" ;;
-      mailboxes) query="SELECT 1 FROM mailboxes WHERE email = '%s' AND status = 'active' LIMIT 1" ;;
+      domains) query="SELECT 1 FROM mailboxes WHERE domain = '%s' AND ${receives} UNION ALL SELECT 1 FROM mail_forwarders WHERE domain = '%s' AND status = 'active' LIMIT 1" ;;
+      mailboxes) query="SELECT 1 FROM mailboxes WHERE email = '%s' AND ${receives} LIMIT 1" ;;
       aliases) query="SELECT CASE WHEN status = 'active' AND forwarding_to <> '' AND (delivery_mode <> 'sandbox' OR SUBSTRING_INDEX(forwarding_to, '@', -1) IN (SELECT domain FROM mailboxes WHERE status = 'active')) THEN CONCAT(email, ',', forwarding_to) ELSE email END FROM mailboxes WHERE email = '%s' UNION ALL SELECT destinations FROM mail_forwarders WHERE address = '%s' AND status = 'active' UNION ALL SELECT catch_all_to FROM mail_domains WHERE CONCAT('@', domain) = '%s' AND status = 'active' AND catch_all_to <> '' LIMIT 1" ;;
       sandbox) query="SELECT 'discard:dpanel-sandbox' FROM mailboxes WHERE email = '%s' AND delivery_mode = 'sandbox' LIMIT 1" ;;
     esac

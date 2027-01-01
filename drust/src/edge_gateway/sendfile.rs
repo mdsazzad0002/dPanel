@@ -107,19 +107,18 @@ pub(super) fn allowed_file(requested: &str, owner: &str) -> Option<PathBuf> {
 }
 
 /// Files root or another user left in the home stay out of reach, as they
-/// would for the site's own PHP.
-#[cfg(unix)]
+/// would for the site's own PHP. Where files have no owners drust can read
+/// (Windows), the home folder check above is the only limit.
 fn owned_like(file: &Path, home: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    match (std::fs::metadata(file), std::fs::metadata(home)) {
-        (Ok(file), Ok(home)) => file.uid() == home.uid(),
+    let (Ok(file), Ok(home)) = (std::fs::metadata(file), std::fs::metadata(home)) else {
+        return false;
+    };
+    let files = platform::files();
+    match (files.owner(&file), files.owner(&home)) {
+        (Ok(file), Ok(home)) => file.uid == home.uid,
+        (Err(platform::PlatformError::Unsupported { .. }), _) | (_, Err(platform::PlatformError::Unsupported { .. })) => true,
         _ => false,
     }
-}
-
-#[cfg(not(unix))]
-fn owned_like(_file: &Path, _home: &Path) -> bool {
-    true
 }
 
 /// PHP headers the gateway's own file response must keep: the ones the app

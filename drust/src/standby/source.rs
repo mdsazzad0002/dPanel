@@ -8,7 +8,7 @@
 
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use serde::{Deserialize, Serialize};
@@ -18,8 +18,11 @@ use super::{Database, Store, check_databases, check_id, check_owner, config, now
 use crate::{app, platform::{self, account::{AccountGroup, AccountSpec, NO_LOGIN_SHELL}, fs::FileMode}};
 
 const ACCOUNT: &str = "dpanel-standby";
-/// Readable by sshd as the account; holds public keys only.
-const ACCOUNT_HOME: &str = "/var/lib/dpanel-standby";
+/// The account's home (`platform::Paths::service_home`): readable by sshd as
+/// the account; holds public keys only.
+fn account_home() -> PathBuf {
+    platform::paths().service_home(ACCOUNT)
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct Source {
@@ -288,7 +291,7 @@ fn free_port() -> Result<u16, String> {
 fn host_keys() -> Vec<String> {
     ["ed25519", "ecdsa", "rsa"]
         .iter()
-        .filter_map(|kind| fs::read_to_string(format!("/etc/ssh/ssh_host_{kind}_key.pub")).ok())
+        .filter_map(|kind| fs::read_to_string(platform::paths().ssh_dir().join(format!("ssh_host_{kind}_key.pub"))).ok())
         .filter_map(|line| {
             let mut parts = line.split_whitespace();
             Some(format!("{} {}", parts.next()?, parts.next()?))
@@ -301,7 +304,8 @@ fn publish(store: &Store) -> Result<(), String> {
     let sources: Vec<Source> = store.list::<Source>("sources").into_iter().filter(|source| !source.public_key.is_empty()).collect();
     let accounts = platform::accounts();
     let exists = accounts.exists(ACCOUNT).map_err(|error| error.to_string())?;
-    let home = Path::new(ACCOUNT_HOME);
+    let home_dir = account_home();
+    let home = home_dir.as_path();
     if !exists {
         if sources.is_empty() {
             return Ok(());
@@ -353,7 +357,7 @@ fn authorized_keys(sources: &[Source], mysql_port: u16, rsync_port: u16) -> Stri
     let mut text = String::from("# Managed by dPanel: standby copies of websites. Changes are overwritten.\n");
     for source in sources {
         text.push_str(&format!(
-            "restrict,port-forwarding,command=\"/bin/false\",permitopen=\"127.0.0.1:{mysql_port}\",permitopen=\"127.0.0.1:{rsync_port}\" {} standby-{}\n",
+            "restrict,port-forwarding,command=\"{NO_LOGIN_SHELL}\",permitopen=\"127.0.0.1:{mysql_port}\",permitopen=\"127.0.0.1:{rsync_port}\" {} standby-{}\n",
             source.public_key, source.id
         ));
     }
@@ -402,7 +406,7 @@ mod tests {
     fn a_key_may_only_forward_to_the_two_local_ports() {
         let text = authorized_keys(&[source()], 3306, 40001);
         let line = text.lines().nth(1).unwrap();
-        assert!(line.starts_with("restrict,port-forwarding,command=\"/bin/false\","), "{line}");
+        assert!(line.starts_with("restrict,port-forwarding,command=\"/usr/sbin/nologin\","), "{line}");
         assert!(line.contains("permitopen=\"127.0.0.1:3306\",permitopen=\"127.0.0.1:40001\" ssh-ed25519 AAAA "), "{line}");
     }
 

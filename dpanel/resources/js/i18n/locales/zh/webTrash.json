@@ -37,5 +37,11 @@
     "clear": "清理",
     "refreshOne": "刷新此账户",
     "clearAll": "全部清理",
-    "noMatch": "没有账户匹配这些筛选条件。"
+    "noMatch": "没有账户匹配这些筛选条件。",
+    "logs": {
+        "title": "建议：大型日志文件",
+        "hint": "public_html/storage/logs 中超过 30 MB 的日志文件。不计入总计，也不包含在“全部清理”中。",
+        "delete": "删除（{size}）",
+        "confirm": "永久删除 {domain} 的 {files}（{size}）？此操作无法撤销。"
+    }
 }

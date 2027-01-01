@@ -104,6 +104,8 @@ const onDrop = (targetId) => {
             <DashboardHeader :user-name="user.name ?? ''" />
         </template>
 
+        <div v-if="page.props.flash?.error" role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-500/10 dark:text-red-400">{{ page.props.flash.error }}</div>
+
         <!--
             Below xl: one column ordered quick access → overview → tools → statistics → services.
             xl+: quick access across the full width, then tool sections on the left and
@@ -118,7 +120,7 @@ const onDrop = (targetId) => {
             class="mb-4 flex flex-wrap items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
         >
             <i class="bi bi-envelope-exclamation mt-0.5 text-xl" aria-hidden="true"></i>
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 basis-56">
                 <p class="font-semibold">{{ systemMailWarning.source === 'system' ? t('dashboard.mailBroken') : t('dashboard.mailMissing') }}</p>
                 <p class="mt-0.5 text-sm">
                     {{ t('dashboard.mailWhy') }}
@@ -127,7 +129,7 @@ const onDrop = (targetId) => {
             </div>
             <Link
                 :href="panelRoute('emails.system-mail')"
-                class="shrink-0 rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700"
+                class="w-full shrink-0 rounded-lg bg-amber-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-amber-700 sm:w-auto"
             >
                 {{ systemMailWarning.source === 'system' ? t('dashboard.mailFix') : t('dashboard.mailSetUp') }}
             </Link>

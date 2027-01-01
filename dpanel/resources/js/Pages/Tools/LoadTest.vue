@@ -90,7 +90,7 @@ const run = async () => {
                                 <option value="https">https://</option>
                                 <option value="http">http://</option>
                             </select>
-                            <div class="flex-1">
+                            <div class="min-w-0 flex-1">
                                 <SearchableSelect
                                     v-model="domain"
                                     :options="domainOptions"

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** A Node.js or Python app run by systemd from a folder in a site owner's home. */
 class AppProject extends Model
 {
+    public const MAX_PYTHON_CORES = 64;
+
     public const RUNTIMES = ['node', 'python', 'rust'];
 
     protected $fillable = [
@@ -22,6 +24,7 @@ class AppProject extends Model
         'version',
         'port',
         'python_workers',
+        'python_cores',
         'python_mode',
         'python_timeout',
         'status',
@@ -32,6 +35,7 @@ class AppProject extends Model
     protected $casts = [
         'port' => 'integer',
         'python_workers' => 'integer',
+        'python_cores' => 'integer',
         'python_timeout' => 'integer',
     ];
 
@@ -105,6 +109,7 @@ class AppProject extends Model
             'version' => $this->version,
             'port' => $this->port,
             'python_workers' => $this->python_workers,
+            'python_cores' => $this->python_cores,
             'python_mode' => $this->python_mode,
             'python_timeout' => $this->python_timeout,
             'status' => $this->status,

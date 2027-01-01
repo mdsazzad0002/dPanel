@@ -2,6 +2,7 @@
 
 namespace App\Services\Platform;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -18,9 +19,13 @@ class SiteLogClient
             throw new \RuntimeException('drust execution API is not configured.');
         }
 
-        $response = Http::acceptJson()->timeout(30)
-            ->withToken(trim((string) config('dpanel.execution_api_token', '')))
-            ->get(rtrim($baseUrl, '/').'/sites/logs', ['kind' => $kind, 'domain' => $domain, 'owner' => $owner, 'lines' => $lines]);
+        try {
+            $response = Http::acceptJson()->timeout(30)
+                ->withToken(trim((string) config('dpanel.execution_api_token', '')))
+                ->get(rtrim($baseUrl, '/').'/sites/logs', ['kind' => $kind, 'domain' => $domain, 'owner' => $owner, 'lines' => $lines]);
+        } catch (ConnectionException $e) {
+            throw new \RuntimeException('drust is not reachable. Check that its service is running.', 0, $e);
+        }
 
         $json = $response->json();
         if (! $response->successful() || ! is_array($json) || ! (bool) ($json['success'] ?? false)) {

@@ -34,7 +34,7 @@ const badge = (status) => badges[status] || ['stopped', 'bg-slate-100 text-slate
 
         <dl class="grid grid-cols-3 gap-2 px-4 py-3 text-xs">
             <div><dt class="text-slate-500 dark:text-slate-400">{{ t('pythonApps.card.port') }}</dt><dd class="font-mono">{{ app.port }}</dd></div>
-            <div><dt class="text-slate-500 dark:text-slate-400">Python</dt><dd>{{ app.version || t('pythonApps.card.default') }} · {{ t('pythonApps.card.workers', { n: app.python_workers || 4 }) }}</dd></div>
+            <div><dt class="text-slate-500 dark:text-slate-400">Python</dt><dd>{{ app.version || t('pythonApps.card.default') }} · {{ t('pythonApps.card.workers', { n: app.python_workers || 4 }) }}<template v-if="app.python_cores"> · {{ t('pythonApps.card.cores', { n: app.python_cores }) }}</template></dd></div>
             <div><dt class="text-slate-500 dark:text-slate-400">{{ t('pythonApps.card.user') }}</dt><dd class="truncate">{{ app.site_owner }}</dd></div>
             <div class="col-span-3"><dt class="text-slate-500 dark:text-slate-400">{{ t('pythonApps.card.runs') }}</dt><dd class="truncate font-mono">{{ app.start_command || `gunicorn ${app.entry_file}` }}</dd></div>
         </dl>

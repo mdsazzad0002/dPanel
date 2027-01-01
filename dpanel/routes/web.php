@@ -289,8 +289,9 @@ Route::prefix('dpt{token}')
             ->name('dashboard.usage');
         Route::get('/bandwidth', [BandwidthController::class, 'index'])
             ->name('bandwidth.index');
+        // Opens for every role: an admin or reseller is sent to the dashboard instead of a 403.
+        Route::get('/shared-access', [SiteShareController::class, 'index'])->name('shares.index');
         Route::middleware('role:general|general_user')->group(function (): void {
-            Route::get('/shared-access', [SiteShareController::class, 'index'])->name('shares.index');
             Route::post('/shared-access', [SiteShareController::class, 'store'])->middleware('throttle:20,1')->name('shares.store');
             Route::patch('/shared-access/{share}', [SiteShareController::class, 'update'])->middleware('throttle:60,1')->name('shares.update');
             Route::delete('/shared-access/{share}', [SiteShareController::class, 'destroy'])->name('shares.destroy');
@@ -300,6 +301,11 @@ Route::prefix('dpt{token}')
         Route::get('/usage/{id}/history', [UsageController::class, 'history'])
             ->middleware('throttle:60,1')
             ->name('usage.history');
+        Route::get('/usage/{id}/disk', [UsageController::class, 'disk'])
+            ->name('usage.disk');
+        Route::get('/usage/{id}/disk/{owner}', [UsageController::class, 'diskFolder'])
+            ->middleware('throttle:60,1')
+            ->name('usage.disk.folder');
 
         Route::get('/billing', [BillingSystemController::class, 'index'])
             ->middleware('role:admin|superadmin')
@@ -841,6 +847,10 @@ Route::prefix('dpt{token}')
             Route::patch('/backups/settings', [BackupController::class, 'updateSettings'])
                 ->middleware('role_or_permission:admin|reseller|manage_backups')
                 ->name('backups.settings.update');
+            Route::get('/backups/restores/{restoreId}/status', [BackupController::class, 'restoreStatus'])
+                ->middleware('role_or_permission:admin|reseller|manage_backups')
+                ->whereUuid('restoreId')
+                ->name('backups.restore.status');
             Route::get('/backups/{run}/fetch/{encoded}', [BackupController::class, 'downloadEncoded'])
                 ->middleware('role_or_permission:admin|reseller|manage_backups')
                 ->where('run', '[0-9]{8}_[0-9]{6}')
@@ -890,6 +900,9 @@ Route::prefix('dpt{token}')
             Route::delete('/web-trash/{id}', [WebTrashController::class, 'clear'])
                 ->middleware('role_or_permission:admin|reseller|manage_websites')
                 ->name('web-trash.clear');
+            Route::delete('/web-trash/{id}/logs', [WebTrashController::class, 'deleteLogs'])
+                ->middleware('role_or_permission:admin|reseller|manage_websites')
+                ->name('web-trash.logs.destroy');
             Route::get('/monitoring', [MonitoringController::class, 'index'])
                 ->middleware('role:admin|reseller')
                 ->name('monitoring.index');

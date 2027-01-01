@@ -4,7 +4,8 @@
 # 1. `cfg` on an OS (target_os, target_family, unix, windows) anywhere else
 #    fails outright.
 # 2. A Linux system path literal ("/etc/...", "/home/...", ...) in non-test
-#    code elsewhere may not grow: each file may hold at most the count in
+#    code elsewhere (a file's `#[cfg(test)]` part and whole `tests.rs`
+#    modules are test code) may not grow: each file may hold at most the count in
 #    platform-guard-baseline.txt. Lower a count when you remove paths
 #    (`--update` rewrites the file); never raise one to make CI pass.
 # 3. A direct chown/chmod (process, PermissionsExt, std/nix/libc call)
@@ -45,7 +46,7 @@ count_paths() {
 # llm/ is the separate drust-llm binary (feature `llm`, Linux servers only):
 # it does not link drust's platform layer, and its /proc reads fall back
 # where /proc is missing.
-current="$(find . -name '*.rs' -not -path './platform/*' -not -path './llm/*' | sed 's|^\./||' | sort | while read -r file; do
+current="$(find . -name '*.rs' -not -name 'tests.rs' -not -path './platform/*' -not -path './llm/*' | sed 's|^\./||' | sort | while read -r file; do
     n="$(count_paths "$file")"
     if [ "$n" -gt 0 ]; then
         printf '%s %s\n' "$n" "$file"

@@ -7,6 +7,8 @@ import { computed, reactive, ref, watch } from 'vue';
 import SslBadgeMenu from '@/Pages/Websites/components/SslBadgeMenu.vue';
 import SiteFavicon from '@/Pages/Websites/components/SiteFavicon.vue';
 import BulkDownloadPanel from '@/Pages/Websites/components/bulk-download/BulkDownloadPanel.vue';
+import WebsiteFilterChips from '@/Pages/Websites/components/WebsiteFilterChips.vue';
+import { useWebsiteFilters } from '@/Pages/Websites/composables/useWebsiteFilters';
 import DeleteWebsiteModal from '@/Pages/Websites/components/DeleteWebsiteModal.vue';
 import FloatingTaskQueue from '@/Components/FloatingTaskQueue.vue';
 import { isTaskActive, useTaskQueue } from '@/composables/useTaskQueue';
@@ -89,6 +91,10 @@ const normalizedRequests = computed(() => websiteRequests.value.map((item) => ({
 
 const aliasTypes = ['alis', 'alias'];
 
+const { activeFilter, filterChips, matchesFilter } = useWebsiteFilters(computed(
+    () => normalizedRequests.value.filter((item) => !aliasTypes.includes(String(item.type ?? '').toLowerCase())),
+));
+
 const groupedWebsites = computed(() => {
     const needle = search.value.trim().toLowerCase();
     const matchesSearch = (item) => {
@@ -124,6 +130,7 @@ const groupedWebsites = computed(() => {
         .filter((item) => {
             const status = String(item.status ?? '').toLowerCase();
             if (statusFilter.value !== 'all' && status !== statusFilter.value) return false;
+            if (!matchesFilter(item)) return false;
             if (item.aliases.length > 0) return true;
             return matchesSearch(item);
         });
@@ -159,7 +166,7 @@ const stats = computed(() => {
     };
 });
 
-watch([search, statusFilter], () => { currentPage.value = 1; });
+watch([search, statusFilter, activeFilter], () => { currentPage.value = 1; });
 
 // Bulk download selection. The system website (id 1) is the panel itself and can't be exported.
 const selectedIds = reactive(new Set());
@@ -610,7 +617,7 @@ const saveOwnership = async () => {
                     <div class="flex items-center justify-between">
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ t('websites.status.live') }}</p>
                         <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-500/15">
-                            <svg viewBox="0 0 24 24" class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
+                            <svg viewBox="0 0 24 24" class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
                         </div>
                     </div>
                     <p class="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ stats.live }}</p>
@@ -619,7 +626,7 @@ const saveOwnership = async () => {
                     <div class="flex items-center justify-between">
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ t('websites.status.disabled') }}</p>
                         <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-100 dark:bg-red-500/15">
-                            <svg viewBox="0 0 24 24" class="h-4 w-4 text-red-600 dark:text-red-400" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z" /></svg>
+                            <svg viewBox="0 0 24 24" class="h-4 w-4 text-red-600 dark:text-red-400" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z" /></svg>
                         </div>
                     </div>
                     <p class="mt-2 text-2xl font-bold text-red-600 dark:text-red-400">{{ stats.disabled }}</p>
@@ -670,6 +677,8 @@ const saveOwnership = async () => {
                 </div>
             </div>
 
+            <WebsiteFilterChips v-model="activeFilter" :chips="filterChips" />
+
             <!-- Websites: one bordered table, a row per website, no gap between groups -->
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-[color:var(--brand-color,#e2e8f0)] dark:divide-[color:var(--brand-color,#1e293b)] dark:border-slate-800 dark:bg-slate-900/50">
                 <!-- Empty State -->
@@ -680,10 +689,10 @@ const saveOwnership = async () => {
                         </svg>
                     </div>
                     <p class="mt-4 text-sm font-medium text-slate-700 dark:text-slate-300">
-                        {{ search || statusFilter !== 'all' ? t('websites.list.noMatch') : t('websites.list.empty') }}
+                        {{ search || statusFilter !== 'all' || activeFilter !== 'all' ? t('websites.list.noMatch') : t('websites.list.empty') }}
                     </p>
                     <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                        {{ search || statusFilter !== 'all' ? t('websites.list.noMatchHelp') : t('websites.list.emptyHelp') }}
+                        {{ search || statusFilter !== 'all' || activeFilter !== 'all' ? t('websites.list.noMatchHelp') : t('websites.list.emptyHelp') }}
                     </p>
                 </div>
 
@@ -729,10 +738,10 @@ const saveOwnership = async () => {
                                             {{ statusText(item.status) }}
                                         </span>
                                     </div>
-                                    <div class="mt-1 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-                                        <span class="inline-flex items-center gap-1">
-                                            <svg viewBox="0 0 24 24" class="h-3 w-3 fill-current opacity-50"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" /></svg>
-                                            {{ item.root_path || '-' }}
+                                    <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                        <span class="inline-flex min-w-0 max-w-full items-center gap-1" :title="item.root_path">
+                                            <svg viewBox="0 0 24 24" class="h-3 w-3 shrink-0 fill-current opacity-50"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" /></svg>
+                                            <span class="truncate">{{ item.root_path || '-' }}</span>
                                         </span>
                                         <SslBadgeMenu v-if="item.enable_ssl" :website="item" :badge-class="['px-2 py-0.5 text-[11px]', sslValidityClass(item)]" :title="item.ssl_expires_at ? t('websites.list.expires', { date: formatDate(item.ssl_expires_at) }) : t('websites.list.expiryUnknown')" @reinstalled="(data) => onSslReinstalled(item, data)" @uninstalled="(data) => onSslUninstalled(item, data)" @failed="(message) => pushToast(message, 'error')">
                                             <svg viewBox="0 0 24 24" class="h-3 w-3 fill-current"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" /></svg>
@@ -746,7 +755,7 @@ const saveOwnership = async () => {
                         </div>
 
                         <!-- Middle: Meta -->
-                        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                        <div class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                             <div class="flex items-center gap-1.5">
                                 <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current opacity-50"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" /></svg>
                                 PHP {{ item.php_version || '-' }}
@@ -758,7 +767,7 @@ const saveOwnership = async () => {
                         </div>
 
                         <!-- Right: Actions -->
-                        <div class="flex flex-col items-start gap-1 lg:items-end">
+                        <div class="flex shrink-0 flex-col items-start gap-1 lg:items-end">
                             <div class="flex flex-wrap items-center gap-1">
                             <button
                                 v-if="canChangeOwner"

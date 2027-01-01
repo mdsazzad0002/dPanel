@@ -63,7 +63,7 @@ onUnmounted(() => window.clearInterval(timer));
 
 <template>
     <div class="mx-auto max-w-6xl space-y-4">
-        <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-slate-800/80 dark:bg-slate-900/50">
+        <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center dark:border-slate-800/80 dark:bg-slate-900/50">
             <div class="inline-flex rounded-xl border border-slate-200 p-1 dark:border-slate-700" role="tablist">
                 <button
                     v-for="option in ['access', 'waf', 'php']"
@@ -82,7 +82,7 @@ onUnmounted(() => window.clearInterval(timer));
                 v-model="filter"
                 type="search"
                 :placeholder="t('siteLogs.filter')"
-                class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm sm:basis-48 dark:border-slate-700 dark:bg-slate-800"
             />
             <select
                 v-model.number="count"

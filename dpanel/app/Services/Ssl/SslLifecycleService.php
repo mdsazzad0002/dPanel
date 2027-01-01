@@ -219,6 +219,23 @@ class SslLifecycleService
     }
 
     /**
+     * Delete a name's certificate files only, for a domain no website uses
+     * any more (after a website moved to another domain).
+     */
+    public function removeCertificateFiles(string $domainName): void
+    {
+        $domainName = strtolower(trim($domainName));
+        if ($domainName === '' || self::isReservedSslDomain($domainName)) {
+            return;
+        }
+        $response = $this->drustSslRequest('remove', ['domain' => $domainName]);
+        $json = $response->json();
+        if (! $response->successful() || ! (bool) ($json['success'] ?? false)) {
+            throw new \RuntimeException((string) ($json['message'] ?? $response->body() ?: 'SSL remove failed.'));
+        }
+    }
+
+    /**
      * The certificate of the wildcard site one label up, while it is good,
      * as drust would report it for this name.
      *

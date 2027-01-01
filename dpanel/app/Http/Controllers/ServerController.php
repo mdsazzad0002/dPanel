@@ -168,7 +168,7 @@ class ServerController extends Controller
 
     public function terminal(Server $server): RedirectResponse
     {
-        return redirect()->route('servers.commands', $server);
+        return redirect()->route('servers.show', $server);
     }
 
     private function serverPayload(Server $server): array

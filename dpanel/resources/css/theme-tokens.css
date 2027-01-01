@@ -14,7 +14,7 @@
     --dp-font-mono: ui-monospace;
 
     /* Card / elevated surface background used by bg-white (text-white stays #ffffff) */
-    --dp-surface: 255 255 255;
+    --dp-surface: var(--c-surface, 255 255 255);
 
     /* Border radius scale (exact Tailwind v3 defaults) */
     --dp-radius-sm: 0.125rem;
@@ -33,18 +33,18 @@
     --dp-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
     --dp-shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
 
-    /* slate */
-    --dp-slate-50: 248 250 252;
-    --dp-slate-100: 241 245 249;
-    --dp-slate-200: 226 232 240;
-    --dp-slate-300: 203 213 225;
-    --dp-slate-400: 148 163 184;
-    --dp-slate-500: 100 116 139;
-    --dp-slate-600: 71 85 105;
-    --dp-slate-700: 51 65 85;
-    --dp-slate-800: 30 41 59;
-    --dp-slate-900: 15 23 42;
-    --dp-slate-950: 2 6 23;
+    /* slate (defaults follow palette.css in both light & dark modes) */
+    --dp-slate-50: var(--c-slate-50, 248 250 252);
+    --dp-slate-100: var(--c-slate-100, 241 245 249);
+    --dp-slate-200: var(--c-slate-200, 226 232 240);
+    --dp-slate-300: var(--c-slate-300, 203 213 225);
+    --dp-slate-400: var(--c-slate-400, 148 163 184);
+    --dp-slate-500: var(--c-slate-500, 100 116 139);
+    --dp-slate-600: var(--c-slate-600, 71 85 105);
+    --dp-slate-700: var(--c-slate-700, 51 65 85);
+    --dp-slate-800: var(--c-slate-800, 30 41 59);
+    --dp-slate-900: var(--c-slate-900, 15 23 42);
+    --dp-slate-950: var(--c-slate-950, 2 6 23);
 
     /* gray */
     --dp-gray-50: 249 250 251;
@@ -59,31 +59,31 @@
     --dp-gray-900: 17 24 39;
     --dp-gray-950: 3 7 18;
 
-    /* blue */
-    --dp-blue-50: 239 246 255;
-    --dp-blue-100: 219 234 254;
-    --dp-blue-200: 191 219 254;
-    --dp-blue-300: 147 197 253;
-    --dp-blue-400: 96 165 250;
-    --dp-blue-500: 59 130 246;
-    --dp-blue-600: 37 99 235;
-    --dp-blue-700: 29 78 216;
-    --dp-blue-800: 30 64 175;
-    --dp-blue-900: 30 58 138;
-    --dp-blue-950: 23 37 84;
+    /* blue (defaults follow palette.css in both light & dark modes) */
+    --dp-blue-50: var(--c-blue-50, 239 246 255);
+    --dp-blue-100: var(--c-blue-100, 219 234 254);
+    --dp-blue-200: var(--c-blue-200, 191 219 254);
+    --dp-blue-300: var(--c-blue-300, 147 197 253);
+    --dp-blue-400: var(--c-blue-400, 96 165 250);
+    --dp-blue-500: var(--c-blue-500, 59 130 246);
+    --dp-blue-600: var(--c-blue-600, 37 99 235);
+    --dp-blue-700: var(--c-blue-700, 29 78 216);
+    --dp-blue-800: var(--c-blue-800, 30 64 175);
+    --dp-blue-900: var(--c-blue-900, 30 58 138);
+    --dp-blue-950: var(--c-blue-950, 23 37 84);
 
-    /* indigo */
-    --dp-indigo-50: 238 242 255;
-    --dp-indigo-100: 224 231 255;
-    --dp-indigo-200: 199 210 254;
-    --dp-indigo-300: 165 180 252;
-    --dp-indigo-400: 129 140 248;
-    --dp-indigo-500: 99 102 241;
-    --dp-indigo-600: 79 70 229;
-    --dp-indigo-700: 67 56 202;
-    --dp-indigo-800: 55 48 163;
-    --dp-indigo-900: 49 46 129;
-    --dp-indigo-950: 30 27 75;
+    /* indigo (defaults follow palette.css in both light & dark modes) */
+    --dp-indigo-50: var(--c-indigo-50, 238 242 255);
+    --dp-indigo-100: var(--c-indigo-100, 224 231 255);
+    --dp-indigo-200: var(--c-indigo-200, 199 210 254);
+    --dp-indigo-300: var(--c-indigo-300, 165 180 252);
+    --dp-indigo-400: var(--c-indigo-400, 129 140 248);
+    --dp-indigo-500: var(--c-indigo-500, 99 102 241);
+    --dp-indigo-600: var(--c-indigo-600, 79 70 229);
+    --dp-indigo-700: var(--c-indigo-700, 67 56 202);
+    --dp-indigo-800: var(--c-indigo-800, 55 48 163);
+    --dp-indigo-900: var(--c-indigo-900, 49 46 129);
+    --dp-indigo-950: var(--c-indigo-950, 30 27 75);
 
     /* violet */
     --dp-violet-50: 245 243 255;

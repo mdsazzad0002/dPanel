@@ -10,13 +10,14 @@ use std::{
     os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     process::Command,
+    time::Instant,
 };
 
 use crate::platform::{
     PlatformError,
     capabilities::Capability,
     fs::OwnerId,
-    limits::{DiskQuota, LimitLevel},
+    limits::{DiskBreakdown, DiskQuota, LimitLevel},
     paths::Tool,
 };
 
@@ -41,6 +42,10 @@ impl DiskQuota for LinuxQuota {
 
     fn usage_mb(&self, owner: &OwnerId) -> Result<u64, PlatformError> {
         Ok(bytes_owned_by(&self.sites_root, owner.uid).div_ceil(1024 * 1024))
+    }
+
+    fn breakdown(&self, home: &Path, relative: &str, owner: &OwnerId, deadline: Instant) -> Result<DiskBreakdown, PlatformError> {
+        super::disk_breakdown::breakdown(home, relative, owner.uid, deadline)
     }
 
     fn clear(&self, owner: &OwnerId) -> Result<(), PlatformError> {

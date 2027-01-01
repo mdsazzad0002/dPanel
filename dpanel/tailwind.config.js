@@ -1,6 +1,7 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
+// Channels live in resources/css/palette.css + resources/css/theme-tokens.css.
 const TOKEN_SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 const TOKEN_PALETTES = [
     'slate', 'gray', 'blue', 'indigo', 'violet', 'purple', 'sky', 'cyan',

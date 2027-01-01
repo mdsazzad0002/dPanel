@@ -108,7 +108,7 @@ onMounted(loadLive);
             <div class="order-20 flex justify-end">
                 <button type="button" :disabled="loading" class="rounded-md border border-slate-300 px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700" @click="loadLive">{{ loading ? t('security.manager.checking') : t('security.manager.refreshLive') }}</button>
             </div>
-            <div v-if="error" class="order-30 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</div>
+            <div v-if="error" class="order-30 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ error }}</div>
 
             <section class="order-first grid gap-3 sm:grid-cols-3">
                 <button type="button" class="group rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-600" @click="openFirewallGuide">

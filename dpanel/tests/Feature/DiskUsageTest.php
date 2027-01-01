@@ -63,6 +63,17 @@ class DiskUsageTest extends TestCase
         $this->assertSame(0, Notification::query()->count());
     }
 
+    public function test_the_panels_own_website_has_no_system_user_to_measure(): void
+    {
+        $user = $this->account('report', ['shop' => 300, 'panel' => 900]);
+        Website::query()->where('site_owner', 'panel')->update(['project_root' => base_path()]);
+
+        $this->artisan('accounts:disk-check')->assertSuccessful();
+
+        $this->assertSame(300, AccountUsageSample::query()->where('user_id', $user->id)->value('disk_mb'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/accounts/panel/'));
+    }
+
     public function test_an_account_without_a_quota_is_measured_but_never_limited(): void
     {
         $user = $this->account('report', ['shop' => 300]);
