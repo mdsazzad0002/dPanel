@@ -98,7 +98,7 @@
     "guideCmdPackDesc": "অন্য সার্ভারে আপলোডের জন্য release/<slug>-<version>.zip বানায়।",
     "guideFolderHeading": "ক্লিন থিম ফোল্ডার স্ট্রাকচার",
     "guideSafetyHeading": "সিকিউরিটি ও অটো-ফলব্যাক",
-    "guideSafety1": "dpanel/themes/ ফোল্ডার public/-এর বাইরে থাকে—শুধু dist/* ও screenshot পাবলিকলি সার্ভ হয়, বাকি সব সোর্স ফাইল 404 ব্লকড।",
+    "guideSafety1": "বান্ডেল/CLI থিমগুলো dpanel/themes/ এবং আপলোড করা .zip থিমগুলো dpanel/storage/app/themes/-এ থাকে (দুটোই public/-এর বাইরে)—শুধু dist/* ও screenshot পাবলিকলি সার্ভ হয়, বাকি সব সোর্স ফাইল 404 ব্লকড।",
     "guideSafety2": "আপলোড করা .zip-এ path traversal, symlink, zip-bomb, PHP/shell স্ক্রিপ্ট, ডাবল এক্সটেনশন ও SVG স্ক্রিপ্ট সম্পূর্ণ ব্লক করা হয়।",
     "guideSafety3": "কোনো কাস্টম পেজ বা লেআউটে এরর হলে ThemeBoundary সাথে সাথে default-এ ফিরে যায়, প্যানেল কখনো ক্র্যাশ করে না।",
     "guideSafety4": "জরুরি সেফ মোড: যেকোনো URL-এর শেষে ?theme=default যোগ করলেই বিল্ট-ইন default থিম লোড হবে।",

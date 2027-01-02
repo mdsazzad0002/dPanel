@@ -98,7 +98,7 @@
     "guideCmdPackDesc": "Creates release/<slug>-<version>.zip for sharing or uploading.",
     "guideFolderHeading": "Clean Theme Folder Structure",
     "guideSafetyHeading": "Built-in Security & Fallback",
-    "guideSafety1": "dpanel/themes/ lives outside public/ — only dist/* and screenshot are served publicly; source files always return 404.",
+    "guideSafety1": "Bundled/CLI themes live in dpanel/themes/ and uploaded .zip themes live in dpanel/storage/app/themes/ (both outside public/) — only dist/* and screenshot are served publicly; source files always return 404.",
     "guideSafety2": "Uploaded .zip files are inspected for path traversal, symlinks, zip bombs, PHP/shell scripts, double extensions and SVG scripts.",
     "guideSafety3": "If any custom page or layout throws an error, ThemeBoundary falls back to default automatically so the panel never crashes.",
     "guideSafety4": "Emergency Safe Mode: append ?theme=default to any URL to load the built-in default theme immediately.",

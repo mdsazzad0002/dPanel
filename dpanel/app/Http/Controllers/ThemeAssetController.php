@@ -8,8 +8,8 @@ use App\Services\Themes\ThemeManifest;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Publicly serves static assets for installed themes from dpanel/themes/
- * (outside public/) at `/themes/{slug}/{release}/{path}`.
+ * Publicly serves static assets for installed themes from storage/app/themes/
+ * or dpanel/themes/ (both outside public/) at `/themes/{slug}/{release}/{path}`.
  *
  * Public on purpose so both the unauthenticated login page (GuestLayout) and
  * authenticated panel routes (`/dpt{token}/...`) can load theme CSS, JS, fonts,
