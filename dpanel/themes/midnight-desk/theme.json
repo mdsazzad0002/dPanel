@@ -1,0 +1,24 @@
+{
+    "id": "midnight-desk",
+    "name": "Midnight Desk",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Deep navy desk that starts from the task: search what you want to do, see what needs attention, and keep an eye on your space.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": ["light", "dark"],
+    "design": {
+        "primary": "#2f6fe4"
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin",
+        "layouts.authenticated",
+        "pages.dashboard"
+    ]
+}

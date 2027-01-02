@@ -188,6 +188,7 @@ Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS an
 | `blueprint` | Blue top bar, light sidebar | DirectAdmin |
 | `evergreen` | Square corners, charcoal and green, compact | aaPanel |
 | `ember` | Dark bars, menu on top, warm accents | HestiaCP |
+| `midnight-desk` | Deep navy, starts from a task search; own sidebar and dashboard | BHPanel |
 | `azure-one` | Narrow light sidebar, soft blue page | 1Panel |
 
 They only share a layout style with those products and contain none of their logos, icons or code.

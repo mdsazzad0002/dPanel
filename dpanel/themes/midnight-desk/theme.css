@@ -1,0 +1,165 @@
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Midnight Desk: deep navy in dark mode, cool white in light mode, one blue.
+ * The blue is `design.primary` in theme.json. The other colours are the --md-* values here.
+ */
+/* Kept in the theme: a stylesheet that imports a font from another site fails with that site. */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('./fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+    font-weight: 200 800;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    --dp-font-sans: 'Plus Jakarta Sans';
+    --dp-radius-lg: 0.625rem;
+    --dp-radius-xl: 0.75rem;
+    --dp-radius-2xl: 0.875rem;
+
+    --md-page: #f3f6fb;
+    --md-side: #fff;
+    --md-top: #fff;
+    --md-card: #fff;
+    --md-tool: #f3f6fb;
+    --md-tool-hover: #e6eefb;
+    --md-line: #dfe6f0;
+    --md-active: #e5eefd;
+    --md-track: #dde4ef;
+    --md-button: rgb(var(--dp-blue-600));
+    --md-button-hover: rgb(var(--dp-blue-700));
+    --md-button-text: #fff;
+}
+
+.dark {
+    /* Navy steps for the whole panel */
+    --dp-slate-950: 11 15 26;
+    --dp-slate-900: 17 26 43;
+    --dp-slate-800: 29 40 62;
+    --dp-slate-700: 42 55 82;
+    --dp-slate-600: 66 81 110;
+    --dp-slate-500: 112 128 158;
+    --dp-slate-400: 148 163 190;
+    --dp-slate-300: 190 202 222;
+    --dp-slate-200: 216 225 240;
+    --dp-slate-100: 233 239 249;
+    --dp-slate-50: 244 247 252;
+
+    --md-page: #0b0f1a;
+    --md-side: #080c17;
+    --md-top: #111a2b;
+    --md-card: #111a2b;
+    --md-tool: #152036;
+    --md-tool-hover: #1b2a47;
+    --md-line: #222d44;
+    --md-active: #12233f;
+    --md-track: #26334d;
+    --md-button: #4f94fc;
+    --md-button-hover: #72aafd;
+    --md-button-text: #071226;
+}
+
+/* ---- Frame ---- */
+.md-page { background: var(--md-page); word-spacing: 0.06em; }
+.md-side { background: var(--md-side); border-color: var(--md-line); }
+.md-top { background: var(--md-top); border-color: var(--md-line); }
+.md-line { border-color: var(--md-line); }
+.md-mark { background: linear-gradient(145deg, rgb(var(--dp-blue-400)), rgb(var(--dp-blue-600))); color: #fff; box-shadow: 0 4px 14px -4px rgb(var(--dp-blue-500) / 0.6); }
+.md-role { background: var(--md-active); color: rgb(var(--dp-blue-700)); }
+.dark .md-role { color: rgb(var(--dp-blue-300)); }
+
+.md-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.8125rem;
+    min-height: 2.25rem;
+    margin-block: 1px;
+    padding-inline: 0.625rem;
+    border-radius: 0.5rem;
+    color: rgb(var(--dp-slate-700));
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 120ms;
+}
+.md-nav > .bi:first-child { width: 1.125rem; flex-shrink: 0; font-size: 1rem; text-align: center; }
+.md-nav:hover { background: var(--md-tool); }
+.md-nav.is-active { background: var(--md-active); color: rgb(var(--dp-slate-900)); }
+.md-nav.is-active > .bi:first-child { color: rgb(var(--dp-blue-600)); }
+.md-chevron { font-size: 0.6875rem; opacity: 0.65; transition: transform 200ms; }
+.dark .md-nav { color: rgb(var(--dp-slate-200)); }
+.dark .md-nav.is-active { color: #fff; }
+.dark .md-nav.is-active > .bi:first-child { color: rgb(var(--dp-blue-400)); }
+
+.md-sub { display: block; overflow: hidden; padding: 0.375rem 0.625rem; border-radius: 0.5rem; color: rgb(var(--dp-slate-600)); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.md-sub:hover { background: var(--md-tool); }
+.md-sub.is-active { background: var(--md-active); color: rgb(var(--dp-blue-700)); font-weight: 600; }
+.dark .md-sub { color: rgb(var(--dp-slate-400)); }
+.dark .md-sub.is-active { color: rgb(var(--dp-blue-300)); }
+
+.md-widget { background: var(--md-tool); border-color: var(--md-line); }
+.dark .md-widget { background: #0e1629; }
+
+/* ---- Top bar ---- */
+:where(.md-square) { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--md-line); border-radius: 0.625rem; color: rgb(var(--dp-slate-600)); }
+.md-square:hover { background: var(--md-tool); }
+.dark .md-square { color: rgb(var(--dp-slate-300)); }
+.md-jump { background: var(--md-page); border-color: var(--md-line); color: rgb(var(--dp-slate-500)); }
+.dark .md-jump { background: var(--md-tool); color: rgb(var(--dp-slate-400)); }
+.md-jump:hover { border-color: rgb(var(--dp-blue-400)); }
+.md-key { flex-shrink: 0; padding: 0.0625rem 0.375rem; border: 1px solid var(--md-line); border-radius: 0.3125rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; }
+.md-pop { background: var(--md-card); border-color: var(--md-line); color: rgb(var(--dp-slate-900)); box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.45); }
+.dark .md-pop { color: rgb(var(--dp-slate-100)); }
+.md-hit { background: var(--md-active); }
+
+/* The panel's own buttons in the same shape */
+.md-tools :is(div, span) > button[class*="border-slate-200"], .md-tools > a { border-color: var(--md-line) !important; border-radius: 0.625rem; background: transparent !important; }
+.md-tools :is(div, span) > button[class*="border-slate-200"]:hover, .md-tools > a:hover { background: var(--md-tool) !important; }
+.md-tools dengr-apps::part(trigger) { border-color: var(--md-line); border-radius: 0.625rem; background: transparent; }
+/* Language: the icon alone */
+.md-tools button[class*="gap-1.5"][class*="text-xs"] > :is(span, i:last-child) { display: none; }
+
+/* ---- Dashboard ---- */
+.md-card { background: var(--md-card); border: 1px solid var(--md-line); border-radius: 0.875rem; }
+.md-search { background: var(--md-card); border-color: var(--md-line); transition: border-color 120ms, box-shadow 120ms; }
+.md-search:focus-within { border-color: rgb(var(--dp-blue-500)); box-shadow: 0 0 0 3px rgb(var(--dp-blue-500) / 0.18); }
+.md-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.375rem; padding-inline: 1rem; border: 1px solid var(--md-line); border-radius: 0.625rem; background: var(--md-card); color: rgb(var(--dp-slate-900)); font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color 120ms, border-color 120ms; }
+.md-button:hover { border-color: rgb(var(--dp-blue-400)); }
+.dark .md-button { color: rgb(var(--dp-slate-100)); }
+.md-button.is-primary, .dark .md-button.is-primary { border-color: transparent; background: var(--md-button); color: var(--md-button-text); }
+.md-button.is-primary:hover { background: var(--md-button-hover); }
+.md-tool { background: var(--md-tool); transition: background-color 120ms; }
+.md-tool:hover { background: var(--md-tool-hover); }
+.md-chip { background: var(--md-tool); color: rgb(var(--dp-slate-700)); }
+.dark .md-chip { color: rgb(var(--dp-slate-200)); }
+
+.md-tone { display: inline-flex; align-items: center; justify-content: center; background: rgb(var(--tone) / 0.13); color: rgb(var(--tone)); }
+.md-tone.is-blue { --tone: var(--dp-blue-600); }
+.md-tone.is-green { --tone: var(--dp-emerald-600); }
+.md-tone.is-amber { --tone: var(--dp-amber-600); }
+.md-tone.is-violet { --tone: var(--dp-violet-600); }
+.md-tone.is-cyan { --tone: var(--dp-cyan-600); }
+.md-tone.is-red { --tone: var(--dp-red-600); }
+.dark .md-tone { background: rgb(var(--tone) / 0.16); }
+.dark .md-tone.is-blue { --tone: var(--dp-blue-400); }
+.dark .md-tone.is-green { --tone: var(--dp-emerald-400); }
+.dark .md-tone.is-amber { --tone: var(--dp-amber-400); }
+.dark .md-tone.is-violet { --tone: var(--dp-violet-400); }
+.dark .md-tone.is-cyan { --tone: var(--dp-cyan-400); }
+.dark .md-tone.is-red { --tone: var(--dp-red-400); }
+
+.md-alert { background: #fdf1dc; color: #8a4b05; }
+.dark .md-alert { background: #312411; color: #f7b04a; }
+
+.md-track { display: block; height: 5px; overflow: hidden; border-radius: 99px; background: var(--md-track); }
+.md-track > span { display: block; height: 100%; border-radius: inherit; background: rgb(var(--dp-blue-500)); transition: width 400ms; }
+.md-track > .is-high { background: rgb(var(--dp-amber-500)); }
+.md-track > .is-full { background: rgb(var(--dp-red-500)); }
+.md-wait { display: inline-block; border-radius: 0.375rem; background: var(--md-track); animation: md-wait 1.4s ease-in-out infinite; }
+div.md-wait { display: block; }
+@keyframes md-wait { 50% { opacity: 0.4; } }
+
+/* ---- All other panel pages ---- */
+html[data-dp-theme="midnight-desk"].dark main :is(.bg-white, .dark\:bg-slate-900)[class*="border-slate-200"]:is(.rounded-xl, .rounded-2xl) { border-color: var(--md-line); }
