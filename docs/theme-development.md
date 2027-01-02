@@ -16,10 +16,17 @@ A theme has **complete design freedom** over the entire panel while Laravel's ba
 
 ### Two Ways to Install a Theme
 
-All themes live in ONE unified WHMCS-style folder: **`dpanel/themes/<slug>/`** (outside `dpanel/public/` for security).
+Themes live in two folders, both outside `dpanel/public/`:
+
+| Folder | Holds | Written by |
+|---|---|---|
+| `dpanel/themes/<slug>/` | Themes shipped with dPanel and themes you build with the CLI | You, or the release. The installer makes it root-owned, so the panel only reads it |
+| `dpanel/storage/app/themes/<slug>/` | Themes uploaded as `.zip` (`DPANEL_THEMES_UPLOAD_PATH`) | The panel |
+
+If both hold the same `id`, the uploaded one is used. Deleting it brings the other one back. A theme in the root-owned folder cannot be deleted from the panel; disable it instead.
 
 1. **WHMCS-Style Direct Folder (`dpanel/themes/<slug>/`)**: keep your theme's `theme.json`, `src/`, and built `dist/` together inside `dpanel/themes/<slug>/`. Open **Settings → Appearance** — dPanel automatically discovers it (`ThemeManager::syncFromDisk()`), skips `_kit/` and dotfiles, and refreshes its `{version}-{checksum8}` release tag whenever you rebuild `dist/`.
-2. **Upload `.zip` in Settings → Appearance** (Admin account): validates via `ThemePackageInspector` and installs cleanly into `dpanel/themes/<slug>/`.
+2. **Upload `.zip` in Settings → Appearance** (Admin account): validates via `ThemePackageInspector` and installs into `dpanel/storage/app/themes/<slug>/`.
 
 ---
 
@@ -280,7 +287,7 @@ Access via `const { usePanelMenu, usePanelRoute, ... } = window.DPanel.composabl
 
 ## 6. Asset URLs, Caching & Reload Behavior
 
-- Theme files live outside `dpanel/public/` in **`dpanel/themes/{slug}/`** and are served publicly via `ThemeAssetController` at:
+- Theme files live outside `dpanel/public/` (see section 1) and are served publicly via `ThemeAssetController` at:
   `/themes/{slug}/{version}-{checksum8}/{path}`
   (where `checksum8` is the first 8 hex characters of the uploaded `.zip` SHA-256 or built `dist/` hash).
 - **Strict public asset boundary:** `ThemeAssetController` ONLY serves files inside `dist/` plus the exact declared `screenshot` and `entry.css`/`entry.js`. Development files inside `dpanel/themes/{slug}/` (`src/`, `package.json`, `vite.config.js`, `node_modules/`, `release/`, `theme.json`) always return `404`.
@@ -326,8 +333,8 @@ dPanel protects users from broken themes at four layers:
 
 ## 9. Versioning & Updating Themes
 
-- Keep the same `id` in `theme.json`, bump `version` (e.g. `1.0.0` → `1.1.0`), run `npm run pack`, and upload the new `.zip` in **Settings → Appearance** (or simply run `npm run build` directly inside `dpanel/themes/{slug}/`).
-- dPanel atomically swaps the new files into `dpanel/themes/{slug}/` (rolling back to the previous version if anything fails), clears `last_error`, and generates a fresh `{version}-{checksum8}` release tag.
+- Keep the same `id` in `theme.json`, bump `version` (e.g. `1.0.0` → `1.1.0`), run `npm run theme:pack <slug>` from `dpanel/`, and upload the new `.zip` in **Settings → Appearance** (or, for a theme in `dpanel/themes/`, just run `npm run theme:build <slug>`).
+- dPanel atomically swaps the new files into `dpanel/storage/app/themes/{slug}/` (rolling back to the previous version if anything fails), clears `last_error`, and generates a fresh `{version}-{checksum8}` release tag.
 - All users who had selected that theme immediately receive the updated version on their next page load.
 
 ---
@@ -336,7 +343,7 @@ dPanel protects users from broken themes at four layers:
 
 Before shipping or sharing a theme `.zip`:
 
-- [ ] `npm run pack` completes cleanly with zero forbidden-file warnings.
+- [ ] `npm run theme:pack <slug>` completes cleanly with zero forbidden-file warnings.
 - [ ] Uploads and installs as Admin; re-uploading updates in place without errors.
 - [ ] Tested on **Login** (`GuestLayout`), **Dashboard** (`pages.dashboard` if overridden), **Websites**, **Settings → Appearance**, and **Profile** pages.
 - [ ] Tested in both **Light** and **Dark** color modes (or verified single-mode lock does not overwrite `localStorage['dpanel-theme']` after switching back to `default`).
