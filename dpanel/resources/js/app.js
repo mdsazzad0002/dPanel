@@ -140,6 +140,34 @@ const syncThemeContextAttributes = (page) => {
 
 let bootedThemeSlug = 'default';
 let bootedThemeRelease = null;
+let reloadingForTheme = false;
+
+// A theme's CSS and JS are loaded with the document, so another theme needs a full load.
+const reloadForTheme = (nextTheme) => {
+    const nextSlug = nextTheme?.slug || 'default';
+    const nextRelease = nextTheme?.release || null;
+    if (
+        themeRegistry.status === 'fallback'
+        || nextTheme?.safe_mode
+        || (nextSlug === bootedThemeSlug && (nextSlug === 'default' || !nextRelease || nextRelease === bootedThemeRelease))
+    ) {
+        return false;
+    }
+    // Deferred props may arrive while the page is already reloading.
+    if (!reloadingForTheme) {
+        reloadingForTheme = true;
+        window.location.reload();
+    }
+    return true;
+};
+
+// Signing in replaces the history entry, and Inertia fires no `navigate` for that.
+router.on('success', (event) => {
+    const props = event.detail.page.props;
+    if (props && 'theme' in props) {
+        reloadForTheme(props.theme);
+    }
+});
 
 router.on('navigate', (event) => {
     const page = event.detail.page;
@@ -148,14 +176,7 @@ router.on('navigate', (event) => {
     syncThemeContextAttributes(page);
 
     const nextTheme = page.props?.theme;
-    const nextSlug = nextTheme?.slug || 'default';
-    const nextRelease = nextTheme?.release || null;
-    if (
-        themeRegistry.status !== 'fallback'
-        && !nextTheme?.safe_mode
-        && (nextSlug !== bootedThemeSlug || (nextSlug !== 'default' && nextRelease && nextRelease !== bootedThemeRelease))
-    ) {
-        window.location.reload();
+    if (reloadForTheme(nextTheme)) {
         return;
     }
 
