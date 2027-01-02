@@ -10,6 +10,7 @@ const props = defineProps({
     roles: { type: Array, default: () => [] },
     impersonation: { type: Object, default: null },
     theme: { type: String, default: 'light' },
+    showThemeToggle: { type: Boolean, default: true },
     appName: { type: String, default: 'dPanel' },
     appVersion: { type: String, default: '' },
     panelRoute: { type: Function, required: true },
@@ -156,7 +157,12 @@ const copyEmail = async () => {
 
             <!-- Appearance -->
             <div class="border-t border-slate-200 py-2 dark:border-slate-700">
+                <DropdownLink v-if="route().has('settings.appearance')" :href="panelRoute('settings.appearance')">
+                    <i class="bi bi-brush mr-3 text-slate-400"></i>
+                    <span>{{ t('layout.appearance') }}</span>
+                </DropdownLink>
                 <button
+                    v-if="showThemeToggle"
                     type="button"
                     role="switch"
                     :aria-checked="theme === 'dark'"

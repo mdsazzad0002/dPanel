@@ -171,6 +171,8 @@
     "systemUpdatesIndexHint": "dPanel update করুন বা update ফিরিয়ে নিন",
     "settingsBranding": "Branding",
     "settingsBrandingHint": "Panel-এর নাম, logo ও রং",
+    "settingsAppearance": "Appearance ও থিম",
+    "settingsAppearanceHint": "Theme, color mode ও কাস্টম স্কিন",
     "systemExtensionsIndex": "Extension",
     "systemExtensionsIndexHint": "সীমিত, sandbox-এ চলা extension দিয়ে feature যোগ করুন",
     "aiGateway": "AI Gateway",

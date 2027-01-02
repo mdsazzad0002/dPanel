@@ -43,10 +43,12 @@ use App\Http\Controllers\Email\MailSendLimitController;
 use App\Http\Controllers\Email\SmtpRelayController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\Settings\ApiTokenController;
+use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\BrandingController;
 use App\Http\Controllers\Settings\ExtensionController;
 use App\Http\Controllers\Settings\IpAddressController;
 use App\Http\Controllers\Settings\PanelUpdateController;
+use App\Http\Controllers\ThemeAssetController;
 use App\Http\Controllers\MailBimiController;
 use App\Http\Controllers\MailClientController;
 use App\Http\Controllers\MailContactController;
@@ -130,6 +132,27 @@ Route::middleware(['panel.session'])->group(function (): void {
 
 // Public on purpose: the login page shows the server's logo (backlog U4).
 Route::get('/branding/{branding}/logo', [BrandingController::class, 'logo'])->name('branding.logo');
+
+// Public on purpose: both GuestLayout (login) and AuthenticatedLayout load theme
+// assets without session/CSRF/Inertia overhead or no-store cache headers.
+Route::get('/themes/{slug}/{release}/{path}', [ThemeAssetController::class, 'show'])
+    ->where([
+        'slug' => '[a-z0-9][a-z0-9-]{1,62}',
+        'release' => '[A-Za-z0-9._-]+',
+        'path' => '.+',
+    ])
+    ->withoutMiddleware([
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \App\Http\Middleware\EndSuspendedSessions::class,
+        \App\Http\Middleware\ApplyPanelRouteDefaults::class,
+        \App\Http\Middleware\HandleInertiaRequests::class,
+        \App\Http\Middleware\AddPanelNoCacheHeaders::class,
+    ])
+    ->name('themes.asset');
 Route::post('/sso/webmail/consume', [SsoController::class, 'consumeWebmail'])
     ->name('sso.webmail.consume');
 
@@ -374,6 +397,36 @@ Route::prefix('dpt{token}')
             Route::post('/settings/branding', [BrandingController::class, 'update'])
                 ->middleware('role:admin|reseller')
                 ->name('settings.branding.update');
+            // Settings -> Appearance: per-user theme switcher + admin-only package management.
+            Route::get('/settings/appearance', [AppearanceController::class, 'index'])
+                ->name('settings.appearance');
+            Route::get('/settings/appearance/guide', [AppearanceController::class, 'guide'])
+                ->middleware('role:admin')
+                ->name('settings.appearance.guide');
+            Route::patch('/settings/appearance/theme', [AppearanceController::class, 'select'])
+                ->middleware('throttle:30,1')
+                ->name('settings.appearance.select');
+            Route::post('/settings/appearance/themes/{theme}/report', [AppearanceController::class, 'report'])
+                ->where('theme', '[a-z0-9-]+')
+                ->middleware('throttle:10,1')
+                ->name('settings.appearance.themes.report');
+            Route::middleware('role:admin')
+                ->prefix('settings/appearance/themes')
+                ->name('settings.appearance.themes.')
+                ->group(function (): void {
+                    Route::post('/', [AppearanceController::class, 'store'])
+                        ->middleware('throttle:10,1')
+                        ->name('store');
+                    Route::post('/{theme}/default', [AppearanceController::class, 'setDefault'])
+                        ->whereNumber('theme')
+                        ->name('default');
+                    Route::put('/{theme}/state', [AppearanceController::class, 'state'])
+                        ->whereNumber('theme')
+                        ->name('state');
+                    Route::delete('/{theme}', [AppearanceController::class, 'destroy'])
+                        ->whereNumber('theme')
+                        ->name('destroy');
+                });
             // Each user's own tokens for the public API (U1, routes/api.php).
             Route::get('/settings/api-tokens', [ApiTokenController::class, 'index'])
                 ->name('settings.api-tokens');

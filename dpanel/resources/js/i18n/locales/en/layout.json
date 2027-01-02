@@ -54,6 +54,7 @@
     "databaseRedis": "Database & Redis",
     "mcpAccess": "MCP Access",
     "darkMode": "Dark mode",
+    "appearance": "Appearance & Themes",
     "backTo": "Back to {name}",
     "admin": "admin",
     "logOut": "Log Out"

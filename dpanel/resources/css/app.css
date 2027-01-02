@@ -1,4 +1,6 @@
 @import './palette.css';
+@import './theme-tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -38,20 +40,20 @@ select:not([multiple], [size], .bg-none) {
     .sticky-actions :is(th, td):last-child:not([colspan]) {
         position: sticky;
         inset-inline-end: 0;
-        background-color: rgb(var(--c-surface));
-        border-inline-start: 1px solid rgb(var(--c-slate-500) / 0.2);
+        background-color: rgb(var(--dp-surface));
+        border-inline-start: 1px solid rgb(var(--dp-slate-500) / 0.2);
     }
 
     .sticky-actions th:last-child {
-        background-color: rgb(var(--c-slate-50));
+        background-color: rgb(var(--dp-slate-50));
     }
 
     .dark .sticky-actions td:last-child:not([colspan]) {
-        background-color: rgb(var(--c-slate-900));
+        background-color: rgb(var(--dp-slate-900));
     }
 
     .dark .sticky-actions th:last-child {
-        background-color: rgb(var(--c-slate-800));
+        background-color: rgb(var(--dp-slate-800));
     }
 }
 

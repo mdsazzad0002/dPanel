@@ -171,6 +171,8 @@
     "systemUpdatesIndexHint": "Update dPanel or roll back an update",
     "settingsBranding": "Branding",
     "settingsBrandingHint": "Panel name, logo and colour",
+    "settingsAppearance": "Appearance",
+    "settingsAppearanceHint": "Themes, color mode and custom skins",
     "systemExtensionsIndex": "Extensions",
     "systemExtensionsIndexHint": "Add features through scoped, sandboxed extensions",
     "aiGateway": "AI Gateway",

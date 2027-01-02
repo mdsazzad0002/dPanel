@@ -49,6 +49,8 @@
 | [MCP Access](mcp.md) | Remote MCP server: connecting AI clients, tokens, tools, and command safety |
 | [dPanel API](api.md) | REST API tokens, scopes, and endpoints for websites, DNS, databases and mail |
 | [Extensions](extensions.md) | Installing extensions, their scoped tokens, signed webhooks and the sandboxed admin page |
+| [Theme Development](theme-development.md) | Building, styling, packaging and uploading custom `.zip` UI themes (Theme API v1) |
+| [Theme Page Catalog](theme-pages.md) | Complete WHMCS-style directory of all 132+ overridable Inertia pages and their backend props |
 | [WHMCS Integration](../dpanel/integrations/whmcs/README.md) | Connecting dPanel to WHMCS billing |
 
 ## Project policies

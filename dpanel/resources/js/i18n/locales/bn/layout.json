@@ -54,6 +54,7 @@
     "databaseRedis": "Database ও Redis",
     "mcpAccess": "MCP access",
     "darkMode": "Dark mode",
+    "appearance": "Appearance ও থিম",
     "backTo": "{name}-এ ফিরুন",
     "admin": "admin",
     "logOut": "Log out"

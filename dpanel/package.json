@@ -4,7 +4,15 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "theme": "node themes/_kit/cli.mjs",
+        "theme:list": "node themes/_kit/cli.mjs list",
+        "theme:new": "node themes/_kit/cli.mjs new",
+        "theme:pages": "node themes/_kit/cli.mjs pages",
+        "theme:page": "node themes/_kit/cli.mjs page",
+        "theme:build": "node themes/_kit/cli.mjs build",
+        "theme:dev": "node themes/_kit/cli.mjs dev",
+        "theme:pack": "node themes/_kit/cli.mjs pack"
     },
     "devDependencies": {
         "@inertiajs/vue3": "^2.0.0",

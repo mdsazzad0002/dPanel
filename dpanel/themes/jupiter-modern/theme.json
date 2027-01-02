@@ -1,0 +1,24 @@
+{
+    "id": "jupiter-modern",
+    "name": "Jupiter Modern",
+    "version": "2.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Full-panel cPanel Jupiter-style theme with one unified layout for Admin, Reseller & User, custom Login & Legal layouts, global CSS skinning, and responsive custom pages.",
+    "author": "Fahim999s",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": ["light", "dark"],
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin",
+        "layouts.authenticated",
+        "layouts.guest",
+        "layouts.legal",
+        "pages.dashboard",
+        "pages.*"
+    ]
+}

@@ -1,0 +1,243 @@
+/*
+ * dPanel Theme Design Tokens.
+ *
+ * Default values match Tailwind CSS v3's stock palette byte-for-byte so the
+ * built-in "default" theme renders identically. Uploadable themes override any
+ * subset of these `--dp-*` variables in their `theme.css` (under `:root` and/or
+ * `.dark`) to re-skin all panel pages without editing page templates.
+ *
+ * Format for colour tokens: space-separated RGB channels (e.g. `15 23 42`) so
+ * Tailwind opacity modifiers like `bg-slate-900/60` continue to work.
+ */
+:root {
+    --dp-font-sans: 'Figtree';
+    --dp-font-mono: ui-monospace;
+
+    /* Card / elevated surface background used by bg-white (text-white stays #ffffff) */
+    --dp-surface: var(--c-surface, 255 255 255);
+
+    /* Border radius scale (exact Tailwind v3 defaults) */
+    --dp-radius-sm: 0.125rem;
+    --dp-radius: 0.25rem;
+    --dp-radius-md: 0.375rem;
+    --dp-radius-lg: 0.5rem;
+    --dp-radius-xl: 0.75rem;
+    --dp-radius-2xl: 1rem;
+    --dp-radius-3xl: 1.5rem;
+
+    /* Shadow scale (exact Tailwind v3 defaults) */
+    --dp-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --dp-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --dp-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --dp-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --dp-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    --dp-shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+    /* slate (defaults follow palette.css in both light & dark modes) */
+    --dp-slate-50: var(--c-slate-50, 248 250 252);
+    --dp-slate-100: var(--c-slate-100, 241 245 249);
+    --dp-slate-200: var(--c-slate-200, 226 232 240);
+    --dp-slate-300: var(--c-slate-300, 203 213 225);
+    --dp-slate-400: var(--c-slate-400, 148 163 184);
+    --dp-slate-500: var(--c-slate-500, 100 116 139);
+    --dp-slate-600: var(--c-slate-600, 71 85 105);
+    --dp-slate-700: var(--c-slate-700, 51 65 85);
+    --dp-slate-800: var(--c-slate-800, 30 41 59);
+    --dp-slate-900: var(--c-slate-900, 15 23 42);
+    --dp-slate-950: var(--c-slate-950, 2 6 23);
+
+    /* gray */
+    --dp-gray-50: 249 250 251;
+    --dp-gray-100: 243 244 246;
+    --dp-gray-200: 229 231 235;
+    --dp-gray-300: 209 213 219;
+    --dp-gray-400: 156 163 175;
+    --dp-gray-500: 107 114 128;
+    --dp-gray-600: 75 85 99;
+    --dp-gray-700: 55 65 81;
+    --dp-gray-800: 31 41 55;
+    --dp-gray-900: 17 24 39;
+    --dp-gray-950: 3 7 18;
+
+    /* blue (defaults follow palette.css in both light & dark modes) */
+    --dp-blue-50: var(--c-blue-50, 239 246 255);
+    --dp-blue-100: var(--c-blue-100, 219 234 254);
+    --dp-blue-200: var(--c-blue-200, 191 219 254);
+    --dp-blue-300: var(--c-blue-300, 147 197 253);
+    --dp-blue-400: var(--c-blue-400, 96 165 250);
+    --dp-blue-500: var(--c-blue-500, 59 130 246);
+    --dp-blue-600: var(--c-blue-600, 37 99 235);
+    --dp-blue-700: var(--c-blue-700, 29 78 216);
+    --dp-blue-800: var(--c-blue-800, 30 64 175);
+    --dp-blue-900: var(--c-blue-900, 30 58 138);
+    --dp-blue-950: var(--c-blue-950, 23 37 84);
+
+    /* indigo (defaults follow palette.css in both light & dark modes) */
+    --dp-indigo-50: var(--c-indigo-50, 238 242 255);
+    --dp-indigo-100: var(--c-indigo-100, 224 231 255);
+    --dp-indigo-200: var(--c-indigo-200, 199 210 254);
+    --dp-indigo-300: var(--c-indigo-300, 165 180 252);
+    --dp-indigo-400: var(--c-indigo-400, 129 140 248);
+    --dp-indigo-500: var(--c-indigo-500, 99 102 241);
+    --dp-indigo-600: var(--c-indigo-600, 79 70 229);
+    --dp-indigo-700: var(--c-indigo-700, 67 56 202);
+    --dp-indigo-800: var(--c-indigo-800, 55 48 163);
+    --dp-indigo-900: var(--c-indigo-900, 49 46 129);
+    --dp-indigo-950: var(--c-indigo-950, 30 27 75);
+
+    /* violet */
+    --dp-violet-50: 245 243 255;
+    --dp-violet-100: 237 233 254;
+    --dp-violet-200: 221 214 254;
+    --dp-violet-300: 196 181 253;
+    --dp-violet-400: 167 139 250;
+    --dp-violet-500: 139 92 246;
+    --dp-violet-600: 124 58 237;
+    --dp-violet-700: 109 40 217;
+    --dp-violet-800: 91 33 182;
+    --dp-violet-900: 76 29 149;
+    --dp-violet-950: 46 16 101;
+
+    /* purple */
+    --dp-purple-50: 250 245 255;
+    --dp-purple-100: 243 232 255;
+    --dp-purple-200: 233 213 255;
+    --dp-purple-300: 216 180 254;
+    --dp-purple-400: 192 132 252;
+    --dp-purple-500: 168 85 247;
+    --dp-purple-600: 147 51 234;
+    --dp-purple-700: 126 34 206;
+    --dp-purple-800: 107 33 168;
+    --dp-purple-900: 88 28 135;
+    --dp-purple-950: 59 7 100;
+
+    /* sky */
+    --dp-sky-50: 240 249 255;
+    --dp-sky-100: 224 242 254;
+    --dp-sky-200: 186 230 253;
+    --dp-sky-300: 125 211 252;
+    --dp-sky-400: 56 189 248;
+    --dp-sky-500: 14 165 233;
+    --dp-sky-600: 2 132 199;
+    --dp-sky-700: 3 105 161;
+    --dp-sky-800: 7 89 133;
+    --dp-sky-900: 12 74 110;
+    --dp-sky-950: 8 47 73;
+
+    /* cyan */
+    --dp-cyan-50: 236 254 255;
+    --dp-cyan-100: 207 250 254;
+    --dp-cyan-200: 165 243 252;
+    --dp-cyan-300: 103 232 249;
+    --dp-cyan-400: 34 211 238;
+    --dp-cyan-500: 6 182 212;
+    --dp-cyan-600: 8 145 178;
+    --dp-cyan-700: 14 116 144;
+    --dp-cyan-800: 21 94 117;
+    --dp-cyan-900: 22 78 99;
+    --dp-cyan-950: 8 51 68;
+
+    /* teal */
+    --dp-teal-50: 240 253 250;
+    --dp-teal-100: 204 251 241;
+    --dp-teal-200: 153 246 228;
+    --dp-teal-300: 94 234 212;
+    --dp-teal-400: 45 212 191;
+    --dp-teal-500: 20 184 166;
+    --dp-teal-600: 13 148 136;
+    --dp-teal-700: 15 118 110;
+    --dp-teal-800: 17 94 89;
+    --dp-teal-900: 19 78 74;
+    --dp-teal-950: 4 47 46;
+
+    /* emerald */
+    --dp-emerald-50: 236 253 245;
+    --dp-emerald-100: 209 250 229;
+    --dp-emerald-200: 167 243 208;
+    --dp-emerald-300: 110 231 183;
+    --dp-emerald-400: 52 211 153;
+    --dp-emerald-500: 16 185 129;
+    --dp-emerald-600: 5 150 105;
+    --dp-emerald-700: 4 120 87;
+    --dp-emerald-800: 6 95 70;
+    --dp-emerald-900: 6 78 59;
+    --dp-emerald-950: 2 44 34;
+
+    /* green */
+    --dp-green-50: 240 253 244;
+    --dp-green-100: 220 252 231;
+    --dp-green-200: 187 247 208;
+    --dp-green-300: 134 239 172;
+    --dp-green-400: 74 222 128;
+    --dp-green-500: 34 197 94;
+    --dp-green-600: 22 163 74;
+    --dp-green-700: 21 128 61;
+    --dp-green-800: 22 101 52;
+    --dp-green-900: 20 83 45;
+    --dp-green-950: 5 46 22;
+
+    /* amber */
+    --dp-amber-50: 255 251 235;
+    --dp-amber-100: 254 243 199;
+    --dp-amber-200: 253 230 138;
+    --dp-amber-300: 252 211 77;
+    --dp-amber-400: 251 191 36;
+    --dp-amber-500: 245 158 11;
+    --dp-amber-600: 217 119 6;
+    --dp-amber-700: 180 83 9;
+    --dp-amber-800: 146 64 14;
+    --dp-amber-900: 120 53 15;
+    --dp-amber-950: 69 26 3;
+
+    /* orange */
+    --dp-orange-50: 255 247 237;
+    --dp-orange-100: 255 237 213;
+    --dp-orange-200: 254 215 170;
+    --dp-orange-300: 253 186 116;
+    --dp-orange-400: 251 146 60;
+    --dp-orange-500: 249 115 22;
+    --dp-orange-600: 234 88 12;
+    --dp-orange-700: 194 65 12;
+    --dp-orange-800: 154 52 18;
+    --dp-orange-900: 124 45 18;
+    --dp-orange-950: 67 20 7;
+
+    /* red */
+    --dp-red-50: 254 242 242;
+    --dp-red-100: 254 226 226;
+    --dp-red-200: 254 202 202;
+    --dp-red-300: 252 165 165;
+    --dp-red-400: 248 113 113;
+    --dp-red-500: 239 68 68;
+    --dp-red-600: 220 38 38;
+    --dp-red-700: 185 28 28;
+    --dp-red-800: 153 27 27;
+    --dp-red-900: 127 29 29;
+    --dp-red-950: 69 10 10;
+
+    /* rose */
+    --dp-rose-50: 255 241 242;
+    --dp-rose-100: 255 228 230;
+    --dp-rose-200: 254 205 211;
+    --dp-rose-300: 253 164 175;
+    --dp-rose-400: 251 113 133;
+    --dp-rose-500: 244 63 94;
+    --dp-rose-600: 225 29 72;
+    --dp-rose-700: 190 18 60;
+    --dp-rose-800: 159 18 57;
+    --dp-rose-900: 136 19 55;
+    --dp-rose-950: 76 5 25;
+
+    /* pink */
+    --dp-pink-50: 253 242 248;
+    --dp-pink-100: 252 231 243;
+    --dp-pink-200: 251 207 232;
+    --dp-pink-300: 249 168 212;
+    --dp-pink-400: 244 114 182;
+    --dp-pink-500: 236 72 153;
+    --dp-pink-600: 219 39 119;
+    --dp-pink-700: 190 24 93;
+    --dp-pink-800: 157 23 77;
+    --dp-pink-900: 131 24 67;
+    --dp-pink-950: 80 7 36;
+}

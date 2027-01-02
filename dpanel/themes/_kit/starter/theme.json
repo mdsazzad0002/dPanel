@@ -1,0 +1,21 @@
+{
+    "id": "starter-theme",
+    "name": "Starter Theme",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Reference dPanel theme demonstrating CSS tokens, custom layouts, and an optional icon-grid dashboard override.",
+    "author": "dPanel",
+    "license": "MIT",
+    "color_modes": ["light", "dark"],
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin",
+        "layouts.authenticated",
+        "layouts.guest",
+        "pages.dashboard"
+    ]
+}

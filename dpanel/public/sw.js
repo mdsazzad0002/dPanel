@@ -16,7 +16,7 @@
  * so a new release simply has new names; the old ones fall out of the cache
  * when the version below changes.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC_CACHE = `dpanel-static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
@@ -183,6 +183,12 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
 
+    // Uploadable theme assets use release-tagged URLs ({version}-{checksum8})
+    // and must never be pinned in the service worker cache.
+    if (url.origin === self.location.origin && url.pathname.startsWith('/themes/')) {
+        return;
+    }
+
     // Full page loads (not Inertia XHR visits, which are plain fetches).
     if (request.mode === 'navigate') {
         event.respondWith(networkWithOfflineFallback(request));
@@ -194,5 +200,5 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Everything else (Inertia/JSON requests, downloads, webmail, phpMyAdmin,
-    // Vite dev server) is left to the browser untouched.
+    // theme assets, Vite dev server) is left to the browser untouched.
 });

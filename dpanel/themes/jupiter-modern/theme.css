@@ -1,0 +1,140 @@
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Jupiter Modern v2.0 — Full-Panel Skin
+ * Transforms EVERY page across Admin, Reseller, User, Auth and Legal sectors
+ * via dPanel's --dp-* surface, palette, radius, shadow and role hooks.
+ */
+:root {
+    --dp-surface: 255 255 255;
+
+    --dp-slate-50: 244 247 253;
+    --dp-slate-100: 232 238 249;
+    --dp-slate-200: 213 223 240;
+    --dp-slate-300: 186 200 224;
+    --dp-slate-400: 130 148 178;
+    --dp-slate-500: 88 106 138;
+    --dp-slate-600: 62 77 107;
+    --dp-slate-700: 41 54 81;
+    --dp-slate-800: 24 34 57;
+    --dp-slate-900: 13 20 39;
+    --dp-slate-950: 7 11 24;
+
+    --dp-indigo-50: 236 242 255;
+    --dp-indigo-100: 219 230 255;
+    --dp-indigo-500: 99 102 241;
+    --dp-indigo-600: 79 70 229;
+    --dp-indigo-700: 67 56 202;
+
+    --dp-cyan-400: 34 211 238;
+    --dp-cyan-500: 6 182 212;
+    --dp-cyan-600: 8 145 178;
+
+    --dp-emerald-400: 52 211 153;
+    --dp-emerald-500: 16 185 129;
+    --dp-emerald-600: 5 150 105;
+
+    --dp-radius-lg: 0.625rem;
+    --dp-radius-xl: 0.75rem;
+    --dp-radius-2xl: 0.95rem;
+    --dp-shadow-sm: 0 2px 8px -2px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
+
+    --jm-accent-from: 79 70 229;
+    --jm-accent-to: 6 182 212;
+}
+
+.dark {
+    --dp-surface: 14 21 40;
+    --dp-slate-700: 44 59 92;
+    --dp-slate-800: 23 33 58;
+    --dp-slate-900: 13 20 39;
+    --dp-slate-950: 6 10 22;
+    --dp-shadow-sm: 0 8px 24px -10px rgb(0 0 0 / 0.55);
+}
+
+.jm-brand-bar {
+    background: linear-gradient(90deg, rgb(var(--jm-accent-from)), rgb(var(--jm-accent-to)));
+}
+
+/* Signature deep-navy Jupiter sidebar & topbar chrome (works in both Light & Dark) */
+.jm-chrome {
+    background: linear-gradient(180deg, #0c1428 0%, #091022 100%);
+    color: #e2e8f0;
+    border-color: rgba(99, 102, 241, 0.22);
+}
+
+.jm-topbar {
+    background: linear-gradient(90deg, #0d152b 0%, #111c38 55%, #0d162e 100%);
+    color: #e2e8f0;
+    border-color: rgba(99, 102, 241, 0.24);
+}
+
+.jm-card {
+    background-color: rgb(var(--dp-surface));
+    border: 1px solid rgb(var(--dp-slate-200) / 0.95);
+    border-radius: var(--dp-radius-2xl);
+    box-shadow: var(--dp-shadow-sm);
+}
+
+.dark .jm-card {
+    background-color: rgb(var(--dp-slate-900) / 0.92);
+    border-color: rgb(var(--dp-slate-800));
+}
+
+.jm-tile {
+    border: 1px solid rgb(var(--dp-slate-200) / 0.9);
+    background-color: rgb(var(--dp-slate-50) / 0.85);
+    transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.jm-tile:hover {
+    transform: translateY(-2px);
+    border-color: rgb(var(--jm-accent-from) / 0.65);
+    background-color: rgb(var(--dp-indigo-50) / 0.7);
+    box-shadow: 0 10px 22px -12px rgb(var(--jm-accent-from) / 0.4);
+}
+
+.dark .jm-tile {
+    border-color: rgb(var(--dp-slate-800));
+    background-color: rgb(var(--dp-slate-950) / 0.65);
+}
+
+.dark .jm-tile:hover {
+    border-color: rgb(var(--jm-accent-to) / 0.6);
+    background-color: rgb(var(--dp-indigo-950) / 0.45);
+    box-shadow: 0 10px 24px -12px rgb(var(--jm-accent-to) / 0.35);
+}
+
+/* Global full-panel refinement across all 132+ built-in & custom pages */
+html[data-dp-theme="jupiter-modern"] main table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+html[data-dp-theme="jupiter-modern"] main thead th {
+    background-color: rgb(var(--dp-slate-50));
+    border-bottom: 1px solid rgb(var(--dp-slate-200));
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+html[data-dp-theme="jupiter-modern"].dark main thead th {
+    background-color: rgb(var(--dp-slate-950) / 0.75);
+    border-bottom-color: rgb(var(--dp-slate-800));
+}
+
+html[data-dp-theme="jupiter-modern"] main tbody tr:hover {
+    background-color: rgb(var(--jm-accent-from) / 0.045);
+}
+
+html[data-dp-theme="jupiter-modern"].dark main tbody tr:hover {
+    background-color: rgb(var(--jm-accent-to) / 0.07);
+}
+
+html[data-dp-theme="jupiter-modern"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus,
+html[data-dp-theme="jupiter-modern"] main select:focus,
+html[data-dp-theme="jupiter-modern"] main textarea:focus {
+    border-color: rgb(var(--jm-accent-from));
+    box-shadow: 0 0 0 3px rgb(var(--jm-accent-from) / 0.16);
+}

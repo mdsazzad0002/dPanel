@@ -18,6 +18,11 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/themes/.staging
+/themes/*/node_modules
+/themes/*/release
+/themes/_kit/*/node_modules
+/themes/_kit/*/release
 /vendor
 Homestead.json
 Homestead.yaml

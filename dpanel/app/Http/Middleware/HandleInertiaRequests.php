@@ -3,9 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\PanelSearchController;
+use App\Models\Theme;
 use App\Services\Mcp\GatewayChatTools;
 use App\Services\Docker\DrustDockerClient;
 use App\Services\PathService;
+use App\Services\Themes\ThemeResolver;
 use App\Support\Platform\PlatformCapabilities;
 use App\Support\RolePermissions;
 use App\Support\UserAccessCache;
@@ -42,6 +44,7 @@ class HandleInertiaRequests extends Middleware
         $flashSuccess = $request->hasSession() ? fn () => $request->session()->get('success') : fn () => null;
         $flashError = $request->hasSession() ? fn () => $request->session()->get('error') : fn () => null;
         $facebookPostUrl = $request->hasSession() ? fn () => $request->session()->get('facebook_post_url') : fn () => null;
+        $forceDefaultTheme = $request->query('theme') === Theme::BUILTIN_DEFAULT;
 
         return [
             ...parent::share($request),
@@ -51,6 +54,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // The reseller's or the server's name, logo and colour (U4).
             'branding' => fn () => app(\App\Services\Branding\BrandingResolver::class)->forUser($user),
+            // Active uploadable UI theme (Settings -> Appearance) with ?theme=default safe mode.
+            'theme' => fn () => app(ThemeResolver::class)->forUser($user, $forceDefaultTheme),
             // Re-sent on every visit: a login/logout regenerates it without a full page load.
             'csrf_token' => $request->hasSession() ? $request->session()->token() : null,
             'panel' => [

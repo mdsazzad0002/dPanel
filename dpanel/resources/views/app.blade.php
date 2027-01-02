@@ -1,7 +1,24 @@
 <!DOCTYPE html>
 @php($brandName = data_get($page, 'props.branding.name') ?: config('app.name', 'dPanel'))
 @php($brandColor = data_get($page, 'props.branding.color'))
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if ($brandColor) style="--brand-color: {{ $brandColor }}" @endif>
+@php($activeTheme = data_get($page, 'props.theme', []))
+@php($themeSlug = data_get($activeTheme, 'slug', 'default'))
+@php($themeCssUrl = data_get($activeTheme, 'css_url'))
+@php($themeColorModes = data_get($activeTheme, 'color_modes', ['light', 'dark']))
+@php($forcedColorMode = (is_array($themeColorModes) && count($themeColorModes) === 1) ? $themeColorModes[0] : null)
+@php($authRoles = data_get($page, 'props.auth.roles', []))
+@php($authUser = data_get($page, 'props.auth.user'))
+@php($dpRole = in_array('admin', (array) $authRoles, true) || in_array('superadmin', (array) $authRoles, true) ? 'admin' : (in_array('reseller', (array) $authRoles, true) ? 'reseller' : ($authUser ? 'user' : 'guest')))
+@php($dpPage = (string) data_get($page, 'component', ''))
+<html
+    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    data-dp-theme="{{ $themeSlug }}"
+    data-dp-role="{{ $dpRole }}"
+    data-dp-page="{{ $dpPage }}"
+    @if ($forcedColorMode) data-dp-forced-mode="{{ $forcedColorMode }}" @endif
+    @if ($forcedColorMode === 'dark') class="dark" @endif
+    @if ($brandColor) style="--brand-color: {{ $brandColor }}" @endif
+>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,6 +46,9 @@
         <!-- Scripts -->
         @routes
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
+        @if ($themeCssUrl)
+            <link id="dpanel-theme-css" rel="stylesheet" href="{{ $themeCssUrl }}" data-theme-slug="{{ $themeSlug }}" />
+        @endif
         {{-- The panel waits for English (its fallback language) before it
              mounts, and that bundle is a chunk of its own so the other four
              languages stay out of the entry file: preloading it here starts

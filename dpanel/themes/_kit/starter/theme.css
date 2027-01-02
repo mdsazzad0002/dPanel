@@ -1,0 +1,18 @@
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Skin tokens: override any `--dp-{palette}-{shade}` variable (RGB channels)
+ * to re-skin all 400+ panel pages automatically while keeping Tailwind opacity
+ * modifiers (e.g. `bg-slate-900/60`) working.
+ */
+:root {
+    --dp-indigo-500: 79 70 229;
+    --dp-indigo-600: 67 56 202;
+    --dp-indigo-700: 55 48 163;
+}
+
+.dark {
+    --dp-slate-900: 13 18 32;
+    --dp-slate-950: 7 10 20;
+}
