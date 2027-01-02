@@ -11,7 +11,7 @@ const { appName, appVersion } = useBranding();
 <template>
     <div class="relative flex min-h-screen overflow-hidden bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
         <!-- Ambient Indigo / Cyan / Emerald Glow -->
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_15%,rgba(79,70,229,0.16),transparent_38%),radial-gradient(circle_at_88%_82%,rgba(6,182,212,0.16),transparent_36%),radial-gradient(circle_at_70%_12%,rgba(16,185,129,0.10),transparent_30%)]"></div>
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_15%,rgb(37_99_235/0.10),transparent_38%),radial-gradient(circle_at_88%_82%,rgb(37_99_235/0.08),transparent_36%)]"></div>
 
         <!-- Top-right color mode toggle -->
         <div class="absolute right-4 top-4 z-20">
@@ -28,7 +28,7 @@ const { appName, appVersion } = useBranding();
 
                     <div class="relative flex items-center justify-between gap-3">
                         <Link href="/" class="inline-flex items-center gap-3">
-                            <ApplicationLogo class="fill-current text-cyan-400" />
+                            <ApplicationLogo on-dark class="fill-current text-cyan-400" />
                         </Link>
                         <span class="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-300">
                             <i class="bi bi-check-circle-fill mr-1"></i>{{ t('dashboard.online') }}
@@ -68,7 +68,7 @@ const { appName, appVersion } = useBranding();
                     <div class="w-full max-w-md">
                         <div class="mb-7 flex items-center justify-between lg:hidden">
                             <Link href="/" class="inline-flex items-center gap-2.5">
-                                <ApplicationLogo class="fill-current text-cyan-400" />
+                                <ApplicationLogo on-dark class="fill-current text-cyan-400" />
                                 <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300">{{ appName }}</span>
                             </Link>
                         </div>

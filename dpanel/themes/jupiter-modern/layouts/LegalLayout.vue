@@ -14,13 +14,13 @@ const { appName } = useBranding();
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <header class="jm-topbar border-b">
+    <div class="jm-page min-h-screen text-slate-900 dark:text-slate-100">
+        <header class="jm-top border-b">
             <div class="jm-brand-bar h-1 w-full"></div>
             <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
                 <Link href="/" class="inline-flex items-center gap-2.5">
                     <ApplicationLogo class="fill-current text-cyan-400" />
-                    <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300">{{ appName }}</span>
+                    <span class="sr-only">{{ appName }}</span>
                 </Link>
                 <ColorModeToggle />
             </div>

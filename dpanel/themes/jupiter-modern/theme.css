@@ -2,139 +2,229 @@
 @tailwind utilities;
 
 /*
- * Jupiter Modern v2.0 — Full-Panel Skin
- * Transforms EVERY page across Admin, Reseller, User, Auth and Legal sectors
- * via dPanel's --dp-* surface, palette, radius, shadow and role hooks.
+ * Jupiter Modern 3: white page, soft grey cards and sidebar, one blue.
+ * The blue is `design.primary` in theme.json. The greys are the --jm-* values here.
  */
+/* Kept in the theme: a stylesheet that imports a font from another site fails with that site. */
+@font-face {
+    font-family: 'Inter';
+    src: url('./fonts/inter-latin.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+    --dp-font-sans: 'Inter';
+
+    /* Neutral greys for the whole panel */
     --dp-surface: 255 255 255;
+    --dp-slate-50: 249 249 250;
+    --dp-slate-100: 243 243 245;
+    --dp-slate-200: 229 229 232;
+    --dp-slate-300: 209 209 214;
+    --dp-slate-400: 150 150 158;
+    --dp-slate-500: 104 104 113;
+    --dp-slate-600: 78 78 86;
+    --dp-slate-700: 58 58 65;
+    --dp-slate-800: 38 38 43;
+    --dp-slate-900: 23 23 27;
+    --dp-slate-950: 14 14 16;
 
-    --dp-slate-50: 244 247 253;
-    --dp-slate-100: 232 238 249;
-    --dp-slate-200: 213 223 240;
-    --dp-slate-300: 186 200 224;
-    --dp-slate-400: 130 148 178;
-    --dp-slate-500: 88 106 138;
-    --dp-slate-600: 62 77 107;
-    --dp-slate-700: 41 54 81;
-    --dp-slate-800: 24 34 57;
-    --dp-slate-900: 13 20 39;
-    --dp-slate-950: 7 11 24;
-
-    --dp-indigo-50: 236 242 255;
-    --dp-indigo-100: 219 230 255;
-    --dp-indigo-500: 99 102 241;
-    --dp-indigo-600: 79 70 229;
-    --dp-indigo-700: 67 56 202;
-
-    --dp-cyan-400: 34 211 238;
-    --dp-cyan-500: 6 182 212;
-    --dp-cyan-600: 8 145 178;
-
-    --dp-emerald-400: 52 211 153;
-    --dp-emerald-500: 16 185 129;
-    --dp-emerald-600: 5 150 105;
-
-    --dp-radius-lg: 0.625rem;
+    --dp-radius-lg: 0.5rem;
     --dp-radius-xl: 0.75rem;
-    --dp-radius-2xl: 0.95rem;
-    --dp-shadow-sm: 0 2px 8px -2px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
+    --dp-radius-2xl: 0.75rem;
+    --dp-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04);
 
-    --jm-accent-from: 79 70 229;
-    --jm-accent-to: 6 182 212;
+    --jm-page: #fff;
+    --jm-card: #f5f5f6;
+    --jm-side: #f5f5f6;
+    --jm-tile: #fff;
+    --jm-line: #e9e9ec;
+    --jm-edge: transparent; /* border of a card */
+    --jm-hover: #ebebee;
+    --jm-accent: rgb(var(--dp-blue-600));
+    --jm-button: rgb(var(--dp-blue-600));
+    --jm-button-hover: rgb(var(--dp-blue-700));
+
+    /* Used by the login, reseller and user pages of this theme */
+    --jm-accent-from: var(--dp-blue-600);
+    --jm-accent-to: var(--dp-blue-400);
+    --dp-cyan-300: var(--dp-blue-300);
+    --dp-cyan-400: var(--dp-blue-400);
+    --dp-cyan-500: var(--dp-blue-500);
 }
 
 .dark {
-    --dp-surface: 14 21 40;
-    --dp-slate-700: 44 59 92;
-    --dp-slate-800: 23 33 58;
-    --dp-slate-900: 13 20 39;
-    --dp-slate-950: 6 10 22;
-    --dp-shadow-sm: 0 8px 24px -10px rgb(0 0 0 / 0.55);
+    --dp-surface: 30 30 33;
+    --dp-slate-700: 58 58 64;
+    --dp-slate-800: 43 43 48;
+    --dp-slate-900: 27 27 30;
+    --dp-slate-950: 17 17 19;
+
+    --jm-page: #111113;
+    --jm-card: #1b1b1e;
+    --jm-side: #1b1b1e;
+    --jm-tile: #222226;
+    --jm-line: #2b2b30;
+    --jm-edge: #2b2b30;
+    --jm-hover: #2a2a2f;
+    --jm-accent: rgb(var(--dp-blue-400));
 }
 
-.jm-brand-bar {
-    background: linear-gradient(90deg, rgb(var(--jm-accent-from)), rgb(var(--jm-accent-to)));
-}
+/* ---- Frame ---- */
+.jm-page { background: var(--jm-page); }
+.jm-side { background: var(--jm-side); border-color: var(--jm-line); }
+.jm-top { background: var(--jm-page); border-color: var(--jm-line); box-shadow: 0 4px 14px -10px rgb(0 0 0 / 0.18); }
+.dark .jm-top { background: var(--jm-side); box-shadow: none; }
+.jm-line { border-color: var(--jm-line); }
+.jm-brand-bar { background: rgb(var(--dp-blue-600)); }
 
-/* Signature deep-navy Jupiter sidebar & topbar chrome (works in both Light & Dark) */
-.jm-chrome {
-    background: linear-gradient(180deg, #0c1428 0%, #091022 100%);
-    color: #e2e8f0;
-    border-color: rgba(99, 102, 241, 0.22);
-}
+.jm-mark { background: #111; color: #fff; }
+.dark .jm-mark { background: #fff; color: #111; }
 
-.jm-topbar {
-    background: linear-gradient(90deg, #0d152b 0%, #111c38 55%, #0d162e 100%);
-    color: #e2e8f0;
-    border-color: rgba(99, 102, 241, 0.24);
+.jm-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.25rem;
+    margin-block: 1px;
+    padding-inline: 0.625rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    color: rgb(var(--dp-slate-600));
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: background-color 120ms, color 120ms;
 }
+.dark .jm-nav { color: rgb(var(--dp-slate-300)); }
+.jm-nav:hover, .jm-nav.is-open { background: var(--jm-hover); color: rgb(var(--dp-slate-900)); }
+.jm-nav.is-active { background: var(--jm-tile); border-color: var(--jm-line); color: rgb(var(--dp-slate-900)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+.jm-nav.is-active .jm-icon { color: var(--jm-accent); }
+.dark .jm-nav:is(:hover, .is-open, .is-active) { color: #fff; }
+.dark .jm-nav.is-active { background: #303036; border-color: #3c3c43; }
 
-.jm-card {
-    background-color: rgb(var(--dp-surface));
-    border: 1px solid rgb(var(--dp-slate-200) / 0.95);
-    border-radius: var(--dp-radius-2xl);
-    box-shadow: var(--dp-shadow-sm);
+.jm-sub {
+    display: block;
+    overflow: hidden;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.375rem;
+    color: rgb(var(--dp-slate-500));
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
+.dark .jm-sub { color: rgb(var(--dp-slate-400)); }
+.jm-sub:hover { background: var(--jm-hover); color: rgb(var(--dp-slate-900)); }
+.dark .jm-sub:hover { color: #fff; }
+.jm-sub.is-active, .dark .jm-sub.is-active { color: var(--jm-accent); font-weight: 600; }
 
-.dark .jm-card {
-    background-color: rgb(var(--dp-slate-900) / 0.92);
-    border-color: rgb(var(--dp-slate-800));
-}
+/* ---- Top bar ---- */
+.jm-ghost { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 0.5rem; color: rgb(var(--dp-slate-600)); }
+.dark .jm-ghost { color: rgb(var(--dp-slate-300)); }
+.jm-ghost:hover { background: var(--jm-hover); }
+.jm-search, .jm-pill { background: var(--jm-card); border-color: transparent; color: rgb(var(--dp-slate-500)); }
+.jm-pill { color: rgb(var(--dp-slate-900)); }
+.dark :is(.jm-search, .jm-pill) { background: var(--jm-page); border-color: var(--jm-line); color: rgb(var(--dp-slate-400)); }
+.dark .jm-pill { color: rgb(var(--dp-slate-100)); }
+.jm-search:hover { border-color: rgb(var(--dp-slate-400)); }
+.jm-chip { background: var(--jm-tile); color: rgb(var(--dp-slate-500)); box-shadow: inset 0 0 0 1px var(--jm-line); }
+.dark .jm-chip { color: rgb(var(--dp-slate-400)); }
+.jm-pop { background: var(--jm-tile); border-color: var(--jm-line); color: rgb(var(--dp-slate-900)); box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.28); }
+.dark .jm-pop { color: rgb(var(--dp-slate-100)); }
 
-.jm-tile {
-    border: 1px solid rgb(var(--dp-slate-200) / 0.9);
-    background-color: rgb(var(--dp-slate-50) / 0.85);
-    transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
-}
+/* The panel's own buttons (language, theme, apps, profile) without their boxes */
+.jm-tools :is(div, span) > button[class*="border-slate-200"], .jm-tools > a { border-color: transparent !important; background: transparent !important; box-shadow: none; }
+.jm-tools :is(div, span) > button[class*="border-slate-200"]:hover, .jm-tools > a:hover { background: var(--jm-hover) !important; }
+/* Language: the icon alone */
+.jm-tools button[class*="gap-1.5"][class*="text-xs"] > :is(span, i:last-child) { display: none; }
+.jm-tools dengr-apps::part(trigger) { border-color: transparent; background: transparent; }
+.jm-tools dengr-apps::part(trigger):hover { background: var(--jm-hover); }
 
-.jm-tile:hover {
-    transform: translateY(-2px);
-    border-color: rgb(var(--jm-accent-from) / 0.65);
-    background-color: rgb(var(--dp-indigo-50) / 0.7);
-    box-shadow: 0 10px 22px -12px rgb(var(--jm-accent-from) / 0.4);
-}
+/* ---- Cards ---- */
+.jm-card { background: var(--jm-card); border: 1px solid var(--jm-edge); border-radius: 0.875rem; }
+.jm-card-head:hover { background: rgb(0 0 0 / 0.015); }
+.dark .jm-card-head:hover { background: rgb(255 255 255 / 0.02); }
+.jm-tile { background: var(--jm-tile); border: 1px solid var(--jm-line); }
+.jm-tile-link { transition: border-color 120ms; }
+.jm-tile-link:hover { border-color: rgb(var(--dp-blue-400)); }
+.jm-tool { transition: background-color 120ms; }
+.jm-tool:hover { background: var(--jm-tile); }
+.jm-tool .jm-icon { stroke-width: 1.3; }
 
-.dark .jm-tile {
-    border-color: rgb(var(--dp-slate-800));
-    background-color: rgb(var(--dp-slate-950) / 0.65);
-}
+.jm-icon :is(.a, .b) { stroke: var(--jm-accent); }
+.jm-icon .b { fill: var(--jm-accent); }
+.jm-icon .w { stroke: #fff; stroke-width: 1.4; }
+.dark .jm-icon .w { stroke: #111; }
 
-.dark .jm-tile:hover {
-    border-color: rgb(var(--jm-accent-to) / 0.6);
-    background-color: rgb(var(--dp-indigo-950) / 0.45);
-    box-shadow: 0 10px 24px -12px rgb(var(--jm-accent-to) / 0.35);
-}
+.jm-button { background: var(--jm-button); color: #fff; }
+.jm-button:hover { background: var(--jm-button-hover); }
+.jm-customizer > button { background: var(--jm-tile) !important; border-color: var(--jm-line) !important; }
 
-/* Global full-panel refinement across all 132+ built-in & custom pages */
-html[data-dp-theme="jupiter-modern"] main table {
-    border-collapse: separate;
-    border-spacing: 0;
-}
+.jm-alert { background: #fefbe8; border-color: #f5e083; color: #a1500b; }
+.jm-alert-title { color: #8a3a0c; }
+.jm-alert-icon { background: #fdf0b5; color: #b45309; }
+.jm-alert-button { background: #c26a04; color: #fff; }
+.jm-alert-button:hover { background: #a85a02; }
+.dark .jm-alert { background: #211a0e; border-color: #4a3812; color: #e5bd6c; }
+.dark .jm-alert-title { color: #fbdf8c; }
+.dark .jm-alert-icon { background: #33270f; color: #fbbf24; }
 
-html[data-dp-theme="jupiter-modern"] main thead th {
-    background-color: rgb(var(--dp-slate-50));
-    border-bottom: 1px solid rgb(var(--dp-slate-200));
-    font-weight: 600;
-    letter-spacing: 0.04em;
-}
+.jm-ai { background: linear-gradient(90deg, rgb(var(--dp-blue-50)), rgb(var(--dp-blue-100) / 0.6)); border-color: rgb(var(--dp-blue-200) / 0.8); }
+.dark .jm-ai { background: linear-gradient(90deg, #1b2130, #1a2338); border-color: #2a3654; }
+.jm-new, .jm-avatar { background: rgb(var(--dp-blue-100)); color: rgb(var(--dp-blue-700)); }
+.dark :is(.jm-new, .jm-avatar) { background: rgb(var(--dp-blue-500) / 0.2); color: rgb(var(--dp-blue-300)); }
 
-html[data-dp-theme="jupiter-modern"].dark main thead th {
-    background-color: rgb(var(--dp-slate-950) / 0.75);
-    border-bottom-color: rgb(var(--dp-slate-800));
-}
+.jm-rail-title { padding: 0.875rem 1rem; color: rgb(var(--dp-slate-900)); font-size: 0.9375rem; font-weight: 600; }
+.dark .jm-rail-title { color: #fff; }
+.jm-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-block: 0.5rem; border-bottom: 1px solid var(--jm-line); }
+.jm-row:last-child { border-bottom: 0; }
+.jm-row dt, .jm-small { flex-shrink: 0; color: rgb(var(--dp-slate-500)); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.25rem; text-transform: uppercase; }
+.dark :is(.jm-row dt, .jm-small) { color: rgb(var(--dp-slate-400)); }
+.jm-track { height: 4px; margin-top: 0.375rem; overflow: hidden; border-radius: 99px; background: rgb(var(--dp-slate-200)); }
+.dark .jm-track { background: rgb(var(--dp-slate-700)); }
+.jm-track > div { height: 100%; border-radius: inherit; transition: width 500ms; }
+.jm-link { color: var(--jm-accent); font-size: 0.75rem; font-weight: 500; }
+.jm-link:hover { text-decoration: underline; }
+.jm-wait { border-radius: 0.375rem; background: var(--jm-hover); animation: jm-wait 1.4s ease-in-out infinite; }
+@keyframes jm-wait { 50% { opacity: 0.45; } }
 
-html[data-dp-theme="jupiter-modern"] main tbody tr:hover {
-    background-color: rgb(var(--jm-accent-from) / 0.045);
-}
+.jm-state { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.375rem; padding: 0.125rem 0.5rem; border-radius: 99px; background: rgb(var(--dp-slate-200)); color: rgb(var(--dp-slate-600)); font-size: 0.6875rem; font-weight: 500; }
+.jm-state::before { width: 5px; height: 5px; border-radius: 99px; background: currentColor; content: ''; }
+.jm-state.is-up { background: #dcfce7; color: #15703a; }
+.jm-state.is-warn { background: #fef3c7; color: #92400e; }
+.jm-state.is-down { background: #fee2e2; color: #b91c1c; }
+.dark .jm-state { background: rgb(var(--dp-slate-700)); color: rgb(var(--dp-slate-300)); }
+.dark .jm-state.is-up { background: #12301f; color: #6ee7a0; }
+.dark .jm-state.is-warn { background: #3a2a0c; color: #fcd34d; }
+.dark .jm-state.is-down { background: #3b1717; color: #fca5a5; }
 
-html[data-dp-theme="jupiter-modern"].dark main tbody tr:hover {
-    background-color: rgb(var(--jm-accent-to) / 0.07);
-}
+/* ---- Picture of the install card ---- */
+.jm-scene .sky { fill: #e6eff6; }
+.jm-scene .cloud { fill: #fff; }
+.jm-scene .hill-3 { fill: #b9d3dc; }
+.jm-scene .hill-2 { fill: #6fa3a8; }
+.jm-scene .hill-1 { fill: #2f6f74; }
+.jm-scene .branch { fill: none; stroke: #5b3a25; stroke-width: 3; stroke-linecap: round; }
+.jm-scene .branch.thin { stroke-width: 1.5; }
+.jm-scene .leaf { fill: #2f7d63; }
+.jm-scene .night, .dark .jm-scene .day { display: none; }
+.dark .jm-scene .night { display: inline; }
+.dark .jm-scene .sky { fill: #1a2140; }
+.dark .jm-scene .cloud { fill: #343c5e; }
+.dark .jm-scene .hill-3 { fill: #232c52; }
+.dark .jm-scene .hill-2 { fill: #1d3a52; }
+.dark .jm-scene .hill-1 { fill: #142b3c; }
 
-html[data-dp-theme="jupiter-modern"] main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus,
-html[data-dp-theme="jupiter-modern"] main select:focus,
-html[data-dp-theme="jupiter-modern"] main textarea:focus {
-    border-color: rgb(var(--jm-accent-from));
-    box-shadow: 0 0 0 3px rgb(var(--jm-accent-from) / 0.16);
+/* ---- All other panel pages ---- */
+/* Their cards are white boxes with a grey border; here they get the grey of .jm-card. */
+html[data-dp-theme="jupiter-modern"]:not(.dark) main :is(
+    :is(div, section, article, form).bg-white:is(.rounded-xl, .rounded-2xl)[class*="border-slate-200"],
+    :is(a, button).bg-white.rounded-xl:is(.p-4, .p-5)[class*="border-slate-200"]
+) {
+    border-color: var(--jm-line);
+    background-color: var(--jm-card);
+    box-shadow: none;
 }
+html[data-dp-theme="jupiter-modern"] main thead th { background-color: transparent; border-bottom: 1px solid var(--jm-line); font-weight: 600; }
+html[data-dp-theme="jupiter-modern"] main tbody tr:hover { background-color: rgb(var(--dp-blue-500) / 0.05); }

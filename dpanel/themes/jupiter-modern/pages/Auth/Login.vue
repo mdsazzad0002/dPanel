@@ -208,7 +208,7 @@ const submit = async () => {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-cyan-500 to-emerald-400 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="flex w-full items-center justify-center gap-2 rounded-xl jm-button px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
                     <i v-else class="bi bi-box-arrow-in-right"></i>
