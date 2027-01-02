@@ -57,6 +57,12 @@ const cliCommands = computed(() => {
             cmd: `npm run theme:new ${slug}`,
         },
         {
+            key: 'part',
+            title: t('appearance.guideCmdPartTitle'),
+            desc: t('appearance.guideCmdPartDesc'),
+            cmd: `npm run theme:part ${slug} Sidebar`,
+        },
+        {
             key: 'pages',
             title: t('appearance.guideCmdPagesTitle'),
             desc: t('appearance.guideCmdPagesDesc'),
@@ -90,9 +96,10 @@ const cliCommands = computed(() => {
 });
 
 const folderTree = computed(() => `dpanel/themes/${cleanSlug.value}/
-├── theme.json            # Theme ID, name, version
+├── theme.json            # Theme ID, name, version, design.primary (main colour)
 ├── screenshot.jpg        # Optional preview image (<= 1 MB)
 ├── theme.css             # Global colors, surfaces, fonts & CSS tokens
+├── parts/                # Optional Sidebar.vue, Topbar.vue, Footer.vue
 ├── layouts/              # 3 unified layouts (all optional)
 │   ├── AuthenticatedLayout.vue   # Admin, Reseller & User (same layout, role-based menu)
 │   ├── GuestLayout.vue           # Login / Register / Forgot Password

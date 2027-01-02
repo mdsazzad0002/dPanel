@@ -1,7 +1,25 @@
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, inject, onUnmounted, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { buildPanelMenu, filterPanelMenu, resolveItemRouteName, sectionLabel } from '@/navigation/panelMenu';
 import { usePanelStore } from '@/stores/panel';
+
+export const PANEL_SHELL = Symbol('dpanel-shell');
+
+/**
+ * Sidebar and search controls of the built-in layout, for `parts/*.vue`.
+ * Outside that layout they do nothing.
+ */
+export function usePanelShell() {
+    const noop = () => {};
+
+    return inject(PANEL_SHELL, () => ({
+        collapsed: computed(() => false),
+        openSidebar: noop,
+        closeSidebar: noop,
+        toggleSidebar: noop,
+        openSearch: noop,
+    }), true);
+}
 
 /**
  * Resolve dPanel's token-prefixed routes (`/dpt{token}/...`) cleanly from any

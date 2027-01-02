@@ -7,7 +7,8 @@
  *
  * Commands (run from `dpanel/`):
  *   npm run theme:list                         List themes in dpanel/themes/
- *   npm run theme:new <slug>                   Create a clean new theme folder
+ *   npm run theme:new <slug> [-- --full]       Create a new theme folder (--full adds layouts and a dashboard page)
+ *   npm run theme:part <slug> <Part> [...]     Add parts/Sidebar.vue, Topbar.vue or Footer.vue ready to edit
  *   npm run theme:pages [filter]               List all overridable dPanel Inertia pages
  *   npm run theme:page <slug> <Page> [...]     Copy real dPanel page(s) into theme/pages/ ready to edit
  *   npm run theme:build <slug>                 Build theme -> dpanel/themes/<slug>/dist/
@@ -31,6 +32,8 @@ import autoprefixer from 'autoprefixer';
 import tailwindcss from 'tailwindcss';
 import { build as viteBuild } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { buildPalette, designCss } from './palette.mjs';
+import { markThemedElements, markUtilities, scopeUtilities } from './scope-utilities.mjs';
 import dpanelPreset from './tailwind-preset.js';
 
 const KIT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +42,8 @@ const DPANEL_ROOT = resolve(THEMES_ROOT, '..');
 const RESOURCES_JS = join(DPANEL_ROOT, 'resources', 'js');
 const PAGES_ROOT = join(RESOURCES_JS, 'Pages');
 const APP_DIR = join(DPANEL_ROOT, 'app');
+
+const PARTS = ['Sidebar', 'Topbar', 'Footer'];
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
@@ -68,6 +73,10 @@ function resolveThemeDir(slug) {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     if (manifest.id !== slug) {
         die(`theme.json "id" ("${manifest.id}") must match folder name ("${slug}").`);
+    }
+    const primary = manifest.design?.primary;
+    if (primary !== undefined && !/^#[0-9a-f]{6}$/i.test(primary)) {
+        die(`theme.json "design.primary" must be a colour such as "#0d9488" (got ${JSON.stringify(primary)}).`);
     }
     return { dir, manifest };
 }
@@ -141,7 +150,7 @@ function cmdList() {
 // ---------------------------------------------------------------------------
 // Command: new <slug>
 // ---------------------------------------------------------------------------
-function cmdNew(slug) {
+function cmdNew(slug, { full = false } = {}) {
     assertValidSlug(slug);
     const target = join(THEMES_ROOT, slug);
     if (existsSync(target)) {
@@ -149,9 +158,11 @@ function cmdNew(slug) {
     }
 
     const starterDir = join(KIT_DIR, 'starter');
+    const SKIP = full ? [] : ['layouts', 'pages', 'README.md'];
     cpSync(starterDir, target, {
         recursive: true,
-        filter: (src) => !src.includes(`${sep}node_modules`) && !src.includes(`${sep}release`) && !src.includes(`${sep}dist`),
+        filter: (src) => !SKIP.includes(relative(starterDir, src))
+            && !/[\\/](node_modules|release|dist)([\\/]|$)/.test(relative(starterDir, src)),
     });
 
     const prettyName = slug
@@ -163,18 +174,44 @@ function cmdNew(slug) {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     manifest.id = slug;
     manifest.name = prettyName;
+    if (!full) {
+        for (const key of ['description', 'author', 'license', 'color_modes']) delete manifest[key];
+        manifest.provides = ['skin'];
+        writeFileSync(join(target, 'theme.css'), '@tailwind components;\n@tailwind utilities;\n\n/* Your own CSS. design.primary in theme.json already sets the main colour. */\n', 'utf8');
+    }
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 4)}\n`, 'utf8');
 
     console.log(`\nCreated new theme at dpanel/themes/${slug}/\n`);
-    console.log('Files you edit:');
-    console.log(`  dpanel/themes/${slug}/theme.json       (name, version, metadata)`);
-    console.log(`  dpanel/themes/${slug}/theme.css        (global colors & CSS tokens)`);
-    console.log(`  dpanel/themes/${slug}/layouts/*.vue    (header, sidebar, footer, login shell)`);
-    console.log(`  dpanel/themes/${slug}/pages/**/*.vue   (any custom page overrides)`);
+    console.log('Start with one colour: "design": { "primary": "..." } in theme.json');
     console.log('\nNext steps:');
-    console.log(`  npm run theme:build ${slug}            # Build -> activates in Settings -> Appearance`);
-    console.log(`  npm run theme:page ${slug} Websites/List  # Copy any dPanel page to redesign it`);
-    console.log(`  npm run theme:dev ${slug}              # Auto-rebuild on every save\n`);
+    console.log(`  npm run theme:build ${slug}               # Build, then pick it in Settings -> Appearance`);
+    console.log(`  npm run theme:part ${slug} Sidebar        # Redesign only the sidebar (or Topbar, Footer)`);
+    console.log(`  npm run theme:page ${slug} Websites/List  # Copy a whole page to redesign it`);
+    console.log(`  npm run theme:dev ${slug}                 # Rebuild on every save\n`);
+}
+
+// ---------------------------------------------------------------------------
+// Command: part <slug> <Sidebar|Topbar|Footer ...> [--force]
+// ---------------------------------------------------------------------------
+function cmdCopyParts(slug, args) {
+    const { dir: themeDir } = resolveThemeDir(slug);
+    const force = args.includes('--force');
+    const names = args.filter((arg) => arg !== '--force').map((arg) => arg.replace(/\.vue$/i, ''));
+    if (!names.length) die(`Name at least one part: ${PARTS.join(', ')}.`);
+
+    for (const name of names) {
+        const part = PARTS.find((p) => p.toLowerCase() === name.toLowerCase());
+        if (!part) die(`Unknown part "${name}". Parts: ${PARTS.join(', ')}.`);
+        const dest = join(themeDir, 'parts', `${part}.vue`);
+        if (existsSync(dest) && !force) {
+            console.log(`  [exists] ${relative(DPANEL_ROOT, dest)} (pass --force to overwrite)`);
+            continue;
+        }
+        mkdirSync(dirname(dest), { recursive: true });
+        cpSync(join(KIT_DIR, 'parts', `${part}.vue`), dest);
+        console.log(`  [added] ${relative(DPANEL_ROOT, dest)}`);
+    }
+    console.log(`\nEdit it, then run: npm run theme:build ${slug}\n`);
 }
 
 // ---------------------------------------------------------------------------
@@ -285,6 +322,8 @@ function cmdCopyPages(slug, args) {
 // ---------------------------------------------------------------------------
 function createThemePlugin(themeDir, manifest) {
     const VIRTUAL_ENTRY = '\0dpanel-theme-entry';
+    // A real-looking path, so Vite runs it through the normal CSS pipeline.
+    const DESIGN_CSS = toPosix(join(themeDir, '__dpanel-design.css'));
     const SHIMS = new Map([
         ['\0dp-shim:auth-layout', 'export default window.DPanel.layouts.AuthenticatedLayout;'],
         ['\0dp-shim:guest-layout', 'export default window.DPanel.layouts.GuestLayout;'],
@@ -318,6 +357,7 @@ function createThemePlugin(themeDir, manifest) {
                 'export const usePanelMenu = _c.usePanelMenu;',
                 'export const usePanelNotifications = _c.usePanelNotifications;',
                 'export const usePanelRoute = _c.usePanelRoute;',
+                'export const usePanelShell = _c.usePanelShell;',
             ].join('\n'),
         ],
         [
@@ -335,7 +375,7 @@ function createThemePlugin(themeDir, manifest) {
     const findExisting = (...candidates) => candidates.find((rel) => existsSync(join(themeDir, rel))) || null;
 
     const buildVirtualEntry = () => {
-        const lines = [];
+        const lines = [`import ${JSON.stringify(DESIGN_CSS)};`]; // before theme.css, which may override it
         const cssFile = findExisting('theme.css', 'src/theme.css');
         if (cssFile) {
             lines.push(`import ${JSON.stringify(toPosix(join(themeDir, cssFile)))};`);
@@ -364,6 +404,18 @@ function createThemePlugin(themeDir, manifest) {
                     layoutPairs.push(`    ${slot}: ${ident},`);
                 }
             }
+        }
+
+        const partPairs = [];
+        for (const part of PARTS) {
+            const file = join(themeDir, 'parts', `${part}.vue`);
+            if (existsSync(file)) {
+                lines.push(`import __dpPart_${part} from ${JSON.stringify(toPosix(file))};`);
+                partPairs.push(`    ${part.toLowerCase()}: __dpPart_${part},`);
+            }
+        }
+        if (partPairs.length && layoutPairs.some((pair) => /^\s*(admin|reseller|user|authenticated):/.test(pair))) {
+            console.warn('\nWarning: layouts/ replaces the whole signed-in layout, so parts/ is not used there. Keep one of the two.\n');
         }
 
         const pagesDir = existsSync(join(themeDir, 'pages'))
@@ -399,6 +451,11 @@ function createThemePlugin(themeDir, manifest) {
         if (layoutPairs.length) {
             lines.push('    layouts: {');
             lines.push(...layoutPairs);
+            lines.push('    },');
+        }
+        if (partPairs.length) {
+            lines.push('    parts: {');
+            lines.push(...partPairs);
             lines.push('    },');
         }
         if (pagePairs.length) {
@@ -441,6 +498,7 @@ function createThemePlugin(themeDir, manifest) {
             ) {
                 return VIRTUAL_ENTRY;
             }
+            if (source === DESIGN_CSS) return DESIGN_CSS;
             if (ALIAS_SHIM_MAP[source]) return ALIAS_SHIM_MAP[source];
             return null;
         },
@@ -448,6 +506,11 @@ function createThemePlugin(themeDir, manifest) {
             if (id === VIRTUAL_ENTRY) {
                 this.addWatchFile(join(themeDir, 'theme.json'));
                 return buildVirtualEntry();
+            }
+            if (id === DESIGN_CSS) {
+                // Read again on every build, so theme:dev picks up a new colour.
+                this.addWatchFile(join(themeDir, 'theme.json'));
+                return designCss(resolveThemeDir(manifest.id).manifest.design);
             }
             if (SHIMS.has(id)) return SHIMS.get(id);
             return null;
@@ -465,6 +528,14 @@ async function cmdBuild(slug, { watch = false } = {}) {
         .map((rel) => join(themeDir, rel))
         .find((abs) => existsSync(abs));
 
+    if (manifest.design?.primary) {
+        if (customEntry) {
+            console.warn('\nWarning: this theme has its own index.js, so "design" and parts/ are not applied.\n');
+        } else if (buildPalette(manifest.design.primary).adjusted) {
+            console.log(`\nNote: ${manifest.design.primary} is too light behind white text, so buttons use a darker shade of it.\n`);
+        }
+    }
+
     const entry = customEntry || 'virtual:dpanel-theme-entry';
 
     const tailwindConfig = {
@@ -472,6 +543,7 @@ async function cmdBuild(slug, { watch = false } = {}) {
         content: [
             toPosix(join(themeDir, '*.{vue,js,ts}')),
             toPosix(join(themeDir, 'layouts/**/*.{vue,js,ts}')),
+            toPosix(join(themeDir, 'parts/**/*.{vue,js,ts}')),
             toPosix(join(themeDir, 'pages/**/*.{vue,js,ts}')),
             toPosix(join(themeDir, 'components/**/*.{vue,js,ts}')),
             toPosix(join(themeDir, 'src/**/*.{vue,js,ts}')),
@@ -494,7 +566,9 @@ async function cmdBuild(slug, { watch = false } = {}) {
         css: {
             postcss: {
                 plugins: [
+                    markUtilities(),
                     tailwindcss(tailwindConfig),
+                    scopeUtilities(),
                     autoprefixer(),
                 ],
             },
@@ -505,6 +579,7 @@ async function cmdBuild(slug, { watch = false } = {}) {
                 template: {
                     compilerOptions: {
                         isCustomElement: (tag) => tag.startsWith('dengr-'),
+                        nodeTransforms: [markThemedElements(themeDir)],
                     },
                 },
             }),
@@ -571,7 +646,10 @@ switch (cmd) {
         cmdList();
         break;
     case 'new':
-        cmdNew(rest[0]);
+        cmdNew(rest.find((arg) => !arg.startsWith('--')), { full: rest.includes('--full') });
+        break;
+    case 'part':
+        cmdCopyParts(rest[0], rest.slice(1));
         break;
     case 'pages':
         cmdPages(rest[0] || '');
@@ -595,7 +673,8 @@ dPanel Theme CLI — Easy WHMCS-style Theme Builder
 
 Usage (from dpanel/):
   npm run theme:list                         List all themes in dpanel/themes/
-  npm run theme:new <slug>                   Create a clean new theme folder
+  npm run theme:new <slug>                   Create a new theme folder (-- --full adds layouts and a dashboard page)
+  npm run theme:part <slug> <Part>           Redesign only Sidebar, Topbar or Footer
   npm run theme:pages [filter]               List all overridable dPanel pages
   npm run theme:page <slug> <Page/Name>      Copy a real dPanel page into your theme to redesign it
   npm run theme:build <slug>                 Build dist/theme.css & dist/theme.js

@@ -86,6 +86,8 @@
     "guideCommandsHint": "আলাদা npm install বা Vite কনফিগ লাগবে না। সরাসরি dpanel/ ফোল্ডার থেকে চালান:",
     "guideCmdNewTitle": "নতুন থিম তৈরি করুন",
     "guideCmdNewDesc": "dpanel/themes/<slug>/ ফোল্ডারে ক্লিন স্টার্টার তৈরি করে।",
+    "guideCmdPartTitle": "শুধু একটি অংশ বদলান",
+    "guideCmdPartDesc": "parts/Sidebar.vue (বা Topbar, Footer) যোগ করে। লেআউটের বাকি অংশ ডিফল্ট থাকে।",
     "guideCmdPagesTitle": "সব পেজের তালিকা দেখুন",
     "guideCmdPagesDesc": "কীওয়ার্ড বা ফোল্ডার দিয়ে ১৩৬+ পেজ খুঁজে বের করুন।",
     "guideCmdPageTitle": "যেকোনো আসল পেজ কপি করুন",

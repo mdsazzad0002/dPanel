@@ -49,6 +49,15 @@ export interface DPanelThemeDefinition {
         legal?: Component;
     };
     /**
+     * Pieces of the built-in signed-in layout (`parts/Sidebar.vue`, `Topbar.vue`, `Footer.vue`).
+     * Ignored when the theme replaces the whole signed-in layout.
+     */
+    parts?: {
+        sidebar?: Component;
+        topbar?: Component;
+        footer?: Component;
+    };
+    /**
      * Override ANY of dPanel's 137+ Inertia pages with 100% custom Vue templates.
      * Supports exact Inertia component paths (e.g. `'Dashboard/Dashboard'`, `'Websites/List'`,
      * `'Users/Manage'`, `'Reseller/ResellerPanel'`, `'Users/IndividualUserPanel'`, `'Auth/Login'`)
@@ -107,6 +116,13 @@ export interface DPanelSDK {
             panelRoute: (name: string, params?: Record<string, unknown>) => string;
             panelToken: ComputedRef<string>;
             isRouteActive: (routeName?: string) => boolean;
+        };
+        readonly usePanelShell: () => {
+            collapsed: ComputedRef<boolean>;
+            openSidebar: () => void;
+            closeSidebar: () => void;
+            toggleSidebar: () => void;
+            openSearch: () => void;
         };
         readonly usePanelMenu: () => {
             menuItems: ComputedRef<PanelMenuItem[]>;

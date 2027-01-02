@@ -10,6 +10,7 @@
         "theme:new": "node themes/_kit/cli.mjs new",
         "theme:pages": "node themes/_kit/cli.mjs pages",
         "theme:page": "node themes/_kit/cli.mjs page",
+        "theme:part": "node themes/_kit/cli.mjs part",
         "theme:build": "node themes/_kit/cli.mjs build",
         "theme:dev": "node themes/_kit/cli.mjs dev",
         "theme:pack": "node themes/_kit/cli.mjs pack"

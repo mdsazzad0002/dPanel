@@ -216,4 +216,31 @@ class ThemePackageInspectorTest extends TestCase
             }
         }
     }
+
+    /** @return array<string, array{mixed, string|null}> */
+    public static function designs(): array
+    {
+        return [
+            'a colour' => [['primary' => '#0D9488'], null],
+            'empty' => [new \stdClass, null],
+            'a colour name' => [['primary' => 'teal'], 'design.primary'],
+            'css in the colour' => [['primary' => "#0d9488;}\n"], 'design.primary'],
+            'an unknown key' => [['primray' => '#0d9488'], 'design.primray'],
+            'a list' => [['#0d9488'], 'design: must be an object'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('designs')]
+    public function test_design_accepts_only_a_primary_colour(mixed $design, ?string $error): void
+    {
+        $json = $this->manifestJson(['design' => $design, 'provides' => ['skin', 'parts.sidebar', 'parts.topbar', 'parts.footer']]);
+        try {
+            $manifest = \App\Services\Themes\ThemeManifest::parse($json);
+            $this->assertNull($error, 'The design should have been rejected.');
+            $this->assertContains('parts.sidebar', $manifest->provides);
+        } catch (ValidationException $e) {
+            $this->assertNotNull($error, $e->getMessage());
+            $this->assertStringContainsString($error, implode(' ', $e->errors()['theme']));
+        }
+    }
 }

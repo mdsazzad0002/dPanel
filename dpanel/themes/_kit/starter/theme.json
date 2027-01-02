@@ -8,6 +8,9 @@
     "author": "dPanel",
     "license": "MIT",
     "color_modes": ["light", "dark"],
+    "design": {
+        "primary": "#4f46e5"
+    },
     "entry": {
         "css": "dist/theme.css",
         "js": "dist/theme.js"

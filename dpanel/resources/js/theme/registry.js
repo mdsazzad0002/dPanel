@@ -23,6 +23,8 @@ export const PAGE_ALIASES = {
 
 const LAYOUT_KEYS = ['authenticated', 'admin', 'reseller', 'user', 'guest', 'legal'];
 
+const PART_KEYS = ['sidebar', 'topbar', 'footer'];
+
 export const themeRegistry = reactive({
     activeSlug: 'default',
     release: null,
@@ -31,6 +33,7 @@ export const themeRegistry = reactive({
     noticeDismissed: false,
     expectedSlug: null,
     layouts: {},
+    parts: {},
     pages: {},
     setupFn: null,
     rawDef: null,
@@ -159,6 +162,13 @@ export function registerThemeDefinition(def) {
         }
     }
 
+    const parts = {};
+    for (const key of PART_KEYS) {
+        if (def.parts?.[key]) {
+            parts[key] = markRaw(def.parts[key]);
+        }
+    }
+
     const pages = {};
     if (def.pages && typeof def.pages === 'object') {
         Object.entries(def.pages).forEach(([key, comp]) => {
@@ -170,6 +180,7 @@ export function registerThemeDefinition(def) {
 
     themeRegistry.activeSlug = id;
     themeRegistry.layouts = layouts;
+    themeRegistry.parts = parts;
     themeRegistry.pages = pages;
     themeRegistry.setupFn = typeof def.setup === 'function' ? def.setup : null;
     themeRegistry.rawDef = markRaw(def);
@@ -188,6 +199,12 @@ export function registerThemeDefinition(def) {
 export function getLayoutOverride(name) {
     if (themeRegistry.status !== 'ready') return null;
     return themeRegistry.layouts[name] || null;
+}
+
+/** A theme's `parts/<Name>.vue`, used inside the built-in signed-in layout. */
+export function getPartOverride(name) {
+    if (themeRegistry.status !== 'ready') return null;
+    return themeRegistry.parts[name] || null;
 }
 
 /**
@@ -295,6 +312,7 @@ export function triggerThemeFallback(reason, { slug = null, release = null, repo
 
     themeRegistry.activeSlug = 'default';
     themeRegistry.layouts = {};
+    themeRegistry.parts = {};
     themeRegistry.pages = {};
     themeRegistry.setupFn = null;
     themeRegistry.rawDef = null;

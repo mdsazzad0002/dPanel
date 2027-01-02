@@ -7,17 +7,22 @@ const notificationsOpenState = moduleRef(false);
 </script>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import MarkdownContent from '@/Components/MarkdownContent.vue';
 import Modal from '@/Components/Modal.vue';
+import DefaultFooter from '@/Layouts/Default/parts/Footer.vue';
+import DefaultSidebar from '@/Layouts/Default/parts/Sidebar.vue';
+import DefaultTopbar from '@/Layouts/Default/parts/Topbar.vue';
 import TopbarProfileMenu from '@/Layouts/components/TopbarProfileMenu.vue';
 import LanguageSwitch from '@/Components/i18n/LanguageSwitch.vue';
 import { Link, router, usePage, useRemember } from '@inertiajs/vue3';
 import { buildPanelMenu, filterPanelMenu, resolveItemRouteName, sectionLabel } from '@/navigation/panelMenu';
 import { usePanelStore } from '@/stores/panel';
+import LayoutPart from '@/theme/LayoutPart';
+import { PANEL_SHELL } from '@/theme/composables';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -318,6 +323,15 @@ const openSearch = async () => {
     searchInputRef.value?.focus?.();
     searchInputRef.value?.select?.();
 };
+
+// For theme parts (usePanelShell() in theme/composables.js).
+provide(PANEL_SHELL, {
+    collapsed: computed(() => sidebarCollapsed.value),
+    openSidebar: () => { sidebarOpen.value = true; },
+    closeSidebar: () => { sidebarOpen.value = false; },
+    toggleSidebar,
+    openSearch,
+});
 
 const closeSearch = () => {
     isSearchOpen.value = false;
@@ -659,162 +673,164 @@ watch(isSearchOpen, async (open) => {
             class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200/80 bg-white transition-all duration-300 dark:border-slate-700/80 dark:bg-slate-900"
         >
             <div v-if="brandColor" class="h-1 w-full shrink-0" :style="{ backgroundColor: brandColor }"></div>
-            <!-- Logo -->
-            <div :class="sidebarCollapsed ? 'justify-center' : 'justify-between'" class="flex h-16 items-center border-b border-slate-200/80 px-4 dark:border-slate-700/80">
-                <Link :href="panelRoute('dashboard')" class="flex items-center gap-2">
-                    <ApplicationLogo v-if="!sidebarCollapsed" sizeClass="w-[180px]" src="/dpanel_logo.png" class="shrink-0" />
-                    <ApplicationLogo v-else sizeClass="w-[40px]" src="/sm_logo.png" class="shrink-0" />
-                </Link>
-                <button
-                    class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 md:hidden dark:hover:bg-slate-800 dark:hover:text-slate-300"
-                    @click="sidebarOpen = false"
-                >
-                    <span class="sr-only">Close sidebar</span>
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M6 18L18 6" />
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Navigation -->
-            <nav ref="sidebarNavRef" :class="sidebarCollapsed ? 'px-2' : 'px-3'" class="mt-3 min-h-0 flex-1 space-y-0.5 overflow-y-auto pb-4 scrollbar-thin" @scroll="updateSidebarScrollTop">
-                <template v-for="item in visibleMenu" :key="item.id || item.label">
-                    <div v-if="item.sectionStart" :class="sidebarCollapsed ? 'mx-2 my-2 border-t border-slate-200 dark:border-slate-700' : 'px-3 pb-0.5 pt-3'">
-                        <span v-if="!sidebarCollapsed" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ sectionLabel(item.sectionStart) }}</span>
-                    </div>
-                    <!-- Grouped Items -->
-                    <div v-if="item.children">
+            <LayoutPart name="sidebar" :fallback="DefaultSidebar">
+                <template #logo>
+                    <div :class="sidebarCollapsed ? 'justify-center' : 'justify-between'" class="flex h-16 items-center border-b border-slate-200/80 px-4 dark:border-slate-700/80">
+                        <Link :href="panelRoute('dashboard')" class="flex items-center gap-2">
+                            <ApplicationLogo v-if="!sidebarCollapsed" sizeClass="w-[180px]" src="/dpanel_logo.png" class="shrink-0" />
+                            <ApplicationLogo v-else sizeClass="w-[40px]" src="/sm_logo.png" class="shrink-0" />
+                        </Link>
                         <button
-                            type="button"
-                            :class="[
-                                sidebarCollapsed ? 'justify-center px-2' : 'px-3 justify-between',
-                                'flex w-full items-center rounded-lg py-1.5 text-left transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                            ]"
-                            @click="toggleGroup(item.id)"
-                            :title="sidebarCollapsed ? item.label : ''"
+                            class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 md:hidden dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                            @click="sidebarOpen = false"
                         >
-                            <span :class="sidebarCollapsed ? '' : 'flex items-center gap-2.5'" class="flex items-center gap-2.5">
+                            <span class="sr-only">Close sidebar</span>
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M6 18L18 6" />
+                            </svg>
+                        </button>
+                    </div>
+                </template>
+                <template #menu>
+                    <nav ref="sidebarNavRef" :class="sidebarCollapsed ? 'px-2' : 'px-3'" class="mt-3 min-h-0 flex-1 space-y-0.5 overflow-y-auto pb-4 scrollbar-thin" @scroll="updateSidebarScrollTop">
+                        <template v-for="item in visibleMenu" :key="item.id || item.label">
+                            <div v-if="item.sectionStart" :class="sidebarCollapsed ? 'mx-2 my-2 border-t border-slate-200 dark:border-slate-700' : 'px-3 pb-0.5 pt-3'">
+                                <span v-if="!sidebarCollapsed" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ sectionLabel(item.sectionStart) }}</span>
+                            </div>
+                            <!-- Grouped Items -->
+                            <div v-if="item.children">
+                                <button
+                                    type="button"
+                                    :class="[
+                                        sidebarCollapsed ? 'justify-center px-2' : 'px-3 justify-between',
+                                        'flex w-full items-center rounded-lg py-1.5 text-left transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    ]"
+                                    @click="toggleGroup(item.id)"
+                                    :title="sidebarCollapsed ? item.label : ''"
+                                >
+                                    <span :class="sidebarCollapsed ? '' : 'flex items-center gap-2.5'" class="flex items-center gap-2.5">
+                                        <span
+                                            :class="[
+                                                'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
+                                                getColor(item).bg,
+                                                getColor(item).text
+                                            ]"
+                                        >
+                                            <i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i>
+                                        </span>
+                                        <span v-if="!sidebarCollapsed" class="min-w-0">
+                                            <span class="block text-sm font-medium text-slate-700 dark:text-slate-200">{{ item.label }}</span>
+                                        </span>
+                                    </span>
+                                    <svg
+                                        v-if="!sidebarCollapsed"
+                                        class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200"
+                                        :class="isGroupExpanded(item.id) ? 'rotate-180' : ''"
+                                        viewBox="0 0 20 20"
+                                        fill="currentColor"
+                                    >
+                                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.51a.75.75 0 01-1.08 0l-4.25-4.51a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+
+                                <div
+                                    v-show="isGroupExpanded(item.id) && !sidebarCollapsed"
+                                    class="mt-0.5 space-y-0.5 pl-5"
+                                >
+                                    <Link
+                                        v-for="child in item.children"
+                                        :key="child.label"
+                                        :href="panelRoute(child.routeName, child.routeParams ?? {})"
+                                        preserve-state
+                                        preserve-scroll
+                                        :class="[
+                                            isItemActive(child)
+                                                ? 'border-l-2 ' + getColor(item).border + ' ' + getColor(item).bgLight + ' ' + getColor(item).text
+                                                : 'border-l-2 border-transparent text-slate-600 dark:text-slate-400',
+                                            'flex items-center gap-3 rounded-lg px-3 py-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                        ]"
+                                        :data-sidebar-active="isItemActive(child) ? 'true' : null"
+                                    >
+                                        <i :class="['text-sm', child.iconClass || 'bi bi-dot']"></i>
+                                        <span class="text-sm">{{ child.label }}</span>
+                                    </Link>
+                                </div>
+                            </div>
+
+                            <!-- Single Items -->
+                            <Link
+                                v-else-if="resolveItemRouteName(item)"
+                                :href="panelRoute(resolveItemRouteName(item))"
+                                preserve-state
+                                preserve-scroll
+                                :class="[
+                                    isItemActive(item)
+                                        ? 'border-l-2 ' + getColor(item).border + ' ' + getColor(item).bgLight + ' ' + getColor(item).text
+                                        : 'border-l-2 border-transparent text-slate-600 dark:text-slate-400',
+                                    sidebarCollapsed ? 'justify-center px-2' : 'px-3',
+                                    'flex items-center gap-2.5 rounded-lg py-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                ]"
+                                :data-sidebar-active="isItemActive(item) ? 'true' : null"
+                                :title="sidebarCollapsed ? item.label : ''"
+                            >
                                 <span
                                     :class="[
                                         'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
-                                        getColor(item).bg,
-                                        getColor(item).text
+                                        isItemActive(item)
+                                            ? getColor(item).bg + ' ' + getColor(item).text
+                                            : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                                     ]"
                                 >
                                     <i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i>
                                 </span>
-                                <span v-if="!sidebarCollapsed" class="min-w-0">
-                                    <span class="block text-sm font-medium text-slate-700 dark:text-slate-200">{{ item.label }}</span>
-                                </span>
-                            </span>
-                            <svg
-                                v-if="!sidebarCollapsed"
-                                class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200"
-                                :class="isGroupExpanded(item.id) ? 'rotate-180' : ''"
-                                viewBox="0 0 20 20"
-                                fill="currentColor"
-                            >
-                                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.51a.75.75 0 01-1.08 0l-4.25-4.51a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                            </svg>
-                        </button>
-
-                        <div
-                            v-show="isGroupExpanded(item.id) && !sidebarCollapsed"
-                            class="mt-0.5 space-y-0.5 pl-5"
-                        >
-                            <Link
-                                v-for="child in item.children"
-                                :key="child.label"
-                                :href="panelRoute(child.routeName, child.routeParams ?? {})"
-                                preserve-state
-                                preserve-scroll
-                                :class="[
-                                    isItemActive(child)
-                                        ? 'border-l-2 ' + getColor(item).border + ' ' + getColor(item).bgLight + ' ' + getColor(item).text
-                                        : 'border-l-2 border-transparent text-slate-600 dark:text-slate-400',
-                                    'flex items-center gap-3 rounded-lg px-3 py-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                ]"
-                                :data-sidebar-active="isItemActive(child) ? 'true' : null"
-                            >
-                                <i :class="['text-sm', child.iconClass || 'bi bi-dot']"></i>
-                                <span class="text-sm">{{ child.label }}</span>
+                                <span v-if="!sidebarCollapsed" class="text-sm font-medium">{{ item.label }}</span>
                             </Link>
+
+                            <!-- Button Items (no route) -->
+                            <button
+                                v-else
+                                type="button"
+                                :class="[
+                                    sidebarCollapsed ? 'justify-center px-2' : 'px-3',
+                                    'flex w-full items-center gap-3 rounded-xl border-l-2 border-transparent py-2.5 text-left text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-300'
+                                ]"
+                                :title="sidebarCollapsed ? item.label : ''"
+                            >
+                                <span
+                                    :class="[
+                                        'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-all duration-200 dark:bg-slate-800 dark:text-slate-400'
+                                    ]"
+                                >
+                                    <i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i>
+                                </span>
+                                <span v-if="!sidebarCollapsed" class="text-sm font-medium">{{ item.label }}</span>
+                            </button>
+                        </template>
+                    </nav>
+                </template>
+                <template #footer>
+                    <div class="border-t border-slate-200/80 px-4 py-3 dark:border-slate-700/80">
+                        <div :class="sidebarCollapsed ? 'justify-center' : 'justify-between'" class="flex items-center">
+                            <span v-if="!sidebarCollapsed" class="text-xs text-slate-400 dark:text-slate-500">{{ appName }} v{{ appVersion }}</span>
+                            <button
+                                v-if="canToggleColorMode"
+                                @click="toggleTheme"
+                                class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                                :aria-label="theme === 'dark' ? t('layout.dayMode') : t('layout.nightMode')"
+                                :title="theme === 'dark' ? t('layout.dayMode') : t('layout.nightMode')"
+                            >
+                                <i :class="['text-base', theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill']"></i>
+                            </button>
                         </div>
                     </div>
-
-                    <!-- Single Items -->
-                    <Link
-                        v-else-if="resolveItemRouteName(item)"
-                        :href="panelRoute(resolveItemRouteName(item))"
-                        preserve-state
-                        preserve-scroll
-                        :class="[
-                            isItemActive(item)
-                                ? 'border-l-2 ' + getColor(item).border + ' ' + getColor(item).bgLight + ' ' + getColor(item).text
-                                : 'border-l-2 border-transparent text-slate-600 dark:text-slate-400',
-                            sidebarCollapsed ? 'justify-center px-2' : 'px-3',
-                            'flex items-center gap-2.5 rounded-lg py-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                        ]"
-                        :data-sidebar-active="isItemActive(item) ? 'true' : null"
-                        :title="sidebarCollapsed ? item.label : ''"
-                    >
-                        <span
-                            :class="[
-                                'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
-                                isItemActive(item)
-                                    ? getColor(item).bg + ' ' + getColor(item).text
-                                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                            ]"
-                        >
-                            <i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i>
-                        </span>
-                        <span v-if="!sidebarCollapsed" class="text-sm font-medium">{{ item.label }}</span>
-                    </Link>
-
-                    <!-- Button Items (no route) -->
-                    <button
-                        v-else
-                        type="button"
-                        :class="[
-                            sidebarCollapsed ? 'justify-center px-2' : 'px-3',
-                            'flex w-full items-center gap-3 rounded-xl border-l-2 border-transparent py-2.5 text-left text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-300'
-                        ]"
-                        :title="sidebarCollapsed ? item.label : ''"
-                    >
-                        <span
-                            :class="[
-                                'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-all duration-200 dark:bg-slate-800 dark:text-slate-400'
-                            ]"
-                        >
-                            <i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i>
-                        </span>
-                        <span v-if="!sidebarCollapsed" class="text-sm font-medium">{{ item.label }}</span>
-                    </button>
                 </template>
-            </nav>
-
-            <!-- Footer -->
-            <div class="border-t border-slate-200/80 px-4 py-3 dark:border-slate-700/80">
-                <div :class="sidebarCollapsed ? 'justify-center' : 'justify-between'" class="flex items-center">
-                    <span v-if="!sidebarCollapsed" class="text-xs text-slate-400 dark:text-slate-500">{{ appName }} v{{ appVersion }}</span>
-                    <button
-                        v-if="canToggleColorMode"
-                        @click="toggleTheme"
-                        class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
-                        :aria-label="theme === 'dark' ? t('layout.dayMode') : t('layout.nightMode')"
-                        :title="theme === 'dark' ? t('layout.dayMode') : t('layout.nightMode')"
-                    >
-                        <i :class="['text-base', theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill']"></i>
-                    </button>
-                </div>
-            </div>
+            </LayoutPart>
         </aside>
 
         <!-- Main Content -->
         <div :class="sidebarCollapsed ? 'md:pl-20' : 'md:pl-72'" class="transition-all duration-300">
-            <header class="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/90 sm:px-6">
-                <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:gap-4">
-                    <!-- Left: Mobile Menu Button -->
+            <LayoutPart name="topbar" :fallback="DefaultTopbar">
+                <template #toggle>
                     <div class="flex items-center gap-1.5">
                         <!-- Mobile Menu Button -->
                         <button
@@ -838,8 +854,8 @@ watch(isSearchOpen, async (open) => {
                             <i :class="['bi text-xs', sidebarCollapsed ? 'bi-text-indent-left' : 'bi-text-indent-right']"></i>
                         </button>
                     </div>
-
-                    <!-- Center: Search Bar -->
+                </template>
+                <template #search>
                     <div class="hidden min-w-0 max-w-xl flex-1 md:block">
                         <button
                             @click="openSearch"
@@ -850,8 +866,8 @@ watch(isSearchOpen, async (open) => {
                             <kbd class="ml-auto rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-500">⌘K</kbd>
                         </button>
                     </div>
-
-                    <!-- Right: Actions -->
+                </template>
+                <template #actions>
                     <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
                         <!-- Mobile Search Button -->
                         <button
@@ -1026,8 +1042,8 @@ watch(isSearchOpen, async (open) => {
                             @toggle-theme="toggleTheme"
                         />
                     </div>
-                </div>
-            </header>
+                </template>
+            </LayoutPart>
 
             <main class="px-4 py-6 sm:px-6">
                 <div
@@ -1067,13 +1083,17 @@ watch(isSearchOpen, async (open) => {
                 <slot />
             </main>
 
-            <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:px-6">
-                <span>{{ appName }} v{{ appVersion }} - {{ t('layout.footerTagline') }}</span>
-                <span class="flex items-center gap-3">
-                    <a href="/privacy-policy" target="_blank" class="hover:text-slate-700 dark:hover:text-slate-200">{{ t('layout.privacyPolicy') }}</a>
-                    <a href="/terms-and-conditions" target="_blank" class="hover:text-slate-700 dark:hover:text-slate-200">{{ t('layout.terms') }}</a>
-                </span>
-            </footer>
+            <LayoutPart name="footer" :fallback="DefaultFooter">
+                <template #version>
+                    <span>{{ appName }} v{{ appVersion }} - {{ t('layout.footerTagline') }}</span>
+                </template>
+                <template #links>
+                    <span class="flex items-center gap-3">
+                        <a href="/privacy-policy" target="_blank" class="hover:text-slate-700 dark:hover:text-slate-200">{{ t('layout.privacyPolicy') }}</a>
+                        <a href="/terms-and-conditions" target="_blank" class="hover:text-slate-700 dark:hover:text-slate-200">{{ t('layout.terms') }}</a>
+                    </span>
+                </template>
+            </LayoutPart>
         </div>
 
         <!-- Search Modal -->

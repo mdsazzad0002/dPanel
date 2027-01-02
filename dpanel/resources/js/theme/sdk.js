@@ -32,6 +32,7 @@ import {
     usePanelMenu,
     usePanelNotifications,
     usePanelRoute,
+    usePanelShell,
 } from './composables';
 import {
     THEME_API_VERSION,
@@ -94,6 +95,7 @@ export function installThemeSdk() {
         }),
         composables: Object.freeze({
             usePanelRoute,
+            usePanelShell,
             usePanelMenu,
             useBranding,
             useColorMode,
