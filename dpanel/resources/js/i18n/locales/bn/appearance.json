@@ -85,7 +85,7 @@
     "guideCommandsHeading": "এক লাইনের থিম CLI কমান্ডসমূহ",
     "guideCommandsHint": "আলাদা npm install বা Vite কনফিগ লাগবে না। সরাসরি dpanel/ ফোল্ডার থেকে চালান:",
     "guideCmdNewTitle": "নতুন থিম তৈরি করুন",
-    "guideCmdNewDesc": "dpanel/themes/<slug>/ ফোল্ডারে ক্লিন স্টার্টার তৈরি করে।",
+    "guideCmdNewDesc": "dpanel/themes/<slug>/ ফোল্ডার তৈরি করে। রং, ব্যাকগ্রাউন্ড, আইকন আর মেনুর জায়গা theme.json-এ বদলানো যায়।",
     "guideCmdPartTitle": "শুধু একটি অংশ বদলান",
     "guideCmdPartDesc": "parts/Sidebar.vue (বা Topbar, Footer) যোগ করে। লেআউটের বাকি অংশ ডিফল্ট থাকে।",
     "guideCmdPagesTitle": "সব পেজের তালিকা দেখুন",

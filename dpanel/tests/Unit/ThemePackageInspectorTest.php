@@ -217,21 +217,20 @@ class ThemePackageInspectorTest extends TestCase
         }
     }
 
-    /** @return array<string, array{mixed, string|null}> */
+    /**
+     * The cases the theme CLI is tested with too (themes/_kit/design.test.mjs).
+     *
+     * @return array<string, array{mixed, string|null}>
+     */
     public static function designs(): array
     {
-        return [
-            'a colour' => [['primary' => '#0D9488'], null],
-            'empty' => [new \stdClass, null],
-            'a colour name' => [['primary' => 'teal'], 'design.primary'],
-            'css in the colour' => [['primary' => "#0d9488;}\n"], 'design.primary'],
-            'an unknown key' => [['primray' => '#0d9488'], 'design.primray'],
-            'a list' => [['#0d9488'], 'design: must be an object'],
-        ];
+        $cases = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/themes/_kit/design-cases.json'), flags: JSON_THROW_ON_ERROR);
+
+        return array_column(array_map(fn ($case) => [$case->name, [$case->design, $case->error]], $cases), 1, 0);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('designs')]
-    public function test_design_accepts_only_a_primary_colour(mixed $design, ?string $error): void
+    public function test_design_is_checked_like_in_the_theme_cli(mixed $design, ?string $error): void
     {
         $json = $this->manifestJson(['design' => $design, 'provides' => ['skin', 'parts.sidebar', 'parts.topbar', 'parts.footer']]);
         try {

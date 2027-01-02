@@ -115,7 +115,7 @@ const submit = async () => {
 
         <section class="space-y-6">
             <div class="space-y-2">
-                <p class="font-mono text-xs uppercase tracking-[0.32em] text-emerald-300/80">
+                <p class="font-mono text-xs uppercase tracking-[0.32em] text-accent-soft/80">
                     {{ t('auth.login.portal') }}
                 </p>
                 <h2 class="text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
@@ -171,7 +171,7 @@ const submit = async () => {
                     <Link
                         v-if="canResetPassword"
                         :href="route('password.request')"
-                        class="text-sm font-medium text-emerald-300 transition hover:text-emerald-200"
+                        class="text-sm font-medium text-accent-soft transition hover:text-accent-pale"
                     >
                         {{ t('auth.login.forgot') }}
                     </Link>
@@ -179,7 +179,7 @@ const submit = async () => {
 
                 <div v-if="askLocation" class="space-y-2">
                     <p class="flex items-start gap-2 text-xs leading-5 text-slate-400">
-                        <i class="bi bi-geo-alt mt-0.5 text-emerald-300"></i>
+                        <i class="bi bi-geo-alt mt-0.5 text-accent-soft"></i>
                         <span>
                             {{ t('auth.login.location') }}
                             <template v-if="locationRequired"> {{ t('auth.login.locationRequired') }}</template>
@@ -190,7 +190,7 @@ const submit = async () => {
 
                 <PrimaryButton
                     type="submit"
-                    class="w-full justify-center rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3 text-sm font-semibold tracking-[0.14em] text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-300 hover:to-cyan-300 focus:bg-emerald-400"
+                    class="w-full justify-center rounded-xl bg-gradient-to-r from-accent to-accent-2 py-3 text-sm font-semibold tracking-[0.14em] text-on-accent shadow-lg shadow-glow/20 transition hover:from-accent-hover hover:to-accent-2-hover focus:bg-accent"
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >

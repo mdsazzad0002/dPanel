@@ -43,7 +43,7 @@ const greeting = computed(() => {
                 rel="noopener"
                 :title="link.label"
                 :aria-label="link.label"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-transparent hover:bg-gradient-to-br hover:from-emerald-400 hover:to-cyan-400 hover:text-slate-950 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-transparent hover:bg-gradient-to-br hover:from-accent hover:to-accent-2 hover:text-on-accent dark:border-white/10 dark:bg-slate-900 dark:text-slate-300"
             >
                 <i :class="['bi', link.icon]"></i>
             </a>

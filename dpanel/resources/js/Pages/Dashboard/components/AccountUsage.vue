@@ -31,7 +31,7 @@ const quotaPercent = (used, limit) => {
 const barClass = (percent) => {
     if (percent >= 90) return 'bg-red-500';
     if (percent >= 75) return 'bg-amber-500';
-    return 'bg-gradient-to-r from-emerald-400 to-cyan-400';
+    return 'bg-gradient-to-r from-accent to-accent-2';
 };
 
 const quotas = computed(() => {

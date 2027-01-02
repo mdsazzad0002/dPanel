@@ -2,7 +2,8 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { buildPanelMenu, filterPanelMenu, resolveItemRouteName, sectionLabel } from '@/navigation/panelMenu';
+import { buildPanelMenu, filterPanelMenu, resolveItemRouteName, sectionIconKey, sectionLabel } from '@/navigation/panelMenu';
+import { themedMenuIcon } from '@/theme/registry';
 import { useI18n } from 'vue-i18n';
 import { useDashboardLayout } from './composables/useDashboardLayout';
 import DashboardHeader from './components/DashboardHeader.vue';
@@ -67,7 +68,7 @@ const sections = computed(() => {
         }
         const name = item.section ?? 'General';
         if (!loose.has(name)) {
-            const card = { id: `section:${name}`, label: sectionLabel(name), iconClass: looseSectionIcons[name] ?? 'bi bi-grid', color: item.color, items: [] };
+            const card = { id: `section:${name}`, label: sectionLabel(name), iconClass: themedMenuIcon(sectionIconKey(name), looseSectionIcons[name] ?? 'bi bi-grid'), color: item.color, items: [] };
             loose.set(name, card);
             result.push(card);
         }

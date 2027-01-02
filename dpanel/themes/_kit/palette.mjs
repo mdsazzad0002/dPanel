@@ -60,6 +60,17 @@ export function contrast(a, b) {
     return (hi + 0.05) / (lo + 0.05);
 }
 
+/** `hex` moved to another lightness, with `chroma` as a fraction of its own (or an absolute limit). */
+export function tint(hex, L, chroma, maxChroma = 1) {
+    const { C, h } = rgbToOklch(hexToRgb(hex));
+
+    return oklchToRgb({ L, C: Math.min(C * chroma, maxChroma), h });
+}
+
+export const lightness = (hex) => rgbToOklch(hexToRgb(hex)).L;
+
+export const channels = (hex) => hexToRgb(hex).join(' ');
+
 /** @returns {{ shades: Record<number, number[]>, adjusted: boolean }} RGB channels per shade */
 export function buildPalette(hex) {
     const source = hexToRgb(hex);
@@ -87,15 +98,4 @@ export function buildPalette(hex) {
     shades[600] = button;
 
     return { shades, adjusted: button !== source };
-}
-
-/** The panel uses `blue` and `indigo` side by side as its main colour; both follow `primary`. */
-export function designCss(design) {
-    if (!design?.primary) return '';
-    const { shades } = buildPalette(design.primary);
-    const lines = ['blue', 'indigo'].flatMap((name) => (
-        Object.entries(shades).map(([shade, rgb]) => `    --dp-${name}-${shade}: ${rgb.join(' ')};`)
-    ));
-
-    return `:root {\n${lines.join('\n')}\n}\n`;
 }

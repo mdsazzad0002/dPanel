@@ -6,8 +6,12 @@
 // is rebuilt inside computed()s, so it follows a language change. `section` and
 // `id` stay English: they are identifiers (dashboard layout, exclusions).
 import { i18n } from '@/i18n';
+import { themedMenuIcon } from '@/theme/registry';
 
 const t = (key) => i18n.global.t(key);
+
+// The name a theme gives a section's own icon under: 'Usage & Monitoring' -> 'section.usage-monitoring'.
+export const sectionIconKey = (name) => `section.${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
 // The heading shown for a menu section.
 export const sectionLabel = (name) => ({
@@ -45,7 +49,7 @@ const userManagementChildren = () => {
     ];
 };
 
-export const buildPanelMenu = (userRoles = []) => [
+const panelMenu = () => [
     { label: t('nav.dashboard'), hint: t('nav.dashboardHint'), icon: 'DB', iconClass: 'bi bi-speedometer2', routeName: 'dashboard', color: 'blue' },
     {
         section: 'Websites',
@@ -275,6 +279,14 @@ export const buildPanelMenu = (userRoles = []) => [
     },
     { section: 'AI', label: t('nav.mcpTokensIndex'), hint: t('nav.mcpTokensIndexHint'), icon: 'MC', iconClass: 'bi bi-plug', routeName: 'mcp.tokens.index', activeRouteNames: ['mcp.tokens.index', 'mcp.oauth.consent'], roles: ['admin'], color: 'violet' },
 ];
+
+const withThemeIcons = (item) => ({
+    ...item,
+    iconClass: themedMenuIcon(item.id ?? item.routeName, item.iconClass),
+    ...(item.children ? { children: item.children.map(withThemeIcons) } : {}),
+});
+
+export const buildPanelMenu = () => panelMenu().map(withThemeIcons);
 
 export const hasMenuAccess = (item, roles = [], permissions = []) => {
     if (item.permissions?.length || item.roles?.length) {

@@ -50,19 +50,19 @@ const load = computed(() => {
 <template>
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
         <!-- Login-screen palette: dark navy, emerald/sky glow, faint grid. -->
-        <header class="relative overflow-hidden bg-[#03060f] px-4 py-4 text-slate-100 sm:px-5">
-            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.22),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(59,130,246,0.18),transparent_40%)]"></div>
+        <header class="relative overflow-hidden bg-hero px-4 py-4 text-slate-100 sm:px-5">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgb(var(--dp-glow)/0.22),transparent_45%),radial-gradient(circle_at_bottom_right,rgb(var(--dp-glow-2)/0.18),transparent_40%)]"></div>
             <div class="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:32px_32px]"></div>
-            <p class="relative font-mono text-[10px] uppercase tracking-[0.28em] text-emerald-300/80">{{ t('dashboard.generalInfo') }}</p>
+            <p class="relative font-mono text-[10px] uppercase tracking-[0.28em] text-accent-soft/80">{{ t('dashboard.generalInfo') }}</p>
             <div class="relative mt-3 flex items-center gap-3">
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-sm font-bold text-slate-950">{{ initials }}</span>
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-sm font-bold text-on-accent">{{ initials }}</span>
                 <div class="min-w-0">
                     <p class="truncate font-semibold text-slate-50">{{ user?.name ?? t('dashboard.user') }}</p>
                     <p class="truncate text-xs text-slate-300">{{ user?.email }}</p>
                 </div>
             </div>
             <div v-if="roles.length" class="relative mt-3 flex flex-wrap gap-1.5">
-                <span v-for="role in roles" :key="role" class="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium capitalize text-emerald-200">{{ role.replace('_', ' ') }}</span>
+                <span v-for="role in roles" :key="role" class="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-medium capitalize text-accent-pale">{{ role.replace('_', ' ') }}</span>
             </div>
         </header>
 

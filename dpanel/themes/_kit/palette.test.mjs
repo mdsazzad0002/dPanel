@@ -1,7 +1,7 @@
 // node --test themes/_kit/palette.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPalette, contrast, designCss } from './palette.mjs';
+import { buildPalette, contrast } from './palette.mjs';
 
 const COLORS = ['#0d9488', '#4f46e5', '#dc2626', '#facc15', '#00ff00', '#ffffff', '#000000', '#808080', '#1e1b4b', '#ec4899'];
 const ORDER = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
@@ -25,10 +25,3 @@ for (const color of COLORS) {
         assert.ok(Object.values(shades).flat().every((v) => Number.isInteger(v) && v >= 0 && v <= 255));
     });
 }
-
-test('primary drives both blue and indigo, and no design gives no css', () => {
-    const css = designCss({ primary: '#4f46e5' });
-    assert.match(css, /--dp-blue-600: 79 70 229;/);
-    assert.match(css, /--dp-indigo-600: 79 70 229;/);
-    assert.equal(designCss(undefined), '');
-});

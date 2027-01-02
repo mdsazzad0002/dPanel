@@ -1,0 +1,32 @@
+[
+    { "name": "empty", "design": {}, "error": null },
+    { "name": "one colour", "design": { "primary": "#0D9488" }, "error": null },
+    { "name": "everything", "design": {
+        "primary": "#1d4ed8", "radius": "small", "sidebar": "dark",
+        "background": { "light": "#f6f7f9", "dark": "#0b0f17", "pattern": "dots", "image": "images/bg.webp" },
+        "icons": { "style": "outline", "color": "neutral", "variant": "fill", "menu": { "dashboard": "bi-house", "web-management": "icons/globe.svg", "section.system": "bi-gear-wide" } },
+        "layout": { "navigation": "top", "sidebar_width": "narrow", "content": "boxed", "density": "compact" }
+    }, "error": null },
+    { "name": "a list", "design": ["#0d9488"], "error": "design: must be an object" },
+    { "name": "a string", "design": "#0d9488", "error": "design: must be an object" },
+    { "name": "short colour", "design": { "primary": "#0d9" }, "error": "design.primary: must be a colour" },
+    { "name": "colour name", "design": { "primary": "teal" }, "error": "design.primary: must be a colour" },
+    { "name": "css in a colour", "design": { "primary": "#0d9488;}\n" }, "error": "design.primary: must be a colour" },
+    { "name": "line break after a colour", "design": { "primary": "#0d9488\n" }, "error": "design.primary: must be a colour" },
+    { "name": "null colour", "design": { "primary": null }, "error": "design.primary: must be a colour" },
+    { "name": "unknown key", "design": { "primray": "#0d9488" }, "error": "design.primray: unknown key" },
+    { "name": "unknown nested key", "design": { "layout": { "side": "left" } }, "error": "design.layout.side: unknown key" },
+    { "name": "group is not an object", "design": { "layout": "top" }, "error": "design.layout: must be an object" },
+    { "name": "unknown option", "design": { "layout": { "navigation": "bottom" } }, "error": "design.layout.navigation: must be one of" },
+    { "name": "option of another type", "design": { "radius": 4 }, "error": "design.radius: must be one of" },
+    { "name": "background colour", "design": { "background": { "light": "white" } }, "error": "design.background.light: must be a colour" },
+    { "name": "image outside the theme", "design": { "background": { "image": "../secret.png" } }, "error": "design.background.image: must be" },
+    { "name": "image from the web", "design": { "background": { "image": "https://example.com/a.png" } }, "error": "design.background.image: must be" },
+    { "name": "hidden image file", "design": { "background": { "image": "images/.a.png" } }, "error": "design.background.image: must be" },
+    { "name": "image that closes the css", "design": { "background": { "image": "a\").png" } }, "error": "design.background.image: must be" },
+    { "name": "image of another type", "design": { "background": { "image": "a.exe" } }, "error": "design.background.image: must be" },
+    { "name": "menu is a list", "design": { "icons": { "menu": ["bi-house"] } }, "error": "design.icons.menu: must be an object" },
+    { "name": "menu item name", "design": { "icons": { "menu": { "Dash board": "bi-house" } } }, "error": "is not a menu item name" },
+    { "name": "two classes", "design": { "icons": { "menu": { "dashboard": "bi-house fixed" } } }, "error": "design.icons.menu.dashboard: must be" },
+    { "name": "icon is not svg", "design": { "icons": { "menu": { "dashboard": "icons/a.png" } } }, "error": "design.icons.menu.dashboard: must be" }
+]

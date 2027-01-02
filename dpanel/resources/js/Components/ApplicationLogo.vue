@@ -21,5 +21,5 @@ const alt = computed(() => `${page.props.branding?.name || 'dPanel'} logo`);
 
 <template>
     <img v-if="custom" :src="custom" :alt="alt" :class="[sizeClass, 'h-auto max-h-12 object-contain']" />
-    <img v-else :src="props.src" :alt="alt" :class="[sizeClass, 'h-auto']" />
+    <img v-else data-dp-logo :src="props.src" :alt="alt" :class="[sizeClass, 'h-auto']" />
 </template>

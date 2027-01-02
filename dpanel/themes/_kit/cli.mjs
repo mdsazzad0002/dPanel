@@ -9,6 +9,7 @@
  *   npm run theme:list                         List themes in dpanel/themes/
  *   npm run theme:new <slug> [-- --full]       Create a new theme folder (--full adds layouts and a dashboard page)
  *   npm run theme:part <slug> <Part> [...]     Add parts/Sidebar.vue, Topbar.vue or Footer.vue ready to edit
+ *   npm run theme:icons                        List the menu items whose icon theme.json can change
  *   npm run theme:pages [filter]               List all overridable dPanel Inertia pages
  *   npm run theme:page <slug> <Page> [...]     Copy real dPanel page(s) into theme/pages/ ready to edit
  *   npm run theme:build <slug>                 Build theme -> dpanel/themes/<slug>/dist/
@@ -32,7 +33,7 @@ import autoprefixer from 'autoprefixer';
 import tailwindcss from 'tailwindcss';
 import { build as viteBuild } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { buildPalette, designCss } from './palette.mjs';
+import { designCss, designErrors, designFiles, designRuntime, designWarnings } from './design.mjs';
 import { markThemedElements, markUtilities, scopeUtilities } from './scope-utilities.mjs';
 import dpanelPreset from './tailwind-preset.js';
 
@@ -74,11 +75,31 @@ function resolveThemeDir(slug) {
     if (manifest.id !== slug) {
         die(`theme.json "id" ("${manifest.id}") must match folder name ("${slug}").`);
     }
-    const primary = manifest.design?.primary;
-    if (primary !== undefined && !/^#[0-9a-f]{6}$/i.test(primary)) {
-        die(`theme.json "design.primary" must be a colour such as "#0d9488" (got ${JSON.stringify(primary)}).`);
+    const problems = designErrors(manifest.design);
+    if (!problems.length) {
+        problems.push(...designFiles(manifest.design)
+            .filter((file) => !existsSync(join(dir, file)))
+            .map((file) => `design: dpanel/themes/${slug}/${file} does not exist.`));
     }
+    if (problems.length) die(`theme.json has a problem:\n  ${problems.join('\n  ')}`);
     return { dir, manifest };
+}
+
+/** Names the design options refer to: menu items, their icons, and Bootstrap Icons itself. */
+function panelIcons() {
+    const menu = readFileSync(join(RESOURCES_JS, 'navigation', 'panelMenu.js'), 'utf8');
+    const dashboard = readFileSync(join(PAGES_ROOT, 'Dashboard', 'Dashboard.vue'), 'utf8');
+    const font = readFileSync(join(DPANEL_ROOT, 'public', 'assets', 'bs-icon', 'bootstrap-icons.css'), 'utf8');
+    const all = (text, pattern) => [...new Set(Array.from(text.matchAll(pattern), (match) => match[1]))];
+
+    return {
+        menuKeys: new Set([
+            ...all(menu, /\b(?:id|routeName): '([^']+)'/g),
+            ...all(menu, /\bsection: '([^']+)'/g).map((name) => `section.${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`),
+        ]),
+        menuIcons: all(menu + dashboard, /'bi (bi-[a-z0-9-]+)'/g),
+        known: new Set(all(font, /\.(bi-[a-z0-9-]+)::before/g)),
+    };
 }
 
 function collectInertiaPagesFromPhp() {
@@ -182,7 +203,7 @@ function cmdNew(slug, { full = false } = {}) {
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 4)}\n`, 'utf8');
 
     console.log(`\nCreated new theme at dpanel/themes/${slug}/\n`);
-    console.log('Start with one colour: "design": { "primary": "..." } in theme.json');
+    console.log('Colour, background, icons and structure: "design" in theme.json (docs/theme-development.md)');
     console.log('\nNext steps:');
     console.log(`  npm run theme:build ${slug}               # Build, then pick it in Settings -> Appearance`);
     console.log(`  npm run theme:part ${slug} Sidebar        # Redesign only the sidebar (or Topbar, Footer)`);
@@ -212,6 +233,15 @@ function cmdCopyParts(slug, args) {
         console.log(`  [added] ${relative(DPANEL_ROOT, dest)}`);
     }
     console.log(`\nEdit it, then run: npm run theme:build ${slug}\n`);
+}
+
+// ---------------------------------------------------------------------------
+// Command: icons
+// ---------------------------------------------------------------------------
+function cmdIcons() {
+    console.log('\nMenu items for "design.icons.menu" in theme.json:\n');
+    for (const key of panelIcons().menuKeys) console.log(`  ${key}`);
+    console.log('\nExample: "menu": { "dashboard": "bi-house", "web-management": "icons/globe.svg" }\n');
 }
 
 // ---------------------------------------------------------------------------
@@ -463,6 +493,8 @@ function createThemePlugin(themeDir, manifest) {
             lines.push(...pagePairs);
             lines.push('    },');
         }
+        const runtime = designRuntime(resolveThemeDir(manifest.id).manifest.design, panelIcons());
+        if (runtime) lines.push(`    design: ${JSON.stringify(runtime)},`);
         lines.push('});');
 
         return lines.join('\n');
@@ -528,11 +560,12 @@ async function cmdBuild(slug, { watch = false } = {}) {
         .map((rel) => join(themeDir, rel))
         .find((abs) => existsSync(abs));
 
-    if (manifest.design?.primary) {
-        if (customEntry) {
-            console.warn('\nWarning: this theme has its own index.js, so "design" and parts/ are not applied.\n');
-        } else if (buildPalette(manifest.design.primary).adjusted) {
-            console.log(`\nNote: ${manifest.design.primary} is too light behind white text, so buttons use a darker shade of it.\n`);
+    if (manifest.design && customEntry) {
+        console.warn('\nWarning: this theme has its own index.js, so "design" and parts/ are not applied.\n');
+    } else {
+        designWarnings(manifest.design, panelIcons()).forEach((warning) => console.warn(`\nNote: ${warning}`));
+        if (!manifest.entry?.js && designRuntime(manifest.design, panelIcons())) {
+            die('This design changes menu icons or the navigation, which needs "js": "dist/theme.js" under "entry" in theme.json.');
         }
     }
 
@@ -651,6 +684,9 @@ switch (cmd) {
     case 'part':
         cmdCopyParts(rest[0], rest.slice(1));
         break;
+    case 'icons':
+        cmdIcons();
+        break;
     case 'pages':
         cmdPages(rest[0] || '');
         break;
@@ -675,6 +711,7 @@ Usage (from dpanel/):
   npm run theme:list                         List all themes in dpanel/themes/
   npm run theme:new <slug>                   Create a new theme folder (-- --full adds layouts and a dashboard page)
   npm run theme:part <slug> <Part>           Redesign only Sidebar, Topbar or Footer
+  npm run theme:icons                        List the menu items whose icon theme.json can change
   npm run theme:pages [filter]               List all overridable dPanel pages
   npm run theme:page <slug> <Page/Name>      Copy a real dPanel page into your theme to redesign it
   npm run theme:build <slug>                 Build dist/theme.css & dist/theme.js

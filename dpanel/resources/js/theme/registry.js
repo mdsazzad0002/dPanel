@@ -35,6 +35,7 @@ export const themeRegistry = reactive({
     layouts: {},
     parts: {},
     pages: {},
+    design: {},
     setupFn: null,
     rawDef: null,
 });
@@ -182,6 +183,7 @@ export function registerThemeDefinition(def) {
     themeRegistry.layouts = layouts;
     themeRegistry.parts = parts;
     themeRegistry.pages = pages;
+    themeRegistry.design = def.design && typeof def.design === 'object' ? { ...def.design } : {};
     themeRegistry.setupFn = typeof def.setup === 'function' ? def.setup : null;
     themeRegistry.rawDef = markRaw(def);
     themeRegistry.status = 'ready';
@@ -205,6 +207,21 @@ export function getLayoutOverride(name) {
 export function getPartOverride(name) {
     if (themeRegistry.status !== 'ready') return null;
     return themeRegistry.parts[name] || null;
+}
+
+/** Where the built-in signed-in layout puts its menu on a wide screen. */
+export function getNavigation() {
+    return themeRegistry.status === 'ready' && themeRegistry.design.navigation === 'top' ? 'top' : 'side';
+}
+
+/** The theme's icon for a menu item (`id` or route name), else the panel's own. */
+export function themedMenuIcon(key, iconClass) {
+    if (themeRegistry.status !== 'ready') return iconClass;
+    const { menuIcons, iconVariants } = themeRegistry.design;
+    if (menuIcons?.[key]) return menuIcons[key];
+    const variant = iconVariants?.[String(iconClass).replace(/^bi /, '')];
+
+    return variant ? `bi ${variant}` : iconClass;
 }
 
 /**
@@ -314,6 +331,7 @@ export function triggerThemeFallback(reason, { slug = null, release = null, repo
     themeRegistry.layouts = {};
     themeRegistry.parts = {};
     themeRegistry.pages = {};
+    themeRegistry.design = {};
     themeRegistry.setupFn = null;
     themeRegistry.rawDef = null;
     themeRegistry.status = 'fallback';

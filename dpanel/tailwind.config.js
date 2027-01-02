@@ -16,6 +16,12 @@ const themeColors = Object.fromEntries(
     TOKEN_PALETTES.map((name) => [name, cssVarScale(name)]),
 );
 
+// Single colours from theme-tokens.css, set as a group by a theme's main colour.
+const accentColors = Object.fromEntries(
+    ['accent', 'accent-2', 'accent-hover', 'accent-2-hover', 'on-accent', 'accent-soft', 'accent-pale', 'link', 'glow', 'hero']
+        .map((name) => [name, `rgb(var(--dp-${name}) / <alpha-value>)`]),
+);
+
 /** @type {import('tailwindcss').Config} */
 export default {
     darkMode: 'class',
@@ -28,7 +34,7 @@ export default {
 
     theme: {
         extend: {
-            colors: themeColors,
+            colors: { ...themeColors, ...accentColors },
             backgroundColor: {
                 white: 'rgb(var(--dp-surface) / <alpha-value>)',
             },

@@ -12,7 +12,7 @@ A theme has **complete design freedom** over the entire panel while Laravel's ba
 |---|---|---|
 | **Full-Panel Skin (CSS)** | `entry.css` (`dist/theme.css`) | Overrides `--dp-surface` (`bg-white`), all 16 `--dp-*` colour palettes, `--dp-radius-*`, `--dp-shadow-*`, `--dp-font-sans`, `--dp-font-mono`, and role/page CSS hooks (`html[data-dp-role]`, `html[data-dp-page]`). |
 | **Sector & Shell Layouts (Vue)** | `entry.js` (`layouts.admin`, `layouts.reseller`, `layouts.user`, `layouts.authenticated`, `layouts.guest`, `layouts.legal`) | Replaces the shell (header, sidebar, footer) per role sector (**Admin**, **Reseller**, **User**) plus Login/Auth (`guest`) and Privacy/Terms (`legal`). |
-| **One main colour** | `design.primary` in `theme.json` | Builds the light and dark shades for buttons, links, active menu items and badges. |
+| **Design without code** | `design` in `theme.json` | Main colour, page background, sidebar colour, icons, corners, and where the menu goes (left, right or top). See section 4. |
 | **Layout parts (Vue)** | `parts/Sidebar.vue`, `parts/Topbar.vue`, `parts/Footer.vue` | Replaces one piece of the built-in signed-in layout; the rest stays default. |
 | **WHMCS-Style Page Overrides (Vue)** | `entry.js` (`pages/<Folder>/<Page>.vue`) | Replaces **any or all of dPanel's 132+ Inertia pages** with 100% custom HTML/Vue/CSS — zero forced design system. Un-overridden pages automatically fall back to `default`. See [Theme Page Override Catalog](theme-pages.md). |
 
@@ -42,7 +42,7 @@ cd dpanel
 # 1. Create a brand-new theme folder (dpanel/themes/my-theme/)
 npm run theme:new my-theme
 
-#    Set "design": { "primary": "#0d9488" } in its theme.json. That alone is a complete theme.
+#    Change "design" in its theme.json: colour, background, icons, menu position. That alone is a complete theme.
 
 # 2. Redesign only the sidebar, top bar or footer (optional)
 npm run theme:part my-theme Sidebar
@@ -151,7 +151,7 @@ aurora-1.0.0.zip
 | `license` | No | License string (e.g. `MIT`), max 64 chars. |
 | `screenshot` | No | Safe relative path to a `png`, `jpg`, `jpeg`, `webp`, `gif`, or `avif` image (<= 1 MB). |
 | `color_modes` | No | Non-empty list of `"light"` and/or `"dark"`. Defaults to `["light", "dark"]`. |
-| `design` | No | `{"primary": "#rrggbb"}`. Read by the theme CLI, see section 4. dPanel versions without this feature refuse a theme that has it. |
+| `design` | No | Colour, background, icons and structure. Read by the theme CLI, see section 4. dPanel versions without this feature refuse a theme that has it. |
 | `entry` | Yes | Object with optional `css` (`.css`) and/or `js` (`.js`/`.mjs`) relative paths. At least one must be provided and must exist in the `.zip`. |
 | `provides` | No | Capabilities shown as badges on the Appearance page: `"skin"`, `"layouts.authenticated"`, `"layouts.admin"`, `"layouts.reseller"`, `"layouts.user"`, `"layouts.guest"`, `"layouts.legal"`, `"pages.dashboard"`, `"pages.*"`, or `"pages.<ComponentName>"`. |
 
@@ -173,13 +173,48 @@ dPanel exposes CSS custom properties in `dpanel/resources/css/theme-tokens.css` 
   - `data-dp-role="admin|reseller|user|guest"`
   - `data-dp-page="<Inertia component name, e.g. Websites/List>"`
 
-### One colour for the whole panel (`design.primary`)
+### Colour, background, icons and structure without code (`design`)
+
+Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS and the few options the panel reads. Every key is optional, and a key you leave out keeps the panel's own look. `dpanel/themes/corporate/` is a complete theme made this way.
 
 ```json
-"design": { "primary": "#0d9488" }
+"design": {
+    "primary": "#1d5bd6",
+    "radius": "small",
+    "sidebar": "dark",
+    "background": { "light": "#f4f6f9", "dark": "#0b0f17", "pattern": "dots", "image": "images/background.webp" },
+    "icons": {
+        "style": "outline",
+        "color": "neutral",
+        "variant": "fill",
+        "menu": { "dashboard": "bi-house", "web-management": "icons/globe.svg" }
+    },
+    "layout": { "navigation": "left", "sidebar_width": "narrow", "content": "boxed", "density": "compact" }
+}
 ```
 
-`theme:build` turns it into all 11 shades of both `--dp-blue-*` and `--dp-indigo-*`, which the panel uses together as its main colour. Your colour becomes shade `600`. If white button text would be hard to read on it, a darker shade is used and the CLI says so. Red, amber and emerald keep their meaning (error, warning, success). Anything in `theme.css` overrides the generated values.
+| Key | Values (default first) | What it does |
+|---|---|---|
+| `primary` | `#rrggbb` | The main colour: buttons, links, active menu items, badges, dashboard highlights |
+| `radius` | `medium`, `none`, `small`, `large` | Corners of cards, buttons and fields |
+| `sidebar` | `light`, `dark`, `primary` | Colour of the sidebar (or top menu) in light mode. `primary` also tints it in dark mode |
+| `background.light`, `background.dark` | `#rrggbb` | Page colour per mode. `dark` also sets the cards and borders of dark mode to match |
+| `background.pattern` | `none`, `dots`, `grid`, `glow` | Drawn on the page background |
+| `background.image` | A png, jpg, webp, avif or svg file in the theme | Covers the page, under a layer of the page colour so text stays readable. It is built into `theme.css`, so keep it under about 300 KB |
+| `icons.style` | `tile`, `outline`, `solid`, `plain` | The box around menu and dashboard icons |
+| `icons.color` | `auto`, `neutral`, `primary` | `auto` keeps one colour per menu group |
+| `icons.variant` | `line`, `fill` | `fill` uses the filled version of every icon that has one |
+| `icons.menu` | Menu item to icon | A [Bootstrap icon](https://icons.getbootstrap.com) (`bi-…`) or your own `.svg`, shown in the text colour. `npm run theme:icons` lists the menu items |
+| `layout.navigation` | `left`, `right`, `top` | Where the menu is on a wide screen. Phones always get the drawer |
+| `layout.sidebar_width` | `normal`, `narrow`, `wide` | 18, 16 or 20 rem |
+| `layout.content` | `full`, `boxed` | `boxed` stops the page at 84 rem and centres it |
+| `layout.density` | `normal`, `compact` | `compact` fits more menu items and tools on the screen |
+
+- `primary` becomes shade `600` of both `--dp-blue-*` and `--dp-indigo-*`, which the panel uses together, and sets `--dp-accent*`, `--dp-link`, `--dp-glow*` and `--dp-hero*`. If white button text would be hard to read on it, a darker shade is used and the CLI says so. Red, amber and emerald keep their meaning (error, warning, success).
+- Changing menu icons or using `"navigation": "top"` needs `"js": "dist/theme.js"` under `entry`; the rest works with `css` alone.
+- These options style the built-in signed-in layout. A theme with its own `layouts/AuthenticatedLayout.vue` still gets the colours and corners, and the icons wherever it uses the panel's menu.
+- To go further in `theme.css`, use the hooks `[data-dp-part="shell|sidebar|topnav|content|main"]`, `[data-dp-icon]`, `[data-dp-tile]` and `[data-sidebar-active="true"]`. Variables need only `:root`; for another property that `design` also sets, add `!important`.
+- A mistake in `design` stops `theme:build`, and the panel refuses the upload, with the name of the wrong key.
 
 ### Layout parts (`parts/`)
 

@@ -173,7 +173,7 @@ const maxDailyBytes = computed(() => Math.max(1, ...props.dailyRows.map((row) =>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-2">
                                         <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                                            <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400" :style="{ width: `${Math.max(2, Number(row.total_bytes || 0) / maxDomainBytes * 100)}%` }"></div>
+                                            <div class="h-full rounded-full bg-gradient-to-r from-accent to-accent-2" :style="{ width: `${Math.max(2, Number(row.total_bytes || 0) / maxDomainBytes * 100)}%` }"></div>
                                         </div>
                                         <span class="w-20 text-right font-medium tabular-nums text-slate-700 dark:text-slate-200">{{ formatBytes(row.total_bytes) }}</span>
                                     </div>

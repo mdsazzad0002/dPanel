@@ -184,7 +184,7 @@ const submit = () => {
                         </Link>
                         <PrimaryButton
                             type="submit"
-                            class="rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:from-emerald-300 hover:to-cyan-300"
+                            class="rounded-xl bg-gradient-to-r from-accent to-accent-2 px-5 py-3 text-sm font-semibold text-on-accent shadow-lg shadow-glow/20 transition hover:from-accent-hover hover:to-accent-2-hover"
                         >
                             {{ t('auth.twoFactor.verify') }}
                         </PrimaryButton>

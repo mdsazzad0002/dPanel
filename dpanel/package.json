@@ -11,6 +11,7 @@
         "theme:pages": "node themes/_kit/cli.mjs pages",
         "theme:page": "node themes/_kit/cli.mjs page",
         "theme:part": "node themes/_kit/cli.mjs part",
+        "theme:icons": "node themes/_kit/cli.mjs icons",
         "theme:build": "node themes/_kit/cli.mjs build",
         "theme:dev": "node themes/_kit/cli.mjs dev",
         "theme:pack": "node themes/_kit/cli.mjs pack"

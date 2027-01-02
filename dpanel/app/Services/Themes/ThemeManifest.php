@@ -183,18 +183,7 @@ final class ThemeManifest
 
         // Built into dist/theme.css by the theme CLI; checked here so a typo is reported.
         if (array_key_exists('design', $data)) {
-            $design = $data['design'];
-            if (! is_array($design) || ($design !== [] && array_is_list($design))) {
-                $errors[] = 'design: must be an object such as {"primary": "#0d9488"}.';
-            } else {
-                foreach (array_diff(array_keys($design), ['primary']) as $unknownDesign) {
-                    $errors[] = "design.{$unknownDesign}: unknown key (only \"primary\" is supported).";
-                }
-                if (array_key_exists('primary', $design)
-                    && (! is_string($design['primary']) || ! preg_match('/^#[0-9a-f]{6}$/iD', $design['primary']))) {
-                    $errors[] = 'design.primary: must be a colour such as "#0d9488".';
-                }
-            }
+            array_push($errors, ...ThemeDesign::errors($data['design']));
         }
 
         $entryCss = null;

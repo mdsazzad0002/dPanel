@@ -15,6 +15,7 @@ import MarkdownContent from '@/Components/MarkdownContent.vue';
 import Modal from '@/Components/Modal.vue';
 import DefaultFooter from '@/Layouts/Default/parts/Footer.vue';
 import DefaultSidebar from '@/Layouts/Default/parts/Sidebar.vue';
+import TopNav from '@/Layouts/Default/parts/TopNav.vue';
 import DefaultTopbar from '@/Layouts/Default/parts/Topbar.vue';
 import TopbarProfileMenu from '@/Layouts/components/TopbarProfileMenu.vue';
 import LanguageSwitch from '@/Components/i18n/LanguageSwitch.vue';
@@ -23,6 +24,7 @@ import { buildPanelMenu, filterPanelMenu, resolveItemRouteName, sectionLabel } f
 import { usePanelStore } from '@/stores/panel';
 import LayoutPart from '@/theme/LayoutPart';
 import { PANEL_SHELL } from '@/theme/composables';
+import { getNavigation } from '@/theme/registry';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -270,6 +272,14 @@ const colorClasses = {
         border: 'border-pink-500',
         bgLight: 'bg-pink-50 dark:bg-pink-900/20',
     },
+};
+
+// A theme can put the menu in a bar under the top bar instead (`design.layout.navigation`).
+const menuOnTop = computed(() => getNavigation() === 'top');
+const menuHref = (item) => {
+    const routeName = resolveItemRouteName(item);
+
+    return routeName ? panelRoute(routeName, item.routeParams ?? {}) : null;
 };
 
 const getColor = (item) => colorClasses[item.color] || colorClasses.blue;
@@ -658,17 +668,21 @@ watch(isSearchOpen, async (open) => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div data-dp-part="shell" class="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
         <div
             v-if="sidebarOpen"
             class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm md:hidden"
             @click="sidebarOpen = false"
         />
 
+        <!-- With the menu on top, this is the drawer of small screens only. -->
         <aside
+            data-dp-part="sidebar"
+            :data-dp-open="sidebarOpen ? '' : null"
+            :data-dp-collapsed="sidebarCollapsed ? '' : null"
             :class="[
                 sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
-                sidebarCollapsed ? 'md:w-20' : 'md:w-72'
+                menuOnTop ? 'md:hidden' : sidebarCollapsed ? 'md:w-20' : 'md:w-72'
             ]"
             class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200/80 bg-white transition-all duration-300 dark:border-slate-700/80 dark:bg-slate-900"
         >
@@ -710,6 +724,7 @@ watch(isSearchOpen, async (open) => {
                                 >
                                     <span :class="sidebarCollapsed ? '' : 'flex items-center gap-2.5'" class="flex items-center gap-2.5">
                                         <span
+                                            data-dp-icon
                                             :class="[
                                                 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
                                                 getColor(item).bg,
@@ -774,6 +789,7 @@ watch(isSearchOpen, async (open) => {
                                 :title="sidebarCollapsed ? item.label : ''"
                             >
                                 <span
+                                    data-dp-icon
                                     :class="[
                                         'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
                                         isItemActive(item)
@@ -797,6 +813,7 @@ watch(isSearchOpen, async (open) => {
                                 :title="sidebarCollapsed ? item.label : ''"
                             >
                                 <span
+                                    data-dp-icon
                                     :class="[
                                         'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-all duration-200 dark:bg-slate-800 dark:text-slate-400'
                                     ]"
@@ -828,7 +845,13 @@ watch(isSearchOpen, async (open) => {
         </aside>
 
         <!-- Main Content -->
-        <div :class="sidebarCollapsed ? 'md:pl-20' : 'md:pl-72'" class="transition-all duration-300">
+        <div
+            data-dp-part="content"
+            :data-dp-collapsed="sidebarCollapsed ? '' : null"
+            :class="menuOnTop ? '' : sidebarCollapsed ? 'md:pl-20' : 'md:pl-72'"
+            class="transition-all duration-300"
+        >
+            <div v-if="brandColor && menuOnTop" class="hidden h-1 w-full md:block" :style="{ backgroundColor: brandColor }"></div>
             <LayoutPart name="topbar" :fallback="DefaultTopbar">
                 <template #toggle>
                     <div class="flex items-center gap-1.5">
@@ -843,8 +866,12 @@ watch(isSearchOpen, async (open) => {
                             </svg>
                         </button>
 
+                        <Link v-if="menuOnTop" :href="panelRoute('dashboard')" class="hidden shrink-0 md:block">
+                            <ApplicationLogo sizeClass="w-[150px]" src="/dpanel_logo.png" />
+                        </Link>
                         <!-- Sidebar Toggle (Desktop) -->
                         <button
+                            v-else
                             type="button"
                             class="hidden h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800/80 md:inline-flex"
                             :aria-label="sidebarCollapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')"
@@ -1045,7 +1072,9 @@ watch(isSearchOpen, async (open) => {
                 </template>
             </LayoutPart>
 
-            <main class="px-4 py-6 sm:px-6">
+            <TopNav v-if="menuOnTop" :menu="visibleMenu" :is-active="isItemActive" :href-of="menuHref" :color-of="getColor" />
+
+            <main data-dp-part="main" class="px-4 py-6 sm:px-6">
                 <div
                     v-if="impersonation?.active"
                     class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-sm text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200"

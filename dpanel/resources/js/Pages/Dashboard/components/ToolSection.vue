@@ -39,7 +39,7 @@ const onDragEnd = () => {
         :draggable="armed"
         :class="[
             'overflow-hidden rounded-2xl border bg-white transition dark:bg-slate-900',
-            dropTarget ? 'border-emerald-400 ring-2 ring-emerald-400/30' : 'border-slate-200 dark:border-white/10',
+            dropTarget ? 'border-accent ring-2 ring-accent/30' : 'border-slate-200 dark:border-white/10',
             dragging && 'opacity-40',
         ]"
         @dragstart="onDragStart"
@@ -60,11 +60,11 @@ const onDragEnd = () => {
 
             <button
                 type="button"
-                class="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 pl-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                class="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1 pl-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 :aria-expanded="!collapsed"
                 @click="emit('toggle')"
             >
-                <span :class="['flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', toneOf(section.color)]">
+                <span data-dp-icon :class="['flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', toneOf(section.color)]">
                     <i :class="section.iconClass"></i>
                 </span>
                 <span class="min-w-0">

@@ -33,6 +33,26 @@
     --dp-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
     --dp-shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
 
+    /* Accent: highlighted buttons, avatars, usage bars and dashboard links.
+       `design.primary` in theme.json sets all of these. */
+    --dp-accent: var(--dp-emerald-400);
+    --dp-accent-2: var(--dp-cyan-400);
+    --dp-accent-hover: var(--dp-emerald-300);
+    --dp-accent-2-hover: var(--dp-cyan-300);
+    --dp-on-accent: var(--dp-slate-950);
+    --dp-accent-soft: var(--dp-emerald-300);
+    --dp-accent-pale: var(--dp-emerald-200);
+    --dp-link: var(--dp-sky-700);
+
+    /* The dark header card and sign-in page: background and its two glows */
+    --dp-hero: 3 6 15;
+    --dp-hero-top: 4 8 20;
+    --dp-hero-bottom: 2 5 10;
+    --dp-hero-panel: 4 18 15;
+    --dp-hero-panel-2: 4 10 20;
+    --dp-glow: 16 185 129;
+    --dp-glow-2: 59 130 246;
+
     /* slate (defaults follow palette.css in both light & dark modes) */
     --dp-slate-50: var(--c-slate-50, 248 250 252);
     --dp-slate-100: var(--c-slate-100, 241 245 249);
@@ -240,4 +260,8 @@
     --dp-pink-800: 157 23 77;
     --dp-pink-900: 131 24 67;
     --dp-pink-950: 80 7 36;
+}
+
+.dark {
+    --dp-link: var(--dp-sky-300);
 }

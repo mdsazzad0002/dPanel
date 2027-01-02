@@ -34,7 +34,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
         <div ref="root" class="relative">
             <button
                 type="button"
-                class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3 text-xs font-semibold text-slate-950 shadow-sm shadow-emerald-500/20 transition hover:from-emerald-300 hover:to-cyan-300"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-gradient-to-r from-accent to-accent-2 px-3 text-xs font-semibold text-on-accent shadow-sm shadow-glow/20 transition hover:from-accent-hover hover:to-accent-2-hover"
                 :aria-expanded="open"
                 @click="open = !open"
             >

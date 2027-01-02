@@ -85,7 +85,7 @@
     "guideCommandsHeading": "One-Line Theme CLI Commands",
     "guideCommandsHint": "No per-theme npm install or Vite config needed. Run directly inside dpanel/:",
     "guideCmdNewTitle": "Create a new theme",
-    "guideCmdNewDesc": "Scaffolds a clean folder inside dpanel/themes/<slug>/.",
+    "guideCmdNewDesc": "Adds dpanel/themes/<slug>/. Colour, background, icons and menu position are set in its theme.json.",
     "guideCmdPartTitle": "Redesign one part",
     "guideCmdPartDesc": "Adds parts/Sidebar.vue (or Topbar, Footer). The rest of the layout stays default.",
     "guideCmdPagesTitle": "List overridable pages",

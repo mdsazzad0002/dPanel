@@ -66,6 +66,14 @@ export interface DPanelThemeDefinition {
      * for zero-boilerplate WHMCS-style folder mirroring.
      */
     pages?: Record<string, ThemePageEntry>;
+    /** Written by the theme CLI from `design` in theme.json; the rest of `design` is CSS. */
+    design?: {
+        navigation?: 'top';
+        /** Menu item `id`, route name or `section.<name>` to icon classes. */
+        menuIcons?: Record<string, string>;
+        /** Bootstrap icon to the one shown instead, for the whole menu. */
+        iconVariants?: Record<string, string>;
+    };
     /** Optional hook invoked once before Vue mounts. */
     setup?: (ctx: { app: App; pinia: unknown }) => void;
 }
