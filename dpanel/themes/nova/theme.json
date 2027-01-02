@@ -1,0 +1,38 @@
+{
+    "id": "nova",
+    "name": "Nova",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Colourful solid icons and a filled indigo menu item. Familiar if you come from CyberPanel.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#5457cf",
+        "radius": "large",
+        "active": "solid",
+        "cards": "shadow",
+        "background": {
+            "light": "#f5f6fd",
+            "dark": "#0c0d1c",
+            "pattern": "glow"
+        },
+        "icons": {
+            "style": "solid",
+            "color": "auto",
+            "variant": "fill"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

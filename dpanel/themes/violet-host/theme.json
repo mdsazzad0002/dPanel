@@ -1,0 +1,35 @@
+{
+    "id": "violet-host",
+    "name": "Violet Host",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Bright white menu, violet accents and soft rounded cards. Familiar if you come from hPanel.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#673de6",
+        "radius": "large",
+        "cards": "shadow",
+        "background": {
+            "light": "#f4f4fb",
+            "dark": "#0f0d1a"
+        },
+        "icons": {
+            "style": "plain",
+            "color": "neutral"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

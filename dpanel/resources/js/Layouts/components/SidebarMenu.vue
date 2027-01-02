@@ -77,7 +77,7 @@ const tileClass = (item) => [
     <nav ref="navRef" :class="collapsed ? 'px-2' : 'px-3'" class="min-h-0 space-y-0.5 overflow-y-auto pb-4 scrollbar-thin" @scroll.passive="saveScroll">
         <template v-for="item in visibleMenu" :key="item.id || item.routeName || item.label">
             <div v-if="item.sectionStart" :class="collapsed ? 'mx-2 my-2 border-t border-slate-200 dark:border-slate-700' : 'px-2.5 pb-1 pt-4'">
-                <span v-if="!collapsed" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ sectionLabel(item.sectionStart) }}</span>
+                <span v-if="!collapsed" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ sectionLabel(item.sectionStart) }}</span>
             </div>
 
             <div v-if="item.children">
@@ -130,7 +130,7 @@ const tileClass = (item) => [
                 :aria-current="isItemActive(item) ? 'page' : null"
                 :data-sidebar-active="isItemActive(item) ? 'true' : null"
             >
-                <span v-if="isItemActive(item) && !collapsed" class="absolute inset-y-2 left-0 w-[3px] rounded-full bg-current" aria-hidden="true"></span>
+                <span v-if="isItemActive(item) && !collapsed" data-dp-marker class="absolute inset-y-2 left-0 w-[3px] rounded-full bg-current" aria-hidden="true"></span>
                 <span data-dp-icon :class="tileClass(item)"><i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i></span>
                 <span v-if="!collapsed" class="min-w-0 truncate">{{ item.label }}</span>
             </Link>

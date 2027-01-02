@@ -69,6 +69,8 @@ export function tint(hex, L, chroma, maxChroma = 1) {
 
 export const lightness = (hex) => rgbToOklch(hexToRgb(hex)).L;
 
+export const chroma = (hex) => rgbToOklch(hexToRgb(hex)).C;
+
 export const channels = (hex) => hexToRgb(hex).join(' ');
 
 /** @returns {{ shades: Record<number, number[]>, adjusted: boolean }} RGB channels per shade */

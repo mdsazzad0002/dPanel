@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import postcss from 'postcss';
-import { OPTIONS, designCss, designErrors, designRuntime, designWarnings } from './design.mjs';
+import { OPTIONS, TONES, designCss, designErrors, designRuntime, designWarnings } from './design.mjs';
 
 const cases = JSON.parse(readFileSync(new URL('./design-cases.json', import.meta.url), 'utf8'));
 for (const { name, design, error } of cases) {
@@ -17,7 +17,7 @@ for (const { name, design, error } of cases) {
 test('no design, and every default option, give no css', () => {
     assert.equal(designCss(undefined), '');
     assert.equal(designCss({
-        radius: 'medium', sidebar: 'light', background: { pattern: 'none' },
+        radius: 'medium', sidebar: 'light', topbar: 'light', active: 'soft', cards: 'outline', background: { pattern: 'none' },
         icons: { style: 'tile', color: 'auto', variant: 'line' },
         layout: { navigation: 'left', sidebar_width: 'normal', content: 'full', density: 'normal' },
     }), '');
@@ -30,7 +30,7 @@ test('primary drives blue, indigo and the accent', () => {
 });
 
 test('every option gives css that parses, with no missing value', () => {
-    for (const [path, values] of Object.entries(OPTIONS)) {
+    for (const [path, values] of Object.entries({ ...OPTIONS, sidebar: [...TONES, '#1f2d4d'], topbar: [...TONES, '#1668b8'] })) {
         for (const value of values) {
             const [group, key] = path.split('.');
             const css = designCss({ primary: '#0d9488', ...(key ? { [group]: { [key]: value } } : { [group]: value }) });
@@ -41,7 +41,7 @@ test('every option gives css that parses, with no missing value', () => {
 });
 
 test('no variable is defined through itself', () => {
-    for (const sidebar of ['dark', 'primary']) {
+    for (const sidebar of ['dark', 'primary', '#1f2d4d']) {
         postcss.parse(designCss({ sidebar })).walkRules((rule) => {
             const own = new Map();
             rule.walkDecls(/^--/, (decl) => own.set(decl.prop, decl.value.match(/var\((--[a-z0-9-]+)/)?.[1]));

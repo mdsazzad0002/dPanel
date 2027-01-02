@@ -1,0 +1,39 @@
+{
+    "id": "blueprint",
+    "name": "Blueprint",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Blue top bar, light sidebar and colour-coded icons. Familiar if you come from DirectAdmin.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#1766b5",
+        "topbar": "#1766b5",
+        "active": "bar",
+        "background": {
+            "light": "#f1f5f9",
+            "dark": "#0a121b",
+            "pattern": "grid"
+        },
+        "icons": {
+            "style": "tile",
+            "color": "auto"
+        },
+        "layout": {
+            "content": "boxed"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

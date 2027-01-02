@@ -117,7 +117,7 @@ provide(PANEL_SHELL, {
                 <template #footer>
                     <div class="border-t border-slate-200/80 px-4 py-3 dark:border-slate-700/80">
                         <div :class="sidebarCollapsed ? 'justify-center' : 'justify-between'" class="flex items-center">
-                            <span v-if="!sidebarCollapsed" class="text-xs text-slate-400 dark:text-slate-500">{{ appName }} v{{ appVersion }}</span>
+                            <span v-if="!sidebarCollapsed" class="text-xs text-slate-500 dark:text-slate-400">{{ appName }} v{{ appVersion }}</span>
                             <button
                                 v-if="canToggleColorMode"
                                 @click="toggleTheme"

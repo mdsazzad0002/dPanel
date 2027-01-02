@@ -28,5 +28,13 @@
     { "name": "menu is a list", "design": { "icons": { "menu": ["bi-house"] } }, "error": "design.icons.menu: must be an object" },
     { "name": "menu item name", "design": { "icons": { "menu": { "Dash board": "bi-house" } } }, "error": "is not a menu item name" },
     { "name": "two classes", "design": { "icons": { "menu": { "dashboard": "bi-house fixed" } } }, "error": "design.icons.menu.dashboard: must be" },
-    { "name": "icon is not svg", "design": { "icons": { "menu": { "dashboard": "icons/a.png" } } }, "error": "design.icons.menu.dashboard: must be" }
+    { "name": "icon is not svg", "design": { "icons": { "menu": { "dashboard": "icons/a.png" } } }, "error": "design.icons.menu.dashboard: must be" },
+    {"name": "bars in their own colour", "design": {"sidebar": "#1f2d4d", "topbar": "#767676", "active": "bar", "cards": "shadow"}, "error": null},
+    {"name": "bar tones", "design": {"sidebar": "primary", "topbar": "dark", "active": "solid", "cards": "flat"}, "error": null},
+    {"name": "bar too light for white text", "design": {"topbar": "#777777"}, "error": "design.topbar: must be one of"},
+    {"name": "bar tone", "design": {"sidebar": "blue"}, "error": "design.sidebar: must be one of"},
+    {"name": "line break after a bar colour", "design": {"sidebar": "#1f2d4d\n"}, "error": "design.sidebar: must be one of"},
+    {"name": "bar is an object", "design": {"topbar": {}}, "error": "design.topbar: must be one of"},
+    {"name": "active style", "design": {"active": "underline"}, "error": "design.active: must be one of"},
+    {"name": "card style", "design": {"cards": true}, "error": "design.cards: must be one of"}
 ]

@@ -1,0 +1,41 @@
+{
+    "id": "evergreen",
+    "name": "Evergreen",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Square corners, charcoal sidebar and green accents, compact. Familiar if you come from aaPanel.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#13802f",
+        "radius": "none",
+        "sidebar": "#2f363d",
+        "active": "bar",
+        "cards": "flat",
+        "background": {
+            "light": "#f0f2f3",
+            "dark": "#0e1211"
+        },
+        "icons": {
+            "style": "plain",
+            "color": "neutral"
+        },
+        "layout": {
+            "sidebar_width": "narrow",
+            "density": "compact"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

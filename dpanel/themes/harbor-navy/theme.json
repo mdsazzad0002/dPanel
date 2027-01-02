@@ -1,0 +1,41 @@
+{
+    "id": "harbor-navy",
+    "name": "Harbor Navy",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Navy sidebar, white top bar and blue line icons. Familiar if you come from cPanel.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#0a62c9",
+        "radius": "small",
+        "sidebar": "#1f2d4d",
+        "active": "bar",
+        "cards": "outline",
+        "background": {
+            "light": "#f3f5f8",
+            "dark": "#0b1120"
+        },
+        "icons": {
+            "style": "plain",
+            "color": "primary"
+        },
+        "layout": {
+            "sidebar_width": "narrow",
+            "content": "boxed"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

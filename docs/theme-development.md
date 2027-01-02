@@ -175,13 +175,31 @@ dPanel exposes CSS custom properties in `dpanel/resources/css/theme-tokens.css` 
 
 ### Colour, background, icons and structure without code (`design`)
 
-Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS and the few options the panel reads. Every key is optional, and a key you leave out keeps the panel's own look. `dpanel/themes/corporate/` is a complete theme made this way.
+Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS and the few options the panel reads. Every key is optional, and a key you leave out keeps the panel's own look. The bundled themes below are complete themes made this way; copy the `design` of the closest one to start from it.
+
+| Theme | Look | Familiar if you come from |
+|---|---|---|
+| `corporate` | Near-black sidebar, line icons | |
+| `harbor-navy` | Navy sidebar, white top bar | cPanel |
+| `violet-host` | White menu, violet, soft cards | hPanel |
+| `skyline` | Menu on top, centred pages | CloudPanel |
+| `nova` | Colourful solid icons, filled menu item | CyberPanel |
+| `graphite` | Slate sidebar and top bar, compact | Plesk |
+| `blueprint` | Blue top bar, light sidebar | DirectAdmin |
+| `evergreen` | Square corners, charcoal and green, compact | aaPanel |
+| `ember` | Dark bars, menu on top, warm accents | HestiaCP |
+| `azure-one` | Narrow light sidebar, soft blue page | 1Panel |
+
+They only share a layout style with those products and contain none of their logos, icons or code.
 
 ```json
 "design": {
     "primary": "#1d5bd6",
     "radius": "small",
-    "sidebar": "dark",
+    "sidebar": "#1f2d4d",
+    "topbar": "light",
+    "active": "bar",
+    "cards": "shadow",
     "background": { "light": "#f4f6f9", "dark": "#0b0f17", "pattern": "dots", "image": "images/background.webp" },
     "icons": {
         "style": "outline",
@@ -197,7 +215,10 @@ Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS an
 |---|---|---|
 | `primary` | `#rrggbb` | The main colour: buttons, links, active menu items, badges, dashboard highlights |
 | `radius` | `medium`, `none`, `small`, `large` | Corners of cards, buttons and fields |
-| `sidebar` | `light`, `dark`, `primary` | Colour of the sidebar (or top menu) in light mode. `primary` also tints it in dark mode |
+| `sidebar` | `light`, `dark`, `primary`, or a dark `#rrggbb` | Colour of the sidebar (or top menu) in light mode. `primary` and colourful values also tint it in dark mode |
+| `topbar` | Same as `sidebar` | Colour of the bar with search and profile, and of its menus |
+| `active` | `soft`, `bar`, `solid` | The current menu item: a light tint, a line at its edge, or filled with the main colour |
+| `cards` | `outline`, `shadow`, `flat` | The edge of cards: a thin line, a soft shadow, or nothing |
 | `background.light`, `background.dark` | `#rrggbb` | Page colour per mode. `dark` also sets the cards and borders of dark mode to match |
 | `background.pattern` | `none`, `dots`, `grid`, `glow` | Drawn on the page background |
 | `background.image` | A png, jpg, webp, avif or svg file in the theme | Covers the page, under a layer of the page colour so text stays readable. It is built into `theme.css`, so keep it under about 300 KB |
@@ -213,7 +234,7 @@ Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS an
 - `primary` becomes shade `600` of both `--dp-blue-*` and `--dp-indigo-*`, which the panel uses together, and sets `--dp-accent*`, `--dp-link`, `--dp-glow*` and `--dp-hero*`. If white button text would be hard to read on it, a darker shade is used and the CLI says so. Red, amber and emerald keep their meaning (error, warning, success).
 - Changing menu icons or using `"navigation": "top"` needs `"js": "dist/theme.js"` under `entry`; the rest works with `css` alone.
 - These options style the built-in signed-in layout. A theme with its own `layouts/AuthenticatedLayout.vue` still gets the colours and corners, and the icons wherever it uses the panel's menu.
-- To go further in `theme.css`, use the hooks `[data-dp-part="shell|sidebar|topnav|content|main"]`, `[data-dp-icon]`, `[data-dp-tile]` and `[data-sidebar-active="true"]`. Variables need only `:root`; for another property that `design` also sets, add `!important`.
+- To go further in `theme.css`, use the hooks `[data-dp-part="shell|sidebar|topbar|topnav|content|main"]`, `[data-dp-icon]`, `[data-dp-tile]` and `[data-sidebar-active="true"]`. Variables need only `:root`; for another property that `design` also sets, add `!important`.
 - A mistake in `design` stops `theme:build`, and the panel refuses the upload, with the name of the wrong key.
 
 ### Layout parts (`parts/`)

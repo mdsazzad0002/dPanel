@@ -16,13 +16,18 @@ final class ThemeDesign
         'layout' => ['navigation', 'sidebar_width', 'content', 'density'],
     ];
 
-    private const KEYS = ['primary', 'radius', 'sidebar', 'background', 'icons', 'layout'];
+    private const KEYS = ['primary', 'radius', 'sidebar', 'topbar', 'active', 'cards', 'background', 'icons', 'layout'];
 
     private const COLOURS = ['primary', 'background.light', 'background.dark'];
 
+    private const BARS = ['sidebar', 'topbar'];
+
+    private const TONES = ['light', 'dark', 'primary'];
+
     private const OPTIONS = [
         'radius' => ['none', 'small', 'medium', 'large'],
-        'sidebar' => ['light', 'dark', 'primary'],
+        'active' => ['soft', 'bar', 'solid'],
+        'cards' => ['outline', 'shadow', 'flat'],
         'background.pattern' => ['none', 'dots', 'grid', 'glow'],
         'icons.style' => ['tile', 'outline', 'solid', 'plain'],
         'icons.color' => ['auto', 'neutral', 'primary'],
@@ -60,6 +65,11 @@ final class ThemeDesign
         foreach (self::COLOURS as $path) {
             if (self::has($design, $path, $value) && (! is_string($value) || ! preg_match('/^#[0-9a-f]{6}$/iD', $value))) {
                 $errors[] = "design.{$path}: must be a colour such as \"#0d9488\".";
+            }
+        }
+        foreach (self::BARS as $bar) {
+            if (self::has($design, $bar, $value) && ! in_array($value, self::TONES, true) && ! self::isDarkColour($value)) {
+                $errors[] = "design.{$bar}: must be one of ".implode(', ', self::TONES).', or a dark colour such as "#1f2d4d".';
             }
         }
         foreach (self::OPTIONS as $path => $allowed) {
@@ -134,6 +144,21 @@ final class ThemeDesign
     private static function isObject(mixed $value): bool
     {
         return is_array($value) && ($value === [] || ! array_is_list($value));
+    }
+
+    /** White text on it has a contrast of at least 4.5 (WCAG AA). */
+    private static function isDarkColour(mixed $value): bool
+    {
+        if (! is_string($value) || ! preg_match('/^#[0-9a-f]{6}$/iD', $value)) {
+            return false;
+        }
+        [$red, $green, $blue] = array_map(function (string $part): float {
+            $channel = hexdec($part) / 255;
+
+            return $channel <= 0.04045 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
+        }, str_split(substr($value, 1), 2));
+
+        return 1.05 / (0.2126 * $red + 0.7152 * $green + 0.0722 * $blue + 0.05) >= 4.5;
     }
 
     private static function isFile(mixed $value, string $type): bool

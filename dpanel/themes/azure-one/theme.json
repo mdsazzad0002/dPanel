@@ -1,0 +1,38 @@
+{
+    "id": "azure-one",
+    "name": "Azure One",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Narrow light sidebar on a soft blue background. Familiar if you come from 1Panel.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#0a5fe0",
+        "cards": "flat",
+        "background": {
+            "light": "#eff4fd",
+            "dark": "#0a101e",
+            "pattern": "glow"
+        },
+        "icons": {
+            "style": "tile",
+            "color": "primary"
+        },
+        "layout": {
+            "sidebar_width": "narrow"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

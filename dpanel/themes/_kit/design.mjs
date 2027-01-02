@@ -6,11 +6,12 @@
  * The CSS hangs on `data-dp-part`, `data-dp-icon` and `data-sidebar-active` in
  * the built-in signed-in layout, never on that layout's utility classes.
  */
-import { buildPalette, channels, contrast, lightness, tint } from './palette.mjs';
+import { buildPalette, channels, chroma, contrast, lightness, tint } from './palette.mjs';
 
 export const OPTIONS = {
     radius: ['none', 'small', 'medium', 'large'],
-    sidebar: ['light', 'dark', 'primary'],
+    active: ['soft', 'bar', 'solid'],
+    cards: ['outline', 'shadow', 'flat'],
     'background.pattern': ['none', 'dots', 'grid', 'glow'],
     'icons.style': ['tile', 'outline', 'solid', 'plain'],
     'icons.color': ['auto', 'neutral', 'primary'],
@@ -21,13 +22,17 @@ export const OPTIONS = {
     'layout.density': ['normal', 'compact'],
 };
 
+// A named tone, or the exact colour of a dark bar.
+export const TONES = ['light', 'dark', 'primary'];
+const BARS = ['sidebar', 'topbar'];
+
 const COLOURS = ['primary', 'background.light', 'background.dark'];
 const GROUPS = {
     background: ['light', 'dark', 'pattern', 'image'],
     icons: ['style', 'color', 'variant', 'menu'],
     layout: ['navigation', 'sidebar_width', 'content', 'density'],
 };
-const TOP_KEYS = ['primary', 'radius', 'sidebar', ...Object.keys(GROUPS)];
+const TOP_KEYS = ['primary', 'radius', ...BARS, 'active', 'cards', ...Object.keys(GROUPS)];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const MENU_KEY = /^[a-z0-9][a-z0-9._-]{0,79}$/;
@@ -37,6 +42,8 @@ const IMAGE = /\.(png|jpe?g|webp|avif|svg)$/i;
 const MAX_MENU_ICONS = 200;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+/** White text is readable on it. */
+const isDarkColour = (value) => typeof value === 'string' && HEX.test(value) && contrast(channels(value).split(' ').map(Number), [255, 255, 255]) >= 4.5;
 const isFile = (value, type) => typeof value === 'string' && value.length <= 255 && FILE.test(value) && type.test(value);
 
 /** @returns {string[]} problems, empty when the design is fine */
@@ -59,6 +66,12 @@ export function designErrors(design) {
         const value = read(path);
         if (value !== undefined && !(typeof value === 'string' && HEX.test(value))) {
             errors.push(`design.${path}: must be a colour such as "#0d9488".`);
+        }
+    }
+    for (const bar of BARS) {
+        const value = design[bar];
+        if (value !== undefined && !TONES.includes(value) && !isDarkColour(value)) {
+            errors.push(`design.${bar}: must be one of ${TONES.join(', ')}, or a dark colour such as "#1f2d4d".`);
         }
     }
     for (const [path, allowed] of Object.entries(OPTIONS)) {
@@ -97,6 +110,7 @@ const ROOT = ':root:root';
 const DARK = `${ROOT}.dark`;
 const LIGHT = `${ROOT}:not(.dark)`;
 const SIDEBAR = ':is([data-dp-part="sidebar"], [data-dp-part="topnav"])';
+const TOPBAR = '[data-dp-part="topbar"]';
 const ACTIVE = '[data-sidebar-active="true"]';
 const DESKTOP = '@media (min-width: 768px)';
 const MOBILE = '@media (max-width: 767.98px)';
@@ -180,38 +194,95 @@ function backgroundCss({ light, dark, pattern = 'none', image }) {
 }
 
 /**
- * The sidebar's light classes read the slate scale, so a dark sidebar in light
- * mode is that scale turned around, tinted with the main colour.
+ * The light classes of the sidebar and top bar read the slate scale, so a dark bar
+ * in light mode is that scale turned around, tinted with the bar's own colour.
  */
-function sidebarCss(tone, primary) {
-    if (tone !== 'dark' && tone !== 'primary') return '';
-    const strong = tone === 'primary';
-    const scale = (steps, [share, max] = strong ? [0.62, 0.12] : [0.14, 0.022]) => Object.fromEntries(
-        Object.entries(steps).map(([name, L]) => [`--dp-${name}`, tint(primary, L, share, max).join(' ')]),
+const DARK_STEPS = { surface: 0.21, 'slate-50': 0.25, 'slate-100': 0.28, 'slate-200': 0.3, 'slate-300': 0.4, 'slate-400': 0.66, 'slate-500': 0.73, 'slate-600': 0.83, 'slate-700': 0.9, 'slate-800': 0.94, 'slate-900': 0.97 };
+const STRONG_STEPS = { surface: 0.31, 'slate-50': 0.35, 'slate-100': 0.38, 'slate-200': 0.41, 'slate-300': 0.5, 'slate-400': 0.77, 'slate-500': 0.82, 'slate-600': 0.9, 'slate-700': 0.95, 'slate-800': 0.97, 'slate-900': 0.98 };
+
+/** The scale of an exact colour: backgrounds step up from it, text stays near white. */
+function ownScale(colour) {
+    const L = lightness(colour);
+    const up = { 'slate-50': 0.035, 'slate-100': 0.06, 'slate-200': 0.085, 'slate-300': 0.17 };
+    const quiet = Math.max(0.72, Math.min(0.9, L + 0.44));
+    const text = { 'slate-400': quiet, 'slate-500': quiet + 0.03, 'slate-600': Math.max(0.86, quiet + 0.05), 'slate-700': 0.95, 'slate-800': 0.97, 'slate-900': 0.98 };
+    const entry = (share, max) => ([name, value]) => [`--dp-${name}`, tint(colour, value, share, max).join(' ')];
+
+    return {
+        '--dp-surface': channels(colour),
+        ...Object.fromEntries(Object.entries(up).map(([name, step]) => [name, L + step]).map(entry(1))),
+        ...Object.fromEntries(Object.entries(text).map(entry(0.3, 0.03))),
+    };
+}
+
+function barCss(tone, primary, bar) {
+    if (tone === undefined || tone === 'light') return '';
+    const own = tone.startsWith('#');
+    const colour = own ? tone : primary;
+    // A colourful bar keeps its colour in dark mode; a grey one joins the dark page.
+    const strong = own ? chroma(tone) > 0.05 : tone === 'primary';
+    const scale = (steps, share, max) => Object.fromEntries(
+        Object.entries(steps).map(([name, L]) => [`--dp-${name}`, tint(colour, L, share, max).join(' ')]),
     );
-    const other = ['blue', 'indigo', 'violet', 'sky', 'cyan', 'teal', 'emerald', 'amber', 'orange', 'red', 'rose', 'pink'];
-    const light = {
-        ...scale(strong
-            ? { surface: 0.31, 'slate-50': 0.35, 'slate-100': 0.38, 'slate-200': 0.41, 'slate-300': 0.5, 'slate-400': 0.77, 'slate-500': 0.82, 'slate-600': 0.9, 'slate-700': 0.95, 'slate-800': 0.97, 'slate-900': 0.98 }
-            : { surface: 0.21, 'slate-50': 0.25, 'slate-100': 0.28, 'slate-200': 0.3, 'slate-300': 0.4, 'slate-400': 0.66, 'slate-500': 0.73, 'slate-600': 0.83, 'slate-700': 0.9, 'slate-800': 0.94, 'slate-900': 0.97 }),
-        // Read from the 300 and 950 shades, which this rule leaves alone.
+    const other = ['blue', 'indigo', 'violet', 'purple', 'sky', 'cyan', 'teal', 'emerald', 'amber', 'orange', 'red', 'rose', 'pink'];
+    const named = tone === 'primary' ? scale(STRONG_STEPS, 0.62, 0.12) : scale(DARK_STEPS, 0.14, 0.022);
+    let css = rule(`${LIGHT} ${bar}`, {
+        ...(own ? ownScale(tone) : named),
+        // Read from the 200, 300 and 950 shades, which this rule leaves alone.
         ...Object.fromEntries(other.flatMap((name) => [
             [`--dp-${name}-50`, `var(--dp-${name}-950)`],
             [`--dp-${name}-600`, `var(--dp-${name}-300)`],
+            [`--dp-${name}-700`, `var(--dp-${name}-200)`],
         ])),
         '--dp-icon-ink': '11 18 32',
-    };
-    let css = rule(`${LIGHT} ${SIDEBAR}`, light);
+    });
+    css += rule(`${LIGHT} ${bar} [data-dp-avatar]`, { '--dp-blue-600': 'var(--dp-blue-800)', '--dp-indigo-600': 'var(--dp-indigo-800)' });
     if (strong) {
-        css += rule(`${DARK} ${SIDEBAR}`, scale({ 'slate-900': 0.23, 'slate-800': 0.3, 'slate-700': 0.34, 'slate-500': 0.72, 'slate-400': 0.78, 'slate-300': 0.87, 'slate-200': 0.93 }, [0.4, 0.06]));
+        css += rule(`${DARK} ${bar}`, scale({ 'slate-900': 0.23, 'slate-800': 0.3, 'slate-700': 0.34, 'slate-500': 0.72, 'slate-400': 0.78, 'slate-300': 0.87, 'slate-200': 0.93 }, own ? 0.8 : 0.4, 0.06));
     }
-    const scope = `${strong ? ROOT : LIGHT} ${SIDEBAR}`;
+    const scope = `${strong ? ROOT : LIGHT} ${bar}`;
 
     return css
         // dPanel's own logo is dark green; an uploaded logo keeps its colours.
-        + rule(`${ROOT} ${SIDEBAR} [data-dp-logo]`, { filter: 'brightness(0) invert(1)' })
+        + rule(`${ROOT} ${bar} [data-dp-logo]`, { filter: 'brightness(0) invert(1)' })
         + rule(`${scope} [data-dp-icon]`, { 'background-color': 'rgb(255 255 255 / 0.08)' })
         + rule(`${scope} :is(${ACTIVE}, [data-dp-tab="active"])`, { 'background-color': 'rgb(255 255 255 / 0.11)', 'border-color': rgb('blue-400'), color: '#fff' });
+}
+
+/** How the menu shows where you are. */
+function activeCss(active, sidebar) {
+    const top = `${ROOT}${ROOT}`;
+    const item = `${top} ${SIDEBAR} ${ACTIVE}`;
+    const tab = `${top} [data-dp-tab="active"]`;
+    if (active === 'bar') {
+        const line = rgb('blue-500');
+        return rule(item, { 'box-shadow': `inset 3px 0 0 ${line}`, 'border-top-left-radius': '0', 'border-bottom-left-radius': '0' })
+            + rule(tab, { 'box-shadow': `inset 0 -3px 0 ${line}`, 'border-radius': '0', 'background-color': 'transparent' })
+            + rule(`${item} > [data-dp-marker]`, { display: 'none' });
+    }
+    if (active === 'solid') {
+        // On a bar in the main colour itself, the main colour would not show.
+        const onPrimary = sidebar === 'primary';
+        const paint = onPrimary
+            ? { 'background-color': '#fff', color: rgb('blue-800') }
+            : { 'background-color': rgb('accent'), color: rgb('on-accent') };
+        return rule(`${item}, ${tab}`, paint)
+            + rule(`${item} [data-dp-icon]`, { 'background-color': 'transparent', 'box-shadow': 'none', color: 'inherit' })
+            + rule(`${item} [data-dp-icon] > i`, { color: 'inherit' })
+            + rule(`${item} > [data-dp-marker]`, { display: 'none' });
+    }
+
+    return '';
+}
+
+/** Cards have no hook of their own: they are the panel's white boxes with a grey border. */
+function cardsCss(cards) {
+    if (cards !== 'shadow' && cards !== 'flat') return '';
+    const card = '[data-dp-part="main"] :is(div, section, article, form).bg-white:is(.rounded-xl, .rounded-2xl)[class*="border-slate-200"]';
+    const shadow = cards === 'shadow' ? `0 1px 2px ${rgb('slate-900', 0.05)}, 0 6px 20px -6px ${rgb('slate-900', 0.12)}` : 'none';
+
+    return rule(`${LIGHT} ${card}`, { 'border-color': 'transparent', 'box-shadow': shadow })
+        + (cards === 'flat' ? rule(`${DARK} ${card}`, { 'border-color': 'transparent', 'box-shadow': 'none' }) : '');
 }
 
 /** The theme's own .svg icons; each gets a class that paints it in the text colour. */
@@ -237,7 +308,7 @@ function iconsCss({ style = 'tile', color = 'auto', menu }) {
         outline: { 'background-color': 'transparent', 'box-shadow': 'inset 0 0 0 1px color-mix(in srgb, currentColor 32%, transparent)' },
         solid: { 'background-color': 'currentColor' },
     }[style];
-    // Strong enough to win over the tile colours above and in sidebarCss().
+    // Strong enough to win over the tile colours above and in barCss().
     const shapeCss = shape ? rule(`${ROOT}${ROOT} ${icon}`, shape) : '';
     const ink = style === 'solid'
         ? rule(':root', { '--dp-icon-ink': '255 255 255' }) + rule('.dark', { '--dp-icon-ink': '11 18 32' })
@@ -289,7 +360,7 @@ function layoutCss({ navigation = 'left', sidebar_width: width = 'normal', conte
 
 /** @returns {string} the CSS for a valid `design`; file names in it are relative to the theme folder */
 export function designCss(design = {}) {
-    const { primary, radius, background = {}, sidebar, icons = {}, layout = {} } = design;
+    const { primary, radius, background = {}, sidebar, topbar, active, cards, icons = {}, layout = {} } = design;
     const icon = iconsCss(icons);
 
     return [
@@ -297,8 +368,11 @@ export function designCss(design = {}) {
         radiusCss(radius),
         backgroundCss(background),
         icon.colour,
-        sidebarCss(sidebar, primary ?? DEFAULT_PRIMARY),
+        barCss(sidebar, primary ?? DEFAULT_PRIMARY, SIDEBAR),
+        barCss(topbar, primary ?? DEFAULT_PRIMARY, TOPBAR),
         icon.shape,
+        activeCss(active, sidebar),
+        cardsCss(cards),
         layoutCss(layout),
     ].join('');
 }

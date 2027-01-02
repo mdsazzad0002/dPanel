@@ -99,21 +99,21 @@ dengr-apps::part(trigger) {
     height: 2.25rem;
     width: 2.25rem;
     border-radius: 0.5rem;
-    border: 1px solid rgb(var(--c-slate-200));
-    background-color: rgb(var(--c-surface));
-    color: rgb(var(--c-slate-500));
+    border: 1px solid rgb(var(--dp-slate-200));
+    background-color: rgb(var(--dp-surface));
+    color: rgb(var(--dp-slate-500));
 }
 dengr-apps::part(trigger):hover {
-    border-color: rgb(var(--c-slate-300));
-    background-color: rgb(var(--c-slate-50));
-    color: rgb(var(--c-slate-700));
+    border-color: rgb(var(--dp-slate-300));
+    background-color: rgb(var(--dp-slate-50));
+    color: rgb(var(--dp-slate-700));
 }
 .dark dengr-apps::part(trigger) {
-    border-color: rgb(51 65 70);
-    background-color: rgb(15 23 42 / 0.7);
-    color: rgb(203 213 225);
+    border-color: rgb(var(--dp-slate-700));
+    background-color: rgb(var(--dp-slate-900) / 0.7);
+    color: rgb(var(--dp-slate-300));
 }
 .dark dengr-apps::part(trigger):hover {
-    border-color: rgb(71 85 105);
-    background-color: rgb(30 41 59 / 0.8);
+    border-color: rgb(var(--dp-slate-600));
+    background-color: rgb(var(--dp-slate-800) / 0.8);
 }

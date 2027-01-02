@@ -18,17 +18,21 @@ const colors = computed(() => {
     const page = props.dark ? (background.dark ?? '#020617') : (background.light ?? '#ebeff4');
     const card = props.dark ? `color-mix(in srgb, ${page} 93%, white)` : '#fbfcfd';
     const line = props.dark ? 'rgb(255 255 255 / 0.1)' : 'rgb(15 23 42 / 0.1)';
-    const tone = props.design.sidebar;
-    const darkMenu = props.dark || tone === 'dark' || tone === 'primary';
-    let menu = card;
-    if (tone === 'primary') menu = `color-mix(in srgb, ${primary.value} ${props.dark ? 30 : 62}%, #0b1020)`;
-    else if (tone === 'dark' && !props.dark) menu = '#151922';
+    const isDark = (tone) => props.dark || Boolean(tone && tone !== 'light');
+    const bar = (tone) => {
+        if (tone === 'primary') return `color-mix(in srgb, ${primary.value} ${props.dark ? 30 : 62}%, #0b1020)`;
+        if (props.dark || !isDark(tone)) return card;
+        return tone === 'dark' ? '#151922' : tone;
+    };
+    const { sidebar, topbar } = props.design;
 
     return {
-        page, card, line, menu,
+        page, card, line, menu: bar(sidebar), top: bar(topbar),
         text: props.dark ? 'rgb(255 255 255 / 0.75)' : 'rgb(15 23 42 / 0.7)',
         muted: props.dark ? 'rgb(255 255 255 / 0.2)' : 'rgb(15 23 42 / 0.15)',
-        menuText: darkMenu ? 'rgb(255 255 255 / 0.3)' : 'rgb(15 23 42 / 0.2)',
+        menuLogo: isDark(sidebar) && sidebar && sidebar !== 'light' ? '#fff' : primary.value,
+        topText: isDark(topbar) ? 'rgb(255 255 255 / 0.35)' : 'rgb(15 23 42 / 0.15)',
+        menuText: isDark(sidebar) ? 'rgb(255 255 255 / 0.3)' : 'rgb(15 23 42 / 0.2)',
     };
 });
 
@@ -54,6 +58,12 @@ const iconStyle = (index) => {
 
     return { borderRadius: `${Math.min(radius.value, 5)}px`, ...box };
 };
+const activeStyle = computed(() => {
+    const corner = `${Math.min(radius.value, 5)}px`;
+    if (props.design.active === 'bar') return { boxShadow: `inset 2px 0 0 ${primary.value}` };
+    if (props.design.active === 'solid') return { background: props.design.sidebar === 'primary' ? '#fff' : primary.value, borderRadius: corner };
+    return { background: `color-mix(in srgb, ${primary.value} 30%, transparent)`, borderRadius: corner };
+});
 const cardStyle = computed(() => ({ background: colors.value.card, borderRadius: `${radius.value + 2}px`, boxShadow: `inset 0 0 0 1px ${colors.value.line}` }));
 </script>
 
@@ -70,8 +80,8 @@ const cardStyle = computed(() => ({ background: colors.value.card, borderRadius:
             <span v-for="n in 6" :key="n" class="h-1.5 w-6 rounded-full" :style="{ background: colors.menuText }"></span>
         </div>
         <div v-else class="flex w-[23%] shrink-0 flex-col gap-[7px] px-2.5 pt-3" :style="{ background: colors.menu, boxShadow: `0 0 0 1px ${colors.line}` }">
-            <span class="mb-1 h-2 w-3/5 rounded-full" :style="{ background: design.sidebar === 'dark' || design.sidebar === 'primary' ? '#fff' : primary }"></span>
-            <span v-for="n in 7" :key="n" class="flex h-3 items-center gap-1.5 px-1" :style="n === 1 ? { background: `color-mix(in srgb, ${primary} 30%, transparent)`, borderRadius: `${Math.min(radius, 5)}px` } : {}">
+            <span class="mb-1 h-2 w-3/5 rounded-full" :style="{ background: colors.menuLogo }"></span>
+            <span v-for="n in 7" :key="n" class="flex h-3 items-center gap-1.5 px-1" :style="n === 1 ? activeStyle : {}">
                 <span class="h-2 w-2 shrink-0" :style="iconStyle(n)"></span>
                 <span class="h-1 rounded-full" :style="{ background: colors.menuText, width: `${70 - (n % 3) * 14}%` }"></span>
             </span>
@@ -79,7 +89,11 @@ const cardStyle = computed(() => ({ background: colors.value.card, borderRadius:
 
         <div class="relative min-w-0 flex-1">
             <div class="absolute inset-0" :style="pattern"></div>
-            <div class="relative flex h-full flex-col gap-2 p-3" :class="!wide && 'mx-auto w-[84%]'">
+            <div v-if="navigation !== 'top'" class="relative flex h-[9%] items-center justify-between px-3" :style="{ background: colors.top, boxShadow: `0 1px 0 ${colors.line}` }">
+                <span class="h-1.5 w-2/5 rounded-full" :style="{ background: colors.topText }"></span>
+                <span class="h-2 w-2 rounded-full" :style="{ background: colors.topText }"></span>
+            </div>
+            <div :class="[navigation === 'top' ? 'h-full' : 'h-[91%]', !wide && 'mx-auto w-[84%]']" class="relative flex flex-col gap-2 p-3">
                 <div class="flex items-center justify-between">
                     <span class="h-2 w-16 rounded-full" :style="{ background: colors.text }"></span>
                     <span class="h-3.5 w-10" :style="{ background: primary, borderRadius: `${Math.min(radius, 7)}px` }"></span>

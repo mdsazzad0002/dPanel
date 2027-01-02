@@ -1,0 +1,41 @@
+{
+    "id": "ember",
+    "name": "Ember",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Dark bars with the menu on top and warm accents, compact. Familiar if you come from HestiaCP.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#b8481f",
+        "radius": "small",
+        "sidebar": "#332d44",
+        "topbar": "#272235",
+        "active": "solid",
+        "background": {
+            "light": "#f6f5f7",
+            "dark": "#121018"
+        },
+        "icons": {
+            "style": "outline",
+            "color": "neutral"
+        },
+        "layout": {
+            "navigation": "top",
+            "density": "compact"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

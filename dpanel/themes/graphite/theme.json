@@ -1,0 +1,40 @@
+{
+    "id": "graphite",
+    "name": "Graphite",
+    "version": "1.0.0",
+    "api": 1,
+    "panel": ">=0.7.0",
+    "description": "Slate sidebar and top bar with a compact menu. Familiar if you come from Plesk.",
+    "author": "dPanel",
+    "license": "MIT",
+    "screenshot": "screenshot.jpg",
+    "color_modes": [
+        "light",
+        "dark"
+    ],
+    "design": {
+        "primary": "#1775a8",
+        "radius": "small",
+        "sidebar": "#28323f",
+        "topbar": "#1e2731",
+        "active": "solid",
+        "background": {
+            "light": "#f7f8f9",
+            "dark": "#0d1217"
+        },
+        "icons": {
+            "style": "plain",
+            "color": "neutral"
+        },
+        "layout": {
+            "density": "compact"
+        }
+    },
+    "entry": {
+        "css": "dist/theme.css",
+        "js": "dist/theme.js"
+    },
+    "provides": [
+        "skin"
+    ]
+}

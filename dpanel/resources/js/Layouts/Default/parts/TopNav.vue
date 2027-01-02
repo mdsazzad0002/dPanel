@@ -138,7 +138,7 @@ watch(() => page.url, close);
         >
             <div class="gap-x-8 [columns:15rem]">
                 <section v-for="block in blocks" :key="block.id" class="mb-5 break-inside-avoid">
-                    <h2 v-if="block.title" class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ block.title }}</h2>
+                    <h2 v-if="block.title" class="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ block.title }}</h2>
                     <Link
                         v-for="item in block.items.filter(hrefOf)"
                         :key="item.label"

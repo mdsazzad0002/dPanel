@@ -61,6 +61,7 @@ const copyEmail = async () => {
                 :aria-label="t('layout.accountMenu')"
             >
                 <span
+                    data-dp-avatar
                     class="relative inline-flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-semibold text-white shadow-sm ring-2 ring-white dark:ring-slate-900"
                     :class="impersonation?.active ? 'bg-gradient-to-br from-indigo-500 to-purple-600' : 'bg-gradient-to-br from-blue-600 to-indigo-600'"
                 >
@@ -81,7 +82,7 @@ const copyEmail = async () => {
             <!-- Profile Header -->
             <div class="border-b border-slate-200 px-4 py-4 dark:border-slate-700">
                 <div class="flex items-center gap-3">
-                    <span class="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-lg">
+                    <span data-dp-avatar class="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-lg">
                         {{ userInitials }}
                         <span class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-400 dark:border-slate-900"></span>
                     </span>
