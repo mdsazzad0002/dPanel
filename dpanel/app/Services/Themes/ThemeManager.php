@@ -19,14 +19,24 @@ class ThemeManager
         private readonly ActivityLogService $activityLog,
     ) {}
 
+    /** Themes shipped with the panel or built with the theme CLI. Read-only on an installed server. */
     public function themesRoot(): string
     {
         return rtrim((string) config('dpanel.themes.path', base_path('themes')), DIRECTORY_SEPARATOR);
     }
 
+    /** Themes uploaded in the panel. Under storage/, the only tree the web user may write to. */
+    public function uploadsRoot(): string
+    {
+        return rtrim((string) config('dpanel.themes.upload_path', storage_path('app/themes')), DIRECTORY_SEPARATOR);
+    }
+
+    /** Where a theme's files are. An uploaded theme wins over a bundled one with the same id. */
     public function themeDirectory(string $slug): string
     {
-        return $this->themesRoot().DIRECTORY_SEPARATOR.$slug;
+        $uploaded = $this->uploadsRoot().DIRECTORY_SEPARATOR.$slug;
+
+        return is_dir($uploaded) ? $uploaded : $this->themesRoot().DIRECTORY_SEPARATOR.$slug;
     }
 
     /**
@@ -68,14 +78,18 @@ class ThemeManager
     }
 
     /**
-     * WHMCS-style folder auto-discovery: scans `dpanel/themes/<slug>/` for
-     * valid theme folders containing `theme.json` and built `dist/` files, registers
+     * WHMCS-style folder auto-discovery: scans `dpanel/themes/<slug>/` and the
+     * uploaded themes for valid theme folders containing `theme.json` and built `dist/` files, registers
      * newly dropped folders in the `themes` table, and refreshes metadata/checksum
      * whenever a folder was rebuilt on disk.
      */
     public function syncFromDisk(): int
     {
-        $root = $this->themesRoot();
+        return $this->syncRoot($this->themesRoot()) + $this->syncRoot($this->uploadsRoot());
+    }
+
+    private function syncRoot(string $root): int
+    {
         if (! is_dir($root)) {
             return 0;
         }
@@ -98,6 +112,10 @@ class ThemeManager
 
             $dirPath = $realRoot.DIRECTORY_SEPARATOR.$dirName;
             if (is_link($dirPath) || ! is_dir($dirPath)) {
+                continue;
+            }
+            // A bundled theme replaced by an upload: the uploaded copy is the one in use.
+            if (realpath($this->themeDirectory($dirName)) !== realpath($dirPath)) {
                 continue;
             }
 
@@ -217,17 +235,18 @@ class ThemeManager
     {
         $this->ensureBuiltinDefault();
 
-        $root = $this->themesRoot();
+        $root = $this->uploadsRoot();
         $stagingParent = $root.DIRECTORY_SEPARATOR.'.staging';
-        if (! is_dir($stagingParent) && ! mkdir($stagingParent, 0755, true) && ! is_dir($stagingParent)) {
-            throw new \RuntimeException('Cannot create themes staging directory.');
+        if ((! is_dir($stagingParent) && ! @mkdir($stagingParent, 0755, true) && ! is_dir($stagingParent))
+            || ! is_writable($root) || ! is_writable($stagingParent)) {
+            throw ValidationException::withMessages(['theme' => ["The panel cannot write to {$root}. Check the folder's owner and permissions."]]);
         }
 
         $stagingDir = $stagingParent.DIRECTORY_SEPARATOR.(string) Str::uuid();
         $inspected = $this->inspector->inspectAndStage($zipPath, $stagingDir);
         $manifest = $inspected['manifest'];
 
-        $targetDir = $this->themeDirectory($manifest->id);
+        $targetDir = $root.DIRECTORY_SEPARATOR.$manifest->id;
         $backupDir = null;
         $existing = Theme::query()->where('slug', $manifest->id)->first();
         $previousVersion = $existing?->version;
@@ -375,7 +394,8 @@ class ThemeManager
 
     /**
      * Delete a theme, reset all users using it back to server default, and remove
-     * its extracted files from storage. Refuses to delete the built-in `default` theme.
+     * its files. Refuses to delete the built-in `default` theme, and any theme whose
+     * files cannot be removed: the next folder scan would bring it back.
      */
     public function delete(User $admin, Theme $theme): void
     {
@@ -386,18 +406,41 @@ class ThemeManager
         $slug = $theme->slug;
         $wasDefault = $theme->is_default;
 
-        DB::transaction(function () use ($theme, $slug, $wasDefault): void {
-            User::query()->withoutGlobalScopes()->where('ui_theme', $slug)->update(['ui_theme' => null]);
-            $theme->delete();
-
-            if ($wasDefault) {
-                $default = $this->ensureBuiltinDefault();
-                Theme::query()->where('is_default', true)->update(['is_default' => false]);
-                $default->forceFill(['is_default' => true])->save();
+        // Moved aside first, so a failure on either side leaves the theme whole.
+        $dir = $this->themeDirectory($slug);
+        $trash = null;
+        if (is_dir($dir)) {
+            $trash = dirname($dir).DIRECTORY_SEPARATOR.'.trash-'.$slug.'-'.(string) Str::uuid();
+            if (! @rename($dir, $trash)) {
+                throw ValidationException::withMessages(['theme' => [
+                    dirname($dir) === $this->themesRoot()
+                        ? "{$theme->name} is installed in the panel's own themes folder, which the panel cannot change. Disable it instead."
+                        : "The files of {$theme->name} could not be removed. Check the owner and permissions of ".dirname($dir).'.',
+                ]]);
             }
-        });
+        }
 
-        ThemePackageInspector::deleteDirectory($this->themeDirectory($slug));
+        try {
+            DB::transaction(function () use ($theme, $slug, $wasDefault): void {
+                User::query()->withoutGlobalScopes()->where('ui_theme', $slug)->update(['ui_theme' => null]);
+                $theme->delete();
+
+                if ($wasDefault) {
+                    $default = $this->ensureBuiltinDefault();
+                    Theme::query()->where('is_default', true)->update(['is_default' => false]);
+                    $default->forceFill(['is_default' => true])->save();
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($trash !== null) {
+                @rename($trash, $dir);
+            }
+            throw $e;
+        }
+
+        if ($trash !== null) {
+            ThemePackageInspector::deleteDirectory($trash);
+        }
 
         $this->activityLog->log('theme.deleted', null, [
             'slug' => $slug,

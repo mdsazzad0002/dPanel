@@ -18,7 +18,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
-/themes/.staging
+/themes/.trash-*
 /themes/*/node_modules
 /themes/*/release
 /themes/_kit/*/node_modules

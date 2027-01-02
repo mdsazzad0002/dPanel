@@ -215,11 +215,13 @@ return [
     ],
 
     // Uploadable & folder-based UI Theme System (Settings -> Appearance).
-    // Lives in dpanel/themes/ (outside public/) so uploaded files can never be
-    // executed directly by the web server.
+    // `path` holds bundled and CLI-built themes and is read-only on an installed
+    // server; uploads go to `upload_path`. Both are outside public/, so the web
+    // server can never execute an uploaded file directly.
     'themes' => [
         'api_version' => 1,
         'path' => env('DPANEL_THEMES_PATH', base_path('themes')),
+        'upload_path' => env('DPANEL_THEMES_UPLOAD_PATH', storage_path('app/themes')),
         'max_zip_bytes' => (int) env('DPANEL_THEME_MAX_ZIP_BYTES', 20 * 1024 * 1024),
         'max_extracted_bytes' => (int) env('DPANEL_THEME_MAX_EXTRACTED_BYTES', 100 * 1024 * 1024),
         'max_files' => (int) env('DPANEL_THEME_MAX_FILES', 2000),

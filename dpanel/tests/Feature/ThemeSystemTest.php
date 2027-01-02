@@ -20,6 +20,8 @@ class ThemeSystemTest extends TestCase
 
     private string $themesRoot;
 
+    private string $uploadsRoot;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,12 +29,18 @@ class ThemeSystemTest extends TestCase
         URL::defaults(['token' => $this->token]);
         $this->themesRoot = sys_get_temp_dir().'/dpanel-theme-feature-'.bin2hex(random_bytes(6));
         mkdir($this->themesRoot, 0755, true);
-        config(['dpanel.themes.path' => $this->themesRoot]);
+        $this->uploadsRoot = sys_get_temp_dir().'/dpanel-theme-uploads-'.bin2hex(random_bytes(6));
+        config(['dpanel.themes.path' => $this->themesRoot, 'dpanel.themes.upload_path' => $this->uploadsRoot]);
     }
 
     protected function tearDown(): void
     {
-        ThemePackageInspector::deleteDirectory($this->themesRoot);
+        foreach ([$this->themesRoot, $this->uploadsRoot] as $root) {
+            if (is_dir($root)) {
+                chmod($root, 0755);
+            }
+            ThemePackageInspector::deleteDirectory($root);
+        }
         parent::tearDown();
     }
 
@@ -194,7 +202,7 @@ class ThemeSystemTest extends TestCase
             ->assertOk();
 
         $this->assertNull($userA->fresh()->ui_theme);
-        $this->assertDirectoryDoesNotExist($this->themesRoot.'/aurora');
+        $this->assertDirectoryDoesNotExist($this->uploadsRoot.'/aurora');
         $this->assertSame('default', $resolver->forUser($userA->fresh())['slug']);
     }
 
@@ -249,7 +257,7 @@ class ThemeSystemTest extends TestCase
             ->assertOk();
 
         // Simulate missing file on disk
-        @unlink($this->themesRoot.'/aurora/dist/theme.js');
+        @unlink($this->uploadsRoot.'/aurora/dist/theme.js');
 
         $resolved = app(ThemeResolver::class)->forUser($user->fresh());
         $this->assertSame('default', $resolved['slug']);
@@ -354,5 +362,93 @@ class ThemeSystemTest extends TestCase
                 ->get("/dpt{$this->token}/settings/appearance/guide")
                 ->assertForbidden();
         }
+    }
+
+    private function bundleTheme(string $slug): void
+    {
+        mkdir($this->themesRoot."/{$slug}/dist", 0755, true);
+        file_put_contents($this->themesRoot."/{$slug}/theme.json", json_encode([
+            'id' => $slug, 'name' => 'Bundled', 'version' => '1.0.0', 'api' => 1,
+            'entry' => ['css' => 'dist/theme.css'],
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents($this->themesRoot."/{$slug}/dist/theme.css", ':root { --dp-surface: 1 1 1; }');
+    }
+
+    private function requireEnforcedPermissions(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Folder permissions are not enforced for this user.');
+        }
+    }
+
+    /** The installer leaves dpanel/themes root-owned, so the panel cannot write there. */
+    public function test_upload_and_delete_work_when_the_bundled_themes_folder_is_read_only(): void
+    {
+        $this->requireEnforcedPermissions();
+        $admin = $this->makeUser('admin');
+        $upload = $this->makeThemeUpload();
+        $this->bundleTheme('bundled');
+        chmod($this->themesRoot, 0555);
+
+        $this->actingInPanel($admin)
+            ->postJson("/dpt{$this->token}/settings/appearance/themes", ['archive' => $upload])
+            ->assertCreated();
+        $this->assertFileExists($this->uploadsRoot.'/aurora/dist/theme.css');
+
+        $aurora = Theme::query()->where('slug', 'aurora')->firstOrFail();
+        $this->get("/themes/aurora/{$aurora->releaseTag()}/dist/theme.css")->assertOk();
+        $this->actingInPanel($admin)
+            ->deleteJson("/dpt{$this->token}/settings/appearance/themes/{$aurora->id}")
+            ->assertOk();
+
+        // The folder scan on this page must not bring the deleted theme back.
+        $this->actingInPanel($admin)->get("/dpt{$this->token}/settings/appearance")->assertOk();
+        $this->assertDatabaseMissing('themes', ['slug' => 'aurora']);
+
+        // A bundled theme cannot be removed: say so and leave it and its users alone.
+        $admin->forceFill(['ui_theme' => 'bundled'])->save();
+        $bundled = Theme::query()->where('slug', 'bundled')->firstOrFail();
+        $this->actingInPanel($admin)
+            ->deleteJson("/dpt{$this->token}/settings/appearance/themes/{$bundled->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('theme');
+        $this->assertDatabaseHas('themes', ['slug' => 'bundled']);
+        $this->assertSame('bundled', $admin->fresh()->ui_theme);
+        $this->assertFileExists($this->themesRoot.'/bundled/dist/theme.css');
+    }
+
+    public function test_an_unwritable_uploads_folder_is_reported(): void
+    {
+        $this->requireEnforcedPermissions();
+        $admin = $this->makeUser('admin');
+        mkdir($this->uploadsRoot, 0555, true);
+
+        $this->actingInPanel($admin)
+            ->postJson("/dpt{$this->token}/settings/appearance/themes", ['archive' => $this->makeThemeUpload()])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('theme');
+        $this->assertDatabaseMissing('themes', ['slug' => 'aurora']);
+    }
+
+    public function test_an_upload_replaces_a_bundled_theme_until_it_is_deleted(): void
+    {
+        $admin = $this->makeUser('admin');
+        $this->bundleTheme('aurora');
+        $open = fn () => $this->actingInPanel($admin)->get("/dpt{$this->token}/settings/appearance")->assertOk();
+
+        $open();
+        $this->actingInPanel($admin)
+            ->postJson("/dpt{$this->token}/settings/appearance/themes", ['archive' => $this->makeThemeUpload(['version' => '2.0.0'])])
+            ->assertOk()
+            ->assertJsonPath('updated', true);
+        $open();
+        $theme = Theme::query()->where('slug', 'aurora')->firstOrFail();
+        $this->assertSame('2.0.0', $theme->version);
+
+        $this->actingInPanel($admin)
+            ->deleteJson("/dpt{$this->token}/settings/appearance/themes/{$theme->id}")
+            ->assertOk();
+        $open();
+        $this->assertSame('1.0.0', Theme::query()->where('slug', 'aurora')->firstOrFail()->version);
     }
 }
