@@ -1,10 +1,10 @@
 {
     "id": "evergreen",
     "name": "Evergreen",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "api": 1,
     "panel": ">=0.7.0",
-    "description": "Square corners, charcoal sidebar and green accents, compact. Familiar if you come from aaPanel.",
+    "description": "Charcoal and green. Server gauges and big numbers first; the pages of a group are tabs on top.",
     "author": "dPanel",
     "license": "MIT",
     "screenshot": "screenshot.jpg",
@@ -36,6 +36,7 @@
         "js": "dist/theme.js"
     },
     "provides": [
-        "skin"
+        "skin",
+        "pages.dashboard"
     ]
 }

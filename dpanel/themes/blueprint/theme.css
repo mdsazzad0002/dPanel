@@ -1,1 +1,10 @@
-/* Everything this theme changes is under "design" in theme.json. */
+/* Colours, the blue top bar and the page grid are under "design" in theme.json. */
+@tailwind components;
+@tailwind utilities;
+
+/* The lines of the menu tree */
+.bp-branch { position: relative; }
+.bp-branch::before { content: ''; position: absolute; inset: 0 auto 0 0; border-left: 1px solid rgb(var(--dp-slate-300)); }
+.bp-branch:last-child::before { bottom: 50%; }
+.bp-branch::after { content: ''; position: absolute; left: 0; top: 50%; width: 1rem; border-top: 1px solid rgb(var(--dp-slate-300)); }
+.dark .bp-branch::before, .dark .bp-branch::after { border-color: rgb(var(--dp-slate-700)); }

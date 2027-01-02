@@ -1,1 +1,11 @@
-/* Everything this theme changes is under "design" in theme.json. */
+/* Colours, flat cards and the soft glow are under "design" in theme.json. */
+@tailwind components;
+@tailwind utilities;
+
+/* A rail of icons instead of a wide menu */
+@media (min-width: 768px) {
+    :root:root [data-dp-part="sidebar"]:not([data-dp-collapsed]) { width: 6.5rem; }
+    :root:root [data-dp-part="content"]:not([data-dp-collapsed]) { padding-left: 6.5rem; }
+}
+
+.az-hero { background: radial-gradient(28rem 20rem at 100% 0%, rgb(var(--dp-blue-500)), transparent 70%), linear-gradient(135deg, rgb(var(--dp-blue-700)), rgb(var(--dp-blue-900))); }

@@ -1,1 +1,6 @@
-/* Everything this theme changes is under "design" in theme.json. */
+/* Colours, corners and icons are under "design" in theme.json. */
+@tailwind components;
+@tailwind utilities;
+
+/* The sidebar is the card inside it. */
+:root:root [data-dp-part="sidebar"] { border: 0; background: transparent; }

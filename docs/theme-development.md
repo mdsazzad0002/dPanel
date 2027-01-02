@@ -175,23 +175,7 @@ dPanel exposes CSS custom properties in `dpanel/resources/css/theme-tokens.css` 
 
 ### Colour, background, icons and structure without code (`design`)
 
-Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS and the few options the panel reads. Every key is optional, and a key you leave out keeps the panel's own look. The bundled themes below are complete themes made this way; copy the `design` of the closest one to start from it.
-
-| Theme | Look | Familiar if you come from |
-|---|---|---|
-| `corporate` | Near-black sidebar, line icons | |
-| `harbor-navy` | Navy sidebar, white top bar | cPanel |
-| `violet-host` | White menu, violet, soft cards | hPanel |
-| `skyline` | Menu on top, centred pages | CloudPanel |
-| `nova` | Colourful solid icons, filled menu item | CyberPanel |
-| `graphite` | Slate sidebar and top bar, compact | Plesk |
-| `blueprint` | Blue top bar, light sidebar | DirectAdmin |
-| `evergreen` | Square corners, charcoal and green, compact | aaPanel |
-| `ember` | Dark bars, menu on top, warm accents | HestiaCP |
-| `midnight-desk` | Deep navy, starts from a task search; own sidebar and dashboard | BHPanel |
-| `azure-one` | Narrow light sidebar, soft blue page | 1Panel |
-
-They only share a layout style with those products and contain none of their logos, icons or code.
+Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS and the few options the panel reads. Every key is optional, and a key you leave out keeps the panel's own look.
 
 ```json
 "design": {
@@ -237,6 +221,38 @@ They only share a layout style with those products and contain none of their log
 - These options style the built-in signed-in layout. A theme with its own `layouts/AuthenticatedLayout.vue` still gets the colours and corners, and the icons wherever it uses the panel's menu.
 - To go further in `theme.css`, use the hooks `[data-dp-part="shell|sidebar|topbar|topnav|content|main"]`, `[data-dp-icon]`, `[data-dp-tile]` and `[data-sidebar-active="true"]`. Variables need only `:root`; for another property that `design` also sets, add `!important`.
 - A mistake in `design` stops `theme:build`, and the panel refuses the upload, with the name of the wrong key.
+
+### Bundled themes
+
+Each has its own menu and its own dashboard, not only its own colours. Copy the one closest to what you want.
+
+| Theme | Menu | Dashboard | Familiar if you come from |
+|---|---|---|---|
+| `harbor-navy` | Short list; the pages of the current group below it | Tools in panels that fold, facts in tables on the right | cPanel |
+| `violet-host` | A group opens in place of the menu | Rings for the plan's use, tools in tabs | hPanel |
+| `nova` | Floating card with a board of icons | Colourful counters, every tool an app icon | CyberPanel |
+| `graphite` | Every page in sight, compact | One sheet with tabs | Plesk |
+| `blueprint` | A tree with a filter | Plain links in columns | DirectAdmin |
+| `evergreen` | One line per group, its pages as tabs under the top bar | Gauges and big numbers first | aaPanel |
+| `azure-one` | A rail of icons, the pages beside it | Large and small blocks | 1Panel |
+| `corporate` | Two columns | One searchable table of all tools | |
+| `midnight-desk` | Sections with the account's use below | Task search and an attention list | BHPanel |
+| `jupiter-modern` | Groups | Tool cards, quick install and live server cards | |
+
+They only share a layout style with those products and contain none of their logos, icons or code.
+
+### Shared pieces for a menu or dashboard of your own (`@kit`)
+
+The first eight are short because they get their data from `dpanel/themes/_kit/lib/`. A theme imports it as `@kit/…`; the build puts what is used into the theme's own `dist/`.
+
+| Import | Gives |
+|---|---|
+| `useDesk()` from `@kit/desk` | `menu` and `groups`: the pages this user may open, each group with `label`, `icon`, `tone`, `active`, `href`, `items`. Also `find(route)`, `activeGroup`, `t`, `text` |
+| `filterGroups(groups, query)`, `useActiveInView()`, `TONES` from `@kit/desk` | Search in the groups, scroll a long menu to the current page, the colours of the groups |
+| `useDashboard()` from `@kit/dashboard` | All of `useDesk()` and `usage`, `load`, `loadTitle`, `facts`, `services`, `alerts`, `greeting`, `user`. Lists are empty until the numbers arrive |
+| `@kit/MeterBar.vue`, `@kit/MeterRing.vue`, `@kit/DashboardAlerts.vue`, `@kit/IconRail.vue` | A bar, a ring, the warnings, and the menu when it is collapsed |
+
+Which page is in which group is in `_kit/lib/groups.js`. A page that is in no list goes to "System", so a new page is never lost. After a change there, build every theme that uses it.
 
 ### Layout parts (`parts/`)
 

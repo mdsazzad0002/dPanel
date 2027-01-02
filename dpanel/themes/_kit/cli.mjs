@@ -39,6 +39,7 @@ import { markThemedElements, markUtilities, scopeUtilities } from './scope-utili
 import dpanelPreset from './tailwind-preset.js';
 
 const KIT_DIR = dirname(fileURLToPath(import.meta.url));
+const KIT_LIB = join(KIT_DIR, 'lib'); // `@kit/…` in a theme
 const THEMES_ROOT = resolve(KIT_DIR, '..');
 const DPANEL_ROOT = resolve(THEMES_ROOT, '..');
 const RESOURCES_JS = join(DPANEL_ROOT, 'resources', 'js');
@@ -537,13 +538,21 @@ function createThemePlugin(themeDir, manifest) {
 // The pieces a person cannot do without: leaving them out builds fine, but locks people out of the menu.
 const NEEDED_SLOTS = { Sidebar: ['menu'], Topbar: ['toggle', 'actions'] };
 
+/** Kit styles go only into themes that import from `@kit`. */
+const usesKit = (themeDir) => ['parts', 'pages', 'layouts', 'components']
+    .map((dir) => join(themeDir, dir))
+    .filter(existsSync)
+    .some((dir) => readdirSync(dir, { recursive: true }).some((file) => /\.(vue|js)$/.test(file) && readFileSync(join(dir, file), 'utf8').includes("'@kit/")));
+
 function partWarnings(themeDir) {
     return Object.entries(NEEDED_SLOTS).flatMap(([part, slots]) => {
         const file = join(themeDir, 'parts', `${part}.vue`);
         if (!existsSync(file)) return [];
         const source = readFileSync(file, 'utf8');
+        // A menu of its own, built from the panel's pages.
+        const ownMenu = /\b(useDesk|usePanelMenu)\(/.test(source);
 
-        return slots.filter((slot) => !new RegExp(`<slot\\s+name=["']${slot}["']`).test(source))
+        return slots.filter((slot) => !(slot === 'menu' && ownMenu) && !new RegExp(`<slot\\s+name=["']${slot}["']`).test(source))
             .map((slot) => `parts/${part}.vue has no <slot name="${slot}" />, so people may not reach ${slot === 'actions' ? 'their account and log out' : 'the menu'}.`);
     });
 }
@@ -579,6 +588,7 @@ async function cmdBuild(slug, { watch = false } = {}) {
             toPosix(join(themeDir, 'pages/**/*.{vue,js,ts}')),
             toPosix(join(themeDir, 'components/**/*.{vue,js,ts}')),
             toPosix(join(themeDir, 'src/**/*.{vue,js,ts}')),
+            ...(usesKit(themeDir) ? [toPosix(join(KIT_LIB, '**/*.{vue,js}'))] : []),
         ],
     };
 
@@ -592,6 +602,7 @@ async function cmdBuild(slug, { watch = false } = {}) {
         },
         resolve: {
             alias: {
+                '@kit': KIT_LIB,
                 '@': RESOURCES_JS,
             },
         },
@@ -611,7 +622,7 @@ async function cmdBuild(slug, { watch = false } = {}) {
                 template: {
                     compilerOptions: {
                         isCustomElement: (tag) => tag.startsWith('dengr-'),
-                        nodeTransforms: [markThemedElements(themeDir)],
+                        nodeTransforms: [markThemedElements(themeDir), markThemedElements(KIT_LIB)],
                     },
                 },
             }),

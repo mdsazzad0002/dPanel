@@ -1,10 +1,10 @@
 {
     "id": "azure-one",
     "name": "Azure One",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "api": 1,
     "panel": ">=0.7.0",
-    "description": "Narrow light sidebar on a soft blue background. Familiar if you come from 1Panel.",
+    "description": "A rail of icons with the pages beside it, and a dashboard of large and small blocks.",
     "author": "dPanel",
     "license": "MIT",
     "screenshot": "screenshot.jpg",
@@ -23,9 +23,6 @@
         "icons": {
             "style": "tile",
             "color": "primary"
-        },
-        "layout": {
-            "sidebar_width": "narrow"
         }
     },
     "entry": {
@@ -33,6 +30,7 @@
         "js": "dist/theme.js"
     },
     "provides": [
-        "skin"
+        "skin",
+        "pages.dashboard"
     ]
 }

@@ -1,10 +1,10 @@
 {
     "id": "corporate",
     "name": "Corporate",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "api": 1,
     "panel": ">=0.7.0",
-    "description": "Dark sidebar, simple line icons and tight corners. Made with theme.json only.",
+    "description": "A two-column dark menu and one searchable table with every tool.",
     "author": "dPanel",
     "license": "MIT",
     "screenshot": "screenshot.jpg",
@@ -37,6 +37,7 @@
         "js": "dist/theme.js"
     },
     "provides": [
-        "skin"
+        "skin",
+        "pages.dashboard"
     ]
 }

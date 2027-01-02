@@ -1,1 +1,9 @@
-/* Everything this theme changes is under "design" in theme.json. */
+/* Colours, corners and cards are under "design" in theme.json. */
+@tailwind components;
+@tailwind utilities;
+
+@media (prefers-reduced-motion: no-preference) {
+    .vh-in { animation: vh-slide 180ms ease-out; }
+    .vh-back { animation: vh-slide 180ms ease-out; --vh-from: -24px; }
+}
+@keyframes vh-slide { from { opacity: 0; transform: translateX(var(--vh-from, 24px)); } }

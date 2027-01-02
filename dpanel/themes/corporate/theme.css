@@ -1,1 +1,3 @@
-/* Everything this theme changes is under "design" in theme.json. */
+/* Colours and corners are under "design" in theme.json. */
+@tailwind components;
+@tailwind utilities;

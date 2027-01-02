@@ -1,10 +1,10 @@
 {
     "id": "violet-host",
     "name": "Violet Host",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "api": 1,
     "panel": ">=0.7.0",
-    "description": "Bright white menu, violet accents and soft rounded cards. Familiar if you come from hPanel.",
+    "description": "Violet and round. A group opens in place of the menu; the plan's use shows in rings, tools in tabs.",
     "author": "dPanel",
     "license": "MIT",
     "screenshot": "screenshot.jpg",
@@ -30,6 +30,7 @@
         "js": "dist/theme.js"
     },
     "provides": [
-        "skin"
+        "skin",
+        "pages.dashboard"
     ]
 }

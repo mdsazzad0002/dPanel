@@ -1,1 +1,6 @@
-/* Everything this theme changes is under "design" in theme.json. */
+/* Colours and square corners are under "design" in theme.json. */
+@tailwind components;
+@tailwind utilities;
+
+/* Stronger than the compact density, which would make these few lines tiny. */
+:root:root[data-dp-theme] [data-dp-part="sidebar"] nav a.ev-row { padding-block: 0.6875rem; }
