@@ -135,7 +135,7 @@ const submit = async () => {
 
             <form class="space-y-5" @submit.prevent="submit">
                 <div>
-                    <InputLabel for="email" :value="t('auth.login.email')" class="text-slate-200" />
+                    <InputLabel for="email" :value="t('auth.login.email')" class="!text-slate-200" />
                     <TextInput
                         id="email"
                         type="email"
@@ -150,7 +150,7 @@ const submit = async () => {
                 </div>
 
                 <div>
-                    <InputLabel for="password" :value="t('auth.login.password')" class="text-slate-200" />
+                    <InputLabel for="password" :value="t('auth.login.password')" class="!text-slate-200" />
                     <TextInput
                         id="password"
                         type="password"

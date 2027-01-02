@@ -55,7 +55,7 @@ const submit = () => {
 
         <form class="mt-6 space-y-5" @submit.prevent="submit">
             <div>
-                <InputLabel for="email" :value="t('auth.forgot.email')" class="text-slate-200" />
+                <InputLabel for="email" :value="t('auth.forgot.email')" class="!text-slate-200" />
 
                 <TextInput
                     id="email"

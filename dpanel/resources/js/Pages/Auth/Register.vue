@@ -42,7 +42,7 @@ const submit = () => {
 
             <form class="space-y-5" @submit.prevent="submit">
             <div>
-                <InputLabel for="name" :value="t('auth.register.name')" class="text-slate-200" />
+                <InputLabel for="name" :value="t('auth.register.name')" class="!text-slate-200" />
 
                 <TextInput
                     id="name"
@@ -58,7 +58,7 @@ const submit = () => {
             </div>
 
             <div>
-                <InputLabel for="email" :value="t('auth.register.email')" class="text-slate-200" />
+                <InputLabel for="email" :value="t('auth.register.email')" class="!text-slate-200" />
 
                 <TextInput
                     id="email"
@@ -73,7 +73,7 @@ const submit = () => {
             </div>
 
             <div>
-                <InputLabel for="password" :value="t('auth.register.password')" class="text-slate-200" />
+                <InputLabel for="password" :value="t('auth.register.password')" class="!text-slate-200" />
 
                 <TextInput
                     id="password"
@@ -91,7 +91,7 @@ const submit = () => {
                 <InputLabel
                     for="password_confirmation"
                     :value="t('auth.register.confirm')"
-                    class="text-slate-200"
+                    class="!text-slate-200"
                 />
 
                 <TextInput

@@ -44,7 +44,7 @@ const submit = () => {
 
         <form class="mt-6 space-y-5" @submit.prevent="submit">
             <div>
-                <InputLabel for="password" :value="t('auth.confirm.password')" class="text-slate-200" />
+                <InputLabel for="password" :value="t('auth.confirm.password')" class="!text-slate-200" />
                 <TextInput
                     id="password"
                     type="password"
