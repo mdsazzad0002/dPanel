@@ -186,6 +186,12 @@ Bug reports, alpha-test feedback, and pull requests are welcome. The
 running the installer from your checkout, setting up permissions, and opening
 a pull request.
 
+### Contributors
+
+- [@mdsazzad0002](https://github.com/mdsazzad0002) – creator and maintainer
+- [@ashrafulakash467](https://github.com/ashrafulakash467)
+- [Md Fahim Miah (@Fahim999s)](https://github.com/Fahim999s) – theme system and the Jupiter Modern theme ([#24](https://github.com/mdsazzad0002/dPanel/pull/24))
+
 ## Security
 
 Please **do not** open public issues for security problems. See the
