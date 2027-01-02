@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import { menuColor } from '@/navigation/menuColors';
 import { sectionLabel } from '@/navigation/panelMenu';
 
 // The panel menu as a bar: one button per section, and what does not fit under "More".
@@ -9,7 +10,6 @@ const props = defineProps({
     menu: { type: Array, required: true },
     isActive: { type: Function, required: true },
     hrefOf: { type: Function, required: true },
-    colorOf: { type: Function, required: true },
 });
 
 const { t } = useI18n();
@@ -147,7 +147,7 @@ watch(() => page.url, close);
                         :class="['flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors', isActive(item) ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800']"
                         @click="close"
                     >
-                        <span data-dp-icon :class="['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', colorOf(block.parent ?? item).bg, colorOf(block.parent ?? item).text]">
+                        <span data-dp-icon :class="['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', menuColor(block.parent ?? item).bg, menuColor(block.parent ?? item).text]">
                             <i :class="['text-[15px]', item.iconClass || 'bi bi-grid']"></i>
                         </span>
                         <span class="min-w-0 truncate">{{ item.label }}</span>

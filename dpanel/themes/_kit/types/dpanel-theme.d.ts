@@ -118,6 +118,7 @@ export interface DPanelSDK {
         readonly ImpersonationBanner: Component;
         readonly ColorModeToggle: Component;
         readonly SidebarNav: Component;
+        readonly ThemeButton: Component;
     };
     readonly composables: {
         readonly usePanelRoute: () => {

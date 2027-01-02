@@ -211,12 +211,11 @@ export function getPartOverride(name) {
 
 /** Where the built-in signed-in layout puts its menu on a wide screen. */
 export function getNavigation() {
-    return themeRegistry.status === 'ready' && themeRegistry.design.navigation === 'top' ? 'top' : 'side';
+    return themeRegistry.design.navigation === 'top' ? 'top' : 'side';
 }
 
 /** The theme's icon for a menu item (`id` or route name), else the panel's own. */
 export function themedMenuIcon(key, iconClass) {
-    if (themeRegistry.status !== 'ready') return iconClass;
     const { menuIcons, iconVariants } = themeRegistry.design;
     if (menuIcons?.[key]) return menuIcons[key];
     const variant = iconVariants?.[String(iconClass).replace(/^bi /, '')];

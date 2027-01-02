@@ -8,6 +8,7 @@ import { usePanelApi } from '@/composables/usePanelApi';
 import { useColorMode } from '@/theme/composables';
 import { themeInspectorEnabled, toggleThemeInspector } from '@/theme/inspector';
 import { clearBrokenMark } from '@/theme/registry';
+import ThemePreview from './ThemePreview.vue';
 
 const props = defineProps({
     themes: { type: Array, default: () => [] },
@@ -40,6 +41,10 @@ const serverDefaultTheme = computed(() =>
     || props.themes.find((item) => item.is_default)
     || { name: 'dPanel Default', slug: 'default' },
 );
+
+// An empty PHP array stands for an empty object here.
+const hasDesign = (theme) => Boolean(theme.design) && Object.keys(theme.design).length > 0;
+const previewDark = (theme) => (theme.color_modes?.length === 1 ? theme.color_modes[0] : colorMode.value) === 'dark';
 
 const clearMessages = () => {
     notice.value = '';
@@ -404,6 +409,7 @@ const isActiveTheme = (theme) => props.activeTheme?.slug === theme.slug;
                                 :alt="theme.name"
                                 class="h-full w-full object-cover"
                             />
+                            <ThemePreview v-else-if="hasDesign(theme)" :design="theme.design" :slug="theme.slug" :dark="previewDark(theme)" />
                             <div
                                 v-else
                                 class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50 p-4 text-center dark:from-slate-900 dark:via-slate-950 dark:to-indigo-950/50"

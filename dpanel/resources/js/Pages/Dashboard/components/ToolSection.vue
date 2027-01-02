@@ -38,7 +38,7 @@ const onDragEnd = () => {
     <section
         :draggable="armed"
         :class="[
-            'overflow-hidden rounded-2xl border bg-white transition dark:bg-slate-900',
+            'overflow-hidden rounded-2xl border bg-white shadow-sm transition dark:bg-slate-900',
             dropTarget ? 'border-accent ring-2 ring-accent/30' : 'border-slate-200 dark:border-white/10',
             dragging && 'opacity-40',
         ]"

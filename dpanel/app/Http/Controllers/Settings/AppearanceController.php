@@ -19,6 +19,12 @@ use Inertia\Response;
  */
 class AppearanceController extends Controller
 {
+    // For the drawing of the built-in theme; its colours are in resources/css/default-theme.css.
+    private const DEFAULT_DESIGN = [
+        'primary' => '#3261c4',
+        'background' => ['light' => '#f3f5f9', 'dark' => '#0a0f1c'],
+    ];
+
     public function __construct(
         private readonly ThemeManager $manager,
         private readonly ThemeResolver $resolver,
@@ -277,6 +283,7 @@ class AppearanceController extends Controller
             'usable' => $this->resolver->isUsable($theme),
             'color_modes' => $theme->colorModes(),
             'provides' => $theme->provides(),
+            'design' => $theme->isBuiltinDefault() ? self::DEFAULT_DESIGN : ($theme->manifest['design'] ?? null),
             'screenshot_url' => $this->resolver->screenshotUrl($theme),
             'has_css' => $theme->entryCss() !== null,
             'has_js' => $theme->entryJs() !== null,

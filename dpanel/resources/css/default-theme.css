@@ -1,0 +1,61 @@
+/*
+ * Colours of the built-in theme only. Other themes load on top of the panel's CSS,
+ * so every rule is limited to data-dp-theme="default". Values are what the theme CLI
+ * makes of primary #3261c4 and the page colours #f3f5f9 (light) and #0a0f1c (dark).
+ */
+:root[data-dp-theme="default"] {
+    --dp-blue-50: 243 247 255;
+    --dp-blue-100: 220 232 255;
+    --dp-blue-200: 195 216 255;
+    --dp-blue-300: 161 193 254;
+    --dp-blue-400: 112 159 253;
+    --dp-blue-500: 75 124 226;
+    --dp-blue-600: 50 97 196;
+    --dp-blue-700: 41 83 172;
+    --dp-blue-800: 34 69 142;
+    --dp-blue-900: 31 60 118;
+    --dp-blue-950: 18 38 81;
+    --dp-indigo-50: 243 247 255;
+    --dp-indigo-100: 220 232 255;
+    --dp-indigo-200: 195 216 255;
+    --dp-indigo-300: 161 193 254;
+    --dp-indigo-400: 112 159 253;
+    --dp-indigo-500: 75 124 226;
+    --dp-indigo-600: 50 97 196;
+    --dp-indigo-700: 41 83 172;
+    --dp-indigo-800: 34 69 142;
+    --dp-indigo-900: 31 60 118;
+    --dp-indigo-950: 18 38 81;
+    --dp-accent: 50 97 196;
+    --dp-accent-2: 50 97 196;
+    --dp-accent-hover: 41 83 172;
+    --dp-accent-2-hover: 41 83 172;
+    --dp-on-accent: 255 255 255;
+    --dp-accent-soft: 161 193 254;
+    --dp-accent-pale: 195 216 255;
+    --dp-link: 41 83 172;
+    --dp-glow: 75 124 226;
+    --dp-glow-2: 50 97 196;
+    --dp-hero: 7 19 42;
+    --dp-hero-top: 9 21 44;
+    --dp-hero-bottom: 2 9 32;
+    --dp-hero-panel: 18 31 55;
+    --dp-hero-panel-2: 6 16 39;
+}
+.dark[data-dp-theme="default"] {
+    --dp-link: 161 193 254;
+}
+:root[data-dp-theme="default"]:root:not(.dark) [data-dp-part="shell"] {
+    --dp-page: 243 245 249;
+    background-color: rgb(var(--dp-page));
+}
+:root[data-dp-theme="default"]:root.dark [data-dp-part="shell"] {
+    --dp-page: 10 15 28;
+    background-color: rgb(var(--dp-page));
+}
+.dark[data-dp-theme="default"] {
+    --dp-slate-950: 10 15 28;
+    --dp-slate-900: 19 25 41;
+    --dp-slate-800: 33 39 56;
+    --dp-slate-700: 51 58 76;
+}

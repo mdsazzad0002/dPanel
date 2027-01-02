@@ -48,7 +48,7 @@ const load = computed(() => {
 </script>
 
 <template>
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900">
         <!-- Login-screen palette: dark navy, emerald/sky glow, faint grid. -->
         <header class="relative overflow-hidden bg-hero px-4 py-4 text-slate-100 sm:px-5">
             <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgb(var(--dp-glow)/0.22),transparent_45%),radial-gradient(circle_at_bottom_right,rgb(var(--dp-glow-2)/0.18),transparent_40%)]"></div>

@@ -34,6 +34,7 @@ import tailwindcss from 'tailwindcss';
 import { build as viteBuild } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { designCss, designErrors, designFiles, designRuntime, designWarnings } from './design.mjs';
+import { panelIcons } from './panel-icons.mjs';
 import { markThemedElements, markUtilities, scopeUtilities } from './scope-utilities.mjs';
 import dpanelPreset from './tailwind-preset.js';
 
@@ -83,23 +84,6 @@ function resolveThemeDir(slug) {
     }
     if (problems.length) die(`theme.json has a problem:\n  ${problems.join('\n  ')}`);
     return { dir, manifest };
-}
-
-/** Names the design options refer to: menu items, their icons, and Bootstrap Icons itself. */
-function panelIcons() {
-    const menu = readFileSync(join(RESOURCES_JS, 'navigation', 'panelMenu.js'), 'utf8');
-    const dashboard = readFileSync(join(PAGES_ROOT, 'Dashboard', 'Dashboard.vue'), 'utf8');
-    const font = readFileSync(join(DPANEL_ROOT, 'public', 'assets', 'bs-icon', 'bootstrap-icons.css'), 'utf8');
-    const all = (text, pattern) => [...new Set(Array.from(text.matchAll(pattern), (match) => match[1]))];
-
-    return {
-        menuKeys: new Set([
-            ...all(menu, /\b(?:id|routeName): '([^']+)'/g),
-            ...all(menu, /\bsection: '([^']+)'/g).map((name) => `section.${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`),
-        ]),
-        menuIcons: all(menu + dashboard, /'bi (bi-[a-z0-9-]+)'/g),
-        known: new Set(all(font, /\.(bi-[a-z0-9-]+)::before/g)),
-    };
 }
 
 function collectInertiaPagesFromPhp() {
@@ -550,6 +534,20 @@ function createThemePlugin(themeDir, manifest) {
     };
 }
 
+// The pieces a person cannot do without: leaving them out builds fine, but locks people out of the menu.
+const NEEDED_SLOTS = { Sidebar: ['menu'], Topbar: ['toggle', 'actions'] };
+
+function partWarnings(themeDir) {
+    return Object.entries(NEEDED_SLOTS).flatMap(([part, slots]) => {
+        const file = join(themeDir, 'parts', `${part}.vue`);
+        if (!existsSync(file)) return [];
+        const source = readFileSync(file, 'utf8');
+
+        return slots.filter((slot) => !new RegExp(`<slot\\s+name=["']${slot}["']`).test(source))
+            .map((slot) => `parts/${part}.vue has no <slot name="${slot}" />, so people may not reach ${slot === 'actions' ? 'their account and log out' : 'the menu'}.`);
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Command: build / dev <slug>
 // ---------------------------------------------------------------------------
@@ -563,6 +561,7 @@ async function cmdBuild(slug, { watch = false } = {}) {
     if (manifest.design && customEntry) {
         console.warn('\nWarning: this theme has its own index.js, so "design" and parts/ are not applied.\n');
     } else {
+        partWarnings(themeDir).forEach((warning) => console.warn(`\nWarning: ${warning}`));
         designWarnings(manifest.design, panelIcons()).forEach((warning) => console.warn(`\nNote: ${warning}`));
         if (!manifest.entry?.js && designRuntime(manifest.design, panelIcons())) {
             die('This design changes menu icons or the navigation, which needs "js": "dist/theme.js" under "entry" in theme.json.');

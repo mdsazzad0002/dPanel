@@ -1,4 +1,5 @@
 import '../css/app.css';
+import '../css/default-theme.css';
 import './bootstrap';
 
 // The Dengrweb services switcher (<dengr-apps>), shared with the other D apps.

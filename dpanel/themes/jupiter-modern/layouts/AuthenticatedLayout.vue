@@ -11,6 +11,7 @@ const {
     ImpersonationBanner,
     LanguageSwitch,
     Modal,
+    ThemeButton,
     TopbarProfileMenu,
 } = window.DPanel.components;
 
@@ -451,6 +452,7 @@ onUnmounted(() => {
                             <dengr-apps />
                         </span>
 
+                        <ThemeButton class="hidden min-[420px]:inline-flex" />
                         <TopbarProfileMenu
                             :user="user || {}"
                             :roles="roles"

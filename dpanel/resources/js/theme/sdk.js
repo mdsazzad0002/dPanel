@@ -13,7 +13,8 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import LegalLayout from '@/Layouts/LegalLayout.vue';
 import ColorModeToggle from '@/Layouts/components/ColorModeToggle.vue';
 import ImpersonationBanner from '@/Layouts/components/ImpersonationBanner.vue';
-import SidebarNav from '@/Layouts/components/SidebarNav.vue';
+import SidebarNav from '@/Layouts/components/SidebarMenu.vue';
+import ThemeButton from '@/Layouts/components/ThemeButton.vue';
 import TopbarProfileMenu from '@/Layouts/components/TopbarProfileMenu.vue';
 
 import {
@@ -92,6 +93,7 @@ export function installThemeSdk() {
             ImpersonationBanner,
             ColorModeToggle,
             SidebarNav,
+            ThemeButton,
         }),
         composables: Object.freeze({
             usePanelRoute,

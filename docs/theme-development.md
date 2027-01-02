@@ -240,6 +240,8 @@ Everything here goes in `theme.json`; `npm run theme:build` turns it into CSS an
 - For your own buttons, `usePanelShell()` gives `collapsed`, `openSidebar()`, `closeSidebar()`, `toggleSidebar()` and `openSearch()`.
 - Parts work inside the built-in layout. A theme with `layouts/AuthenticatedLayout.vue` replaces that layout, so its parts are not used.
 - If a part throws an error, the panel falls back to the default theme.
+- `theme:build` warns when `Sidebar.vue` has no `menu` slot, or `Topbar.vue` no `toggle` or `actions`: people could not reach the menu or log out.
+- The palette button in `actions` opens **Settings → Appearance**. A theme with its own `layouts/` adds it with `const { ThemeButton } = window.DPanel.components`, as `<ThemeButton class="inline-flex" />`.
 
 ### Example `theme.css`
 

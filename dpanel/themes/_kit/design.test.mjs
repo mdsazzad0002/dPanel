@@ -69,3 +69,8 @@ test('warns about unreadable backgrounds and icons that do not exist', () => {
     });
     assert.equal(warnings.length, 5);
 });
+
+test('the built-in colours reach no other theme', () => {
+    const css = readFileSync(new URL('../../resources/css/default-theme.css', import.meta.url), 'utf8');
+    postcss.parse(css).walkRules((rule) => rule.selectors.forEach((selector) => assert.match(selector, /^(:root|\.dark)\[data-dp-theme="default"\]/)));
+});

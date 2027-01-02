@@ -10,6 +10,7 @@ const {
     ImpersonationBanner,
     LanguageSwitch,
     SidebarNav,
+    ThemeButton,
     TopbarProfileMenu,
 } = window.DPanel.components;
 
@@ -94,6 +95,7 @@ const collapsed = ref(false);
 
                 <div class="flex items-center gap-2">
                     <LanguageSwitch />
+                    <ThemeButton class="hidden min-[420px]:inline-flex" />
                     <ColorModeToggle />
                     <TopbarProfileMenu
                         :user="user || {}"

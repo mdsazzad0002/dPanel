@@ -11,6 +11,11 @@ const props = defineProps({
         type: String,
         default: '/dpanel_logo.png',
     },
+    // dPanel's own logo is dark green: on a dark background it is shown in white.
+    onDark: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 // A reseller's or the server's own logo replaces dPanel's (backlog U4).
@@ -21,5 +26,5 @@ const alt = computed(() => `${page.props.branding?.name || 'dPanel'} logo`);
 
 <template>
     <img v-if="custom" :src="custom" :alt="alt" :class="[sizeClass, 'h-auto max-h-12 object-contain']" />
-    <img v-else data-dp-logo :src="props.src" :alt="alt" :class="[sizeClass, 'h-auto']" />
+    <img v-else data-dp-logo :src="props.src" :alt="alt" :class="[sizeClass, 'h-auto', onDark ? 'brightness-0 invert' : 'dark:brightness-0 dark:invert']" />
 </template>

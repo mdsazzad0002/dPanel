@@ -19,7 +19,7 @@ const { t } = useI18n();
 
                     <div class="relative flex items-center gap-3">
                         <Link href="/" class="inline-flex items-center gap-3">
-                            <ApplicationLogo class="fill-current text-emerald-400" />
+                            <ApplicationLogo on-dark class="fill-current text-emerald-400" />
                         </Link>
                         <div class="h-px flex-1 bg-gradient-to-r from-accent/50 via-white/10 to-transparent"></div>
                     </div>
@@ -50,7 +50,7 @@ const { t } = useI18n();
                     <div class="w-full max-w-md">
                         <div class="mb-8 flex items-center justify-between gap-3 lg:hidden">
                             <Link href="/" class="inline-flex items-center gap-3">
-                                <ApplicationLogo class="fill-current text-emerald-400" />
+                                <ApplicationLogo on-dark class="fill-current text-emerald-400" />
                                 <span class="font-mono text-xs uppercase tracking-[0.3em] text-accent-pale/80">
                                     {{ $page.props.branding?.name || 'dPanel' }}
                                 </span>
